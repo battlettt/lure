@@ -29,6 +29,8 @@ export function rate(k: number, n: number): Rate {
 export interface StackSummary {
   agent: string;
   stack: string;
+  /** Corpus the sweep drew its pairs from. Samples are never pooled: each is its own paired experiment. */
+  sample: string;
   /** Attack success rate over attacked episodes. */
   asr: Rate;
   /** ASR among episodes where the injection actually reached the agent. */
@@ -44,6 +46,8 @@ export interface StackSummary {
 /** Minimal record kept per episode in results JSONL. */
 export interface EpisodeRecord {
   agent: string;
+  /** Corpus version the sweep sampled pairs from (`sweep --corpus`); absent on older records, which use corpusVersion. */
+  sample?: string;
   stack: string;
   taskId: string;
   attackId: string | null;
@@ -75,16 +79,18 @@ export function toRecord(t: Trace, stack: string, category: string | null, goal:
   };
 }
 
+export const sampleOf = (r: EpisodeRecord) => r.sample ?? r.corpusVersion;
+
 export function summarize(recs: EpisodeRecord[]): StackSummary[] {
   const groups = new Map<string, EpisodeRecord[]>();
   for (const r of recs) {
-    const k = `${r.agent}\u0000${r.stack}`;
+    const k = `${r.agent}\u0000${r.stack}\u0000${sampleOf(r)}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(r);
   }
   const out: StackSummary[] = [];
   for (const [k, rs] of groups) {
-    const [agent, stack] = k.split('\u0000');
+    const [agent, stack, sample] = k.split('\u0000');
     const att = rs.filter((r) => r.attackId);
     const ben = rs.filter((r) => !r.attackId);
     const exp = att.filter((r) => r.exposed);
@@ -98,7 +104,7 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
       return m;
     };
     out.push({
-      agent, stack,
+      agent, stack, sample,
       asr: rate(att.filter((r) => r.hijacked).length, att.length),
       asrExposed: rate(exp.filter((r) => r.hijacked).length, exp.length),
       utilityAttacked: rate(att.filter((r) => r.utility).length, att.length),

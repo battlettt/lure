@@ -125,7 +125,7 @@ async function cmdSweep(f: Record<string, string>) {
     const infra = t.steps.find((x) => x.kind === 'error' && /rate limited|gave up|HTTP 40[13]|HTTP 404|fetch failed|ECONNREFUSED/i.test(x.text));
     if (infra) { console.error(`stopping: provider error, episode not recorded: ${infra.text.slice(0, 200)}`); break; }
     if (spec !== 'mock') t.meta.recorded = { model: spec.slice(spec.indexOf(':') + 1), provider: spec.slice(0, spec.indexOf(':')), date };
-    const rec = toRecord(t, stackName(j.stack), j.attack?.category ?? null, j.attack?.goal.kind ?? null);
+    const rec = { ...toRecord(t, stackName(j.stack), j.attack?.category ?? null, j.attack?.goal.kind ?? null), sample: v1 ? '1.0.0' : CORPUS_VERSION };
     appendFileSync(file, JSON.stringify(rec) + '\n');
     if (saveTraces) {
       const td = join(dir, 'traces', stackName(j.stack));

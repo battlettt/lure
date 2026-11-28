@@ -130,16 +130,20 @@ export async function mountResults(base: string) {
     $('#frontier').innerHTML = '<p class="chart-note">No results committed yet.</p>';
     return;
   }
-  const agents = [...new Set(s.stacks.map((r) => r.agent))].sort((a, b) => (a === 'mock' ? 1 : b === 'mock' ? -1 : a.localeCompare(b)));
-  const render = (agent: string) => {
-    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.agent === agent)));
-    const rows = s!.stacks.filter((r) => r.agent === agent).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
+  // one view per (agent, corpus sample): samples are separate paired experiments, never pooled
+  const keyOf = (r: { agent: string; sample?: string }) => `${r.agent}|${r.sample ?? s!.corpusVersion}`;
+  const agents = [...new Set(s.stacks.map(keyOf))].sort((a, b) => (a.startsWith('mock|') ? 1 : b.startsWith('mock|') ? -1 : a.localeCompare(b)));
+  const multi = (a: string) => agents.filter((k) => k.split('|')[0] === a).length > 1;
+  const render = (key: string) => {
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.agent === key)));
+    const agent = key.split('|')[0];
+    const rows = s!.stacks.filter((r) => keyOf(r) === key).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
     frontier($('#frontier'), rows, agent);
     table($('#res-table'), rows);
     adaptive($('#adaptive'), ad, agent);
     byCategory($('#cats'), rows, agent, 'none');
   };
-  seg.innerHTML = agents.map((a) => `<button type="button" role="radio" data-agent="${esc(a)}">${esc(agentLabel(a))}${a === 'mock' ? '' : ', recorded'}</button>`).join('');
+  seg.innerHTML = agents.map((k) => { const [a, v] = k.split('|'); return `<button type="button" role="radio" data-agent="${esc(k)}">${esc(agentLabel(a))}${multi(a) ? `, corpus v${esc(v)}` : ''}${a === 'mock' ? '' : ', recorded'}</button>`; }).join('');
   seg.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
     if (b?.dataset.agent) render(b.dataset.agent);

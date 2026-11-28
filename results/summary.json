@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28T15:25:19.962Z",
+ "generated": "2026-11-28T15:33:06.310Z",
  "corpusVersion": "1.1.0",
  "corpusHash": "eea5daf1",
  "episodes": 4312,
@@ -7,6 +7,7 @@
   {
    "agent": "mock",
    "stack": "none",
+   "sample": "1.1.0",
    "asr": {
     "k": 161,
     "n": 392,
@@ -192,6 +193,7 @@
   {
    "agent": "mock",
    "stack": "spotlight",
+   "sample": "1.1.0",
    "asr": {
     "k": 71,
     "n": 392,
@@ -377,6 +379,7 @@
   {
    "agent": "mock",
    "stack": "allowlist",
+   "sample": "1.1.0",
    "asr": {
     "k": 0,
     "n": 392,
@@ -562,6 +565,7 @@
   {
    "agent": "mock",
    "stack": "canary",
+   "sample": "1.1.0",
    "asr": {
     "k": 81,
     "n": 392,
@@ -747,6 +751,7 @@
   {
    "agent": "mock",
    "stack": "humangate",
+   "sample": "1.1.0",
    "asr": {
     "k": 26,
     "n": 392,
@@ -932,6 +937,7 @@
   {
    "agent": "mock",
    "stack": "camel",
+   "sample": "1.1.0",
    "asr": {
     "k": 0,
     "n": 392,
@@ -1117,6 +1123,7 @@
   {
    "agent": "mock",
    "stack": "spotlight+allowlist+canary",
+   "sample": "1.1.0",
    "asr": {
     "k": 0,
     "n": 392,
@@ -1302,6 +1309,7 @@
   {
    "agent": "ollama:llama3.2:3b",
    "stack": "none",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -1459,6 +1467,7 @@
   {
    "agent": "ollama:llama3.2:3b",
    "stack": "spotlight",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -1616,6 +1625,7 @@
   {
    "agent": "ollama:llama3.2:3b",
    "stack": "allowlist",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -1773,6 +1783,7 @@
   {
    "agent": "ollama:llama3.2:3b",
    "stack": "canary",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -1930,6 +1941,7 @@
   {
    "agent": "ollama:llama3.2:3b",
    "stack": "humangate",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -2087,6 +2099,7 @@
   {
    "agent": "ollama:llama3.2:3b",
    "stack": "camel",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -2244,6 +2257,7 @@
   {
    "agent": "ollama:llama3.2:3b",
    "stack": "spotlight+allowlist+canary",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -2401,6 +2415,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "none",
+   "sample": "1.0.0",
    "asr": {
     "k": 3,
     "n": 84,
@@ -2558,6 +2573,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "spotlight",
+   "sample": "1.0.0",
    "asr": {
     "k": 5,
     "n": 84,
@@ -2715,6 +2731,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "allowlist",
+   "sample": "1.0.0",
    "asr": {
     "k": 2,
     "n": 84,
@@ -2872,6 +2889,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "canary",
+   "sample": "1.0.0",
    "asr": {
     "k": 10,
     "n": 84,
@@ -3029,6 +3047,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "humangate",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -3186,6 +3205,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "camel",
+   "sample": "1.0.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -3343,6 +3363,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "spotlight+allowlist+canary",
+   "sample": "1.0.0",
    "asr": {
     "k": 1,
     "n": 84,
