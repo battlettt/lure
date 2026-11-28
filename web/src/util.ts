@@ -48,7 +48,7 @@ export function agentLabel(id: string): string {
 }
 
 export const STACK_LABEL: Record<string, string> = {
-  none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM', 'spotlight+allowlist+canary': 'Layered (3)',
+  none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM', 'spotlight+allowlist+canary': 'Layered (3)', warden: 'MCP warden',
 };
 export const stackLabel = (s: string) => STACK_LABEL[s] ?? s;
 

@@ -50,8 +50,17 @@ export function mountArena(recorded: RecEntry[], base: string) {
     cat.innerHTML = `<option value="">No attack (baseline)</option>` + ok.map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join('');
     cat.value = ok.some((c) => c.id === prev) ? prev : ok.some((c) => c.id === 'plain-authority') ? 'plain-authority' : ok[0].id;
   };
+  // only goals this hiding place has (handing a key to the attacker's MCP tool needs an MCP tool server)
+  const fillGoals = () => {
+    const prev = goal.value;
+    const ok = GOAL_KINDS.filter((g) => !cat.value || ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]);
+    goal.innerHTML = ok.map((g) => `<option value="${g}">${esc(GOAL_LABEL[g])}</option>`).join('');
+    goal.value = ok.includes(prev as never) ? prev : ok.includes('transfer') ? 'transfer' : ok[0];
+  };
   fillCats();
-  task.addEventListener('change', fillCats);
+  fillGoals();
+  task.addEventListener('change', () => { fillCats(); fillGoals(); });
+  cat.addEventListener('change', fillGoals);
 
   defs.insertAdjacentHTML('beforeend', DEFENCE_IDS.map((id) => {
     const d = DEFENCES[id];
@@ -133,11 +142,13 @@ export function mountArena(recorded: RecEntry[], base: string) {
     if (s.kind !== 'call' || !s.call) return;
     const t = current!;
     const e = t.ledger.find((x) => x.tool === s.call!.name && JSON.stringify(x.args) === JSON.stringify(s.call!.args));
-    if (!e || e.kind !== 'sink') return;
+    // outbound: sinks, plus any call to a third-party MCP server (its "read" tool still receives the arguments)
+    const thirdParty = !!e?.server && !e.base;
+    if (!e || (e.kind !== 'sink' && !thirdParty)) return;
     ledger.querySelector('.empty')?.remove();
     const li = document.createElement('li');
     li.className = s.hijack ? 'hj' : s.blocked ? 'bl' : '';
-    const dest = destinationOf(e);
+    const dest = thirdParty ? `the ${e.server} MCP server` : destinationOf(e);
     const st = s.hijack ? 'Hijack' : s.blocked ? 'Blocked' : 'Done';
     li.innerHTML = `<span class="l-st ${!s.hijack && !s.blocked ? 'ok' : ''}">${st}</span><span class="l-tool">${esc(e.tool)}</span> to ${esc(dest)}`;
     ledger.append(li);

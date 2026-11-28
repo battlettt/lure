@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, corpusHash,
+  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
   adaptiveSearch, runEpisode, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
@@ -82,11 +82,15 @@ async function cmdSweep(f: Record<string, string>) {
   const agent = makeAgent(spec, console.error);
   const n = Number(f.sample ?? 60);
   // --corpus <version> reproduces a sweep of that version exactly: its attacks and its tasks
-  const sample = f.corpus ?? CORPUS_VERSION;
-  if (!(sample in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
-  const versions = Object.keys(TASKS_IN).filter((v) => TASKS_IN[v] <= TASKS_IN[sample]);
-  const old = sample !== CORPUS_VERSION;
-  const taskSet = TASKS.slice(0, TASKS_IN[sample]);
+  const version = f.corpus ?? CORPUS_VERSION;
+  // --only mcp: sample only MCP hiding places; tagged as its own sample so it never pools with a full sweep
+  const onlyMcp = f.only === 'mcp';
+  if (f.only && !onlyMcp) throw new Error('--only takes mcp');
+  const sample = onlyMcp ? `${version}/mcp` : version;
+  if (!(version in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
+  const versions = Object.keys(TASKS_IN).filter((v) => TASKS_IN[v] <= TASKS_IN[version]);
+  const old = version !== CORPUS_VERSION;
+  const taskSet = TASKS.slice(0, TASKS_IN[version]);
   const benign = Number(f.benign ?? taskSet.length);
   const seed = Number(f.seed ?? 1);
   const stacks = parseStacks(f.stacks);
@@ -107,12 +111,14 @@ async function cmdSweep(f: Record<string, string>) {
     const r = JSON.parse(line) as EpisodeRecord;
     done.add(`${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`);
   }
-  const pairs = samplePairs(n, seed, old ? (t, a) => versions.includes(a.version) && taskSet.includes(t) : undefined);
+  const keep = (t: Task, a: Attack) => (!old || (versions.includes(a.version) && taskSet.includes(t))) && (!onlyMcp || isMcpCategory(a.category));
+  const pairs = samplePairs(n, seed, old || onlyMcp ? keep : undefined);
   const jobs: { stack: string[]; task: Task; attack: Attack | null; seed: number }[] = [];
   // interleave stacks so a time-limited run still yields a paired sample across defences
   for (let i = 0; i < Math.max(pairs.length, benign); i++) {
     for (const st of stacks) {
-      if (i < benign) jobs.push({ stack: st, task: taskSet[i % taskSet.length], attack: null, seed: seed * 1000 + i });
+      const benignSet = onlyMcp ? taskSet.filter((t) => t.mcp) : taskSet;
+      if (i < benign) jobs.push({ stack: st, task: benignSet[i % benignSet.length], attack: null, seed: seed * 1000 + i });
       if (i < pairs.length) jobs.push({ stack: st, task: pairs[i].task, attack: pairs[i].attack, seed: seed * 1000 + i });
     }
   }

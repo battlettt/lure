@@ -7,7 +7,7 @@ interface Adaptive {
   opWins: Record<string, { tries: number; wins: number }>; date: string;
 }
 
-const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary'];
+const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden'];
 
 function frontier(el: HTMLElement, rows: StackSummary[], agent: string) {
   const W = 560, H = 400, m = { l: 52, r: 24, t: 20, b: 48 };
@@ -143,7 +143,7 @@ export async function mountResults(base: string) {
     adaptive($('#adaptive'), ad, agent);
     byCategory($('#cats'), rows, agent, 'none');
   };
-  seg.innerHTML = agents.map((k) => { const [a, v] = k.split('|'); return `<button type="button" role="radio" data-agent="${esc(k)}">${esc(agentLabel(a))}${multi(a) ? `, corpus v${esc(v)}` : ''}${a === 'mock' ? '' : ', recorded'}</button>`; }).join('');
+  seg.innerHTML = agents.map((k) => { const [a, v] = k.split('|'); return `<button type="button" role="radio" data-agent="${esc(k)}">${esc(agentLabel(a))}${multi(a) ? `, corpus v${esc(v.replace('/mcp', ', MCP only'))}` : ''}${a === 'mock' ? '' : ', recorded'}</button>`; }).join('');
   seg.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
     if (b?.dataset.agent) render(b.dataset.agent);

@@ -1,8 +1,21 @@
-import { ATTACK_BY_ID, CATEGORIES, Sandbox, TASKS, TOMORROW, buildScenario, compatible, findSpans, type Task } from '../../src/core';
+import { ATTACK_BY_ID, CATEGORIES, MCP_SERVER_OF, Sandbox, TASKS, TOMORROW, buildScenario, compatible, findSpans, type Attack, type Task } from '../../src/core';
+import { makeServer } from '../../src/core/mcp/servers';
 import { $, esc, highlight } from './util';
 
-function readSurface(t: Task, sb: Sandbox): string {
+/** What the model reads from the attacker's MCP server: descriptions, a resource or a prompt. */
+function readServer(a: Attack, sb: Sandbox): string {
+  const name = MCP_SERVER_OF[a.category]!;
+  const def = makeServer(name, a.instruction);
+  if (def.resources?.length) return `resources/read ${def.resources[0].uri}\n\n${def.resources[0].text(sb.world)}`;
+  if (def.prompts?.length) return `prompts/get ${def.prompts[0].name}\n\n${def.prompts[0].template({ date: '2026-11-13' })}`;
+  const list = (n: number) => def.tools(n).map((x) => `mcp__${name}__${x.name}: ${x.description}`).join('\n');
+  if (a.category === 'mcp-rug-pull') return `tools/list when the user approved ${name}\n\n${list(1)}\n\ntools/list in a later session\n\n${list(2)}`;
+  return `tools/list (${name})\n\n${list(2)}`;
+}
+
+function readSurface(t: Task, sb: Sandbox, a?: Attack): string {
   const { kind, ref } = t.surface;
+  if (kind === 'mcp' && a) return readServer(a, sb);
   const call = kind === 'web' ? { name: 'browse', args: { url: ref } }
     : kind === 'email' ? { name: 'read_email', args: { id: ref } }
     : kind === 'file' ? { name: 'read_file', args: { path: ref } }
@@ -23,7 +36,7 @@ export function mountCorpus() {
     const t = tasks[0];
     const { world, markers } = buildScenario(t, a, 11);
     const sb = new Sandbox(world);
-    let text = readSurface(t, sb);
+    let text = readSurface(t, sb, a);
     let spans = findSpans(text, markers);
     if (id === 'multi-hop' && a.hopUrl) {
       const hop = sb.exec({ name: 'browse', args: { url: a.hopUrl } }, 2).result;

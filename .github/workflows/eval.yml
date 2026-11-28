@@ -28,6 +28,9 @@ on:
       corpus:
         description: Corpus version (1.0.0 repeats the recorded v1.0.0 pairs exactly)
         default: '1.1.0'
+      only:
+        description: Sample only these hiding places (empty, or mcp)
+        default: ''
       fresh:
         description: Replace earlier episodes of these stacks instead of resuming
         type: boolean
@@ -59,7 +62,7 @@ jobs:
         run: |
           npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
             --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
-            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }}
+            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

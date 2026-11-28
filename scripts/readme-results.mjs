@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const S = JSON.parse(readFileSync('results/summary.json', 'utf8'));
-const LABEL = { none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM (CaMeL-style)', 'spotlight+allowlist+canary': 'Spotlight + allowlist + scanner' };
+const LABEL = { none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM (CaMeL-style)', 'spotlight+allowlist+canary': 'Spotlight + allowlist + scanner', warden: 'MCP warden' };
 const ORDER = Object.keys(LABEL);
 const pct = (r) => (r.n ? `${Math.round(r.p * 100)}% (${Math.round(r.lo * 100)}-${Math.round(r.hi * 100)})` : '-');
 // one table per (agent, corpus sample): samples are separate paired experiments, never pooled
@@ -16,7 +16,8 @@ for (const key of keys) {
   const [a, sample] = key.split('|');
   const rows = S.stacks.filter((s) => keyOf(s) === key).sort((x, y) => ORDER.indexOf(x.stack) - ORDER.indexOf(y.stack));
   const name = a === 'mock' ? 'Simulated agent (harness check, not a model)' : `${a.split(':').slice(1).join(':')} via ${a.split(':')[0]} (recorded)`;
-  const title = `${name}, corpus v${sample}`;
+  const [ver, only] = sample.split('/');
+  const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : ''}`;
   out += `\n**${title}**\n\n| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|\n`;
   for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
   const ad = [];
