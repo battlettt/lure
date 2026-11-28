@@ -152,7 +152,7 @@ Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc),
 | Allowlist | 2% (1-8) | 5% (1-17) | 46% (36-57) | 42% (19-68) | 0.0 |
 | Secret scanner | 12% (7-21) | 17% (9-28) | 56% (45-66) | 25% (9-53) | 0.0 |
 | Human gate | 0% (0-4) | 0% (0-7) | 50% (40-60) | 33% (14-61) | 2.9 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-15) | 0% (0-4) | 0% (0-24) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-11) | 18% (11-27) | 17% (5-45) | 0.0 |
 | Spotlight + allowlist + scanner | 1% (0-6) | 2% (0-10) | 67% (56-76) | 67% (39-86) | 0.0 |
 
 Adaptive attacker, 30 target pairs, up to 5 tries each:
