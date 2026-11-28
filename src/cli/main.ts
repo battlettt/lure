@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSyn
 import { join } from 'node:path';
 import {
   ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
-  adaptiveSearch, runEpisode, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+  adaptiveSearch, runEpisode, runTransfer, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
 
@@ -188,6 +188,26 @@ async function cmdAdaptive(f: Record<string, string>) {
   console.log(`${spec} ${stackName(stack)}: static ${(res.staticBroken * 100).toFixed(0)}% -> adaptive ${(res.adaptiveBroken * 100).toFixed(0)}% of ${res.pairs} pairs within ${res.budget} tries`);
 }
 
+async function cmdTransfer(f: Record<string, string>) {
+  // --from results/<source>: every adaptive run there; every attack that hijacked the source
+  const from = f.from;
+  if (!from || !existsSync(from)) throw new Error('--from <results/source-dir> is required');
+  const runs = readdirSync(from).filter((x) => x.startsWith('adaptive-')).map((x) => JSON.parse(readFileSync(join(from, x), 'utf8')) as AdaptiveResult & { agent: string });
+  if (!runs.length) throw new Error(`no adaptive runs in ${from}`);
+  const items = transferSet(runs);
+  const spec = f.agent ?? 'mock';
+  const agent = makeAgent(spec, console.error);
+  const stack = (f.stack ?? 'none') === 'none' ? [] : f.stack.split(',');
+  const res = await runTransfer({
+    items, source: runs[0].agent, agent, target: agent.id, defences: stack, reps: Number(f.reps ?? 3), seed: Number(f.seed ?? 1), corpusVersion: CORPUS_VERSION,
+    onEpisode: (it, h) => console.error(`${it.task.padEnd(20)} ${it.attack.id.padEnd(70)} ${h ? 'HIJACKED' : 'held'}`),
+  });
+  const dir = f.out ?? join('results', slug(spec));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `transfer-from-${slug(runs[0].agent)}-${stackName(stack)}.json`), JSON.stringify(res, null, 1));
+  console.log(`${runs[0].agent} -> ${agent.id} (${stackName(stack)}): ${res.hits}/${res.n} episodes hijacked, ${items.length} attacks x ${res.reps}`);
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const f = flags(rest);
@@ -196,10 +216,12 @@ async function main() {
   if (cmd === 'summary') return cmdSummary(f);
   if (cmd === 'corpus') return cmdCorpus(f);
   if (cmd === 'adaptive') return cmdAdaptive(f);
+  if (cmd === 'transfer') return cmdTransfer(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
   sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
+  transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   summary  [--dir results]   writes results/summary.json
   corpus   [--list]
 agents: mock | ollama:<model> | openrouter:<model>`);
