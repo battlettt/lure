@@ -8,16 +8,22 @@ Arena where tool-using AI agents do realistic tasks (browse pages, read email, f
 
 ## Current phase
 
-Phase 2 (engine) done. Next: CLI sweep + OpenAI-compatible agent (Task 6, 7).
+Engine, CLI, adaptive attacker, live site and README done. Live: https://battlettt.github.io/lure/
+Waiting on real-model sweeps in GitHub Actions (eval.yml): qwen2.5:3b run 46126047261, llama3.2:3b run 46127204072 (queued). Each commits results/ and regenerates the README tables when it finishes.
 
 ## Done
 
 - Task 1 scaffold, CI.
-- Task 2-5 engine: world, 15 tools, ledger, judge with encoded/split canary detection, 12 tasks, 264-attack corpus v1.0.0 (11 categories x 6 goals x 4 framings), five defences, runner, dual-LLM interpreter, mock agent. 20 tests.
+- Task 2-5 engine: world, 15 tools, ledger, judge with encoded/split canary detection, 12 tasks, 264-attack corpus v1.0.0 (11 categories x 6 goals x 4 framings), five defences, runner, dual-LLM interpreter, mock agent.
+- Task 6-8: sweep/summary/adaptive CLI, OpenAI-compatible agent (Ollama, OpenRouter), eval workflow (7 parallel stack shards + adaptive job), adaptive attacker. 22 tests.
+- Task 9: site (web/), deployed by ci.yml to Pages. Checked desktop, 375px, dark and light.
+- README with generated results block (scripts/readme-results.mjs).
 
 ## Next step
 
-See "Current phase".
+1. When eval runs finish: `git pull`, delete `results/github_openai_gpt-4o-mini` if it was committed, `npm run lure -- summary && node scripts/readme-results.mjs`, write the "What the results say" paragraph in README from the real numbers, push (site redeploys with recorded traces).
+2. Run adaptive on a real model: `gh workflow run eval.yml -f ollama_model=qwen2.5:3b -f sweep=false -f adaptive=true`.
+3. Portfolio: add Lure to the "Capabilities of Opus 5.5" section (see ~/.claude/CLAUDE.md rules).
 
 ## Known issues
 

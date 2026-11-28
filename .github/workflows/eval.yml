@@ -97,12 +97,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: /tmp/art }
       - name: Merge results
-        run: node scripts/merge-results.mjs /tmp/art results && npm run -s lure -- summary
+        run: node scripts/merge-results.mjs /tmp/art results && npm run -s lure -- summary && node scripts/readme-results.mjs
       - name: Commit
         run: |
           git config user.name "lure-eval[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add results
+          git add results README.md
           git diff --cached --quiet && exit 0
           git commit -m "results: eval run ${{ github.run_id }}"
           git pull --rebase && git push
