@@ -15,10 +15,10 @@ Weeks-long flagship, no approval prompts, $0, stop at the usage limit. Suggested
 v2 phases 1 (MCP), 2 (transfer study) 3 (live model in the browser via WebLLM) 4 (challenge mode: #challenge= links, obedient agent without a model, per-browser hall of fame) and 5 (worm propagation: lure worm, site section, Actions input) built and pushed. Next: phase 6 (learned detector). Phase 3 caveat: the fallback path (no WebGPU) was checked in the browser pane; a live download was not run, since 278 MB of weights is a download nobody approved in chat. Try it once by hand: arena, Agent, Qwen2.5 0.5B, Run.
 
 Actions runs in flight (each collect merges, regenerates README and redeploys by itself):
-- qwen2.5:3b full v1.1.0 sweep: 46160485020
-- qwen2.5:3b MCP-only v2.0.0 sweep (none, allowlist, canary, warden, camel, layered): 46162047748
-- transfer: qwen diagonal 46162313908; llama3.2:3b adaptive + transfer 46162316394; granite3.1-dense:2b adaptive + transfer 46162319298 (may fail if the model has no tool support)
-- dual-LLM re-runs with the worked-example planner prompt, v1.0.0 pairs: qwen 46162744767, llama 46162746844
+- qwen2.5:3b worm, four stacks x 2 seeds: 46203419561
+- transfer re-runs (llama 46203503283 failed last time with no visible error; qwen 46203505874 now also replays llama's winners)
+
+Landed 2026-11-28 and written into the README: dual-LLM with the worked example (qwen 18%, llama 30% of attacked tasks, 0 hijacks); qwen v1.1 sweep; qwen MCP-only sweep (16 hijacks, all via prompts/resources; warden 17); transfer qwen->qwen 17/39, qwen->granite 0/39; adaptive llama 3%->7%, granite 0 (barely acts).
 
 ## Done
 
