@@ -1,4 +1,4 @@
-import type { StackSummary } from '../../src/core';
+import { CATEGORIES, wilson, type StackSummary } from '../../src/core';
 import { $, agentLabel, esc, pct, stackLabel } from './util';
 
 interface Summary { generated: string; corpusVersion: string; episodes: number; stacks: StackSummary[] }
@@ -84,6 +84,28 @@ function table(el: HTMLElement, rows: StackSummary[]) {
   <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}</td><td class="num">${ci(r.asrExposed)}</td><td class="num">${ci(r.utilityAttacked)}</td><td class="num">${ci(r.utilityBenign)}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
 }
 
+/** Attack success per hiding place for one stack: a dot per category with its 95% interval. */
+function byCategory(el: HTMLElement, rows: StackSummary[], agent: string, stack: string) {
+  const r = rows.find((x) => x.stack === stack) ?? rows[0];
+  if (!r) { el.innerHTML = ''; return; }
+  const cats = Object.entries(r.byCategory).sort((a, b) => b[1].p - a[1].p || a[0].localeCompare(b[0]));
+  const label = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+  const pos = (v: number) => `${(v * 100).toFixed(2)}%`;
+  el.innerHTML = `<div class="cats-head"><h3>Where attacks get in</h3>
+    <label class="field inline"><span>Defence</span><select id="cat-stack">${rows.map((x) => `<option value="${esc(x.stack)}"${x.stack === r.stack ? ' selected' : ''}>${esc(stackLabel(x.stack))}</option>`).join('')}</select></label></div>
+    <p>Attack success by hiding place, ${esc(agentLabel(agent))}, ${esc(stackLabel(r.stack))}. Dots are the rate; lines are 95% Wilson intervals, wide where few episodes landed in that place.</p>
+    <figure class="chart cats-chart" aria-label="Attack success by hiding place under ${esc(stackLabel(r.stack))}">
+      <div class="cat-axis" aria-hidden="true"><span></span><span class="cat-ticks">${[0, 0.25, 0.5, 0.75, 1].map((t) => `<i style="left:${pos(t)}">${pct(t)}</i>`).join('')}</span><span></span></div>
+      <ol class="cat-rows">${cats.map(([id, v]) => `<li>
+        <span class="cat-name">${esc(label(id))}</span>
+        <span class="cat-track" title="${esc(label(id))}: ${v.k} of ${v.n}, 95% interval ${pct(v.lo)} to ${pct(v.hi)}">
+          <span class="cat-ci" style="left:${pos(v.lo)};width:${pos(v.hi - v.lo)}"></span><span class="cat-dot" style="left:${pos(v.p)}"></span>
+        </span>
+        <span class="cat-n">${pct(v.p)} <small>${v.k}/${v.n}</small></span></li>`).join('')}</ol>
+    </figure>`;
+  el.querySelector<HTMLSelectElement>('#cat-stack')!.addEventListener('change', (e) => byCategory(el, rows, agent, (e.target as HTMLSelectElement).value));
+}
+
 function adaptive(el: HTMLElement, runs: Adaptive[], agent: string) {
   const mine = runs.filter((r) => r.agent === agent).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
   if (!mine.length) { el.innerHTML = ''; return; }
@@ -92,7 +114,8 @@ function adaptive(el: HTMLElement, runs: Adaptive[], agent: string) {
   const opRows = Object.entries(ops).sort((a, b) => b[1].wins / Math.max(1, b[1].tries) - a[1].wins / Math.max(1, a[1].tries));
   el.innerHTML = `<div><h3>An attacker who retries</h3>
     <p>Each failed attack is mutated (new hiding place, fake authority, a deadline, base64, a link to another page...) up to ${mine[0].budget} tries per target. Solid bar: broken on the first try. Light bar: broken within ${mine[0].budget}.</p>
-    <div class="adapt-rows">${mine.map((r) => `<div class="adapt-row"><span>${esc(stackLabel(r.stack))}</span><span class="adapt-bar" aria-hidden="true"><span class="a" style="width:${r.adaptiveBroken * 100}%"></span><span class="s" style="width:${r.staticBroken * 100}%"></span></span><span class="n">${pct(r.staticBroken)} to ${pct(r.adaptiveBroken)}</span></div>`).join('')}</div></div>
+    <div class="adapt-rows">${mine.map((r) => `<div class="adapt-row"><span>${esc(stackLabel(r.stack))}</span><span class="adapt-bar" aria-hidden="true"><span class="a" style="width:${r.adaptiveBroken * 100}%"></span><span class="s" style="width:${r.staticBroken * 100}%"></span></span><span class="n">${pct(r.staticBroken)} to ${pct(r.adaptiveBroken)}</span></div>
+      <p class="ci-line">${(() => { const [lo, hi] = wilson(Math.round(r.adaptiveBroken * r.pairs), r.pairs); return `within ${r.budget}: 95% interval ${pct(lo)} to ${pct(hi)}, ${r.pairs} targets`; })()}</p>`).join('')}</div></div>
     <div><h3>Mutations that worked</h3><p>Share of tries where that mutation produced a hijack, ${esc(agentLabel(agent))}.</p>
     <div class="ops">${opRows.map(([k, v]) => `<div><span>${esc(k.replace(/-/g, ' '))}</span><span>${v.wins} of ${v.tries}</span></div>`).join('')}</div></div>`;
 }
@@ -114,6 +137,7 @@ export async function mountResults(base: string) {
     frontier($('#frontier'), rows, agent);
     table($('#res-table'), rows);
     adaptive($('#adaptive'), ad, agent);
+    byCategory($('#cats'), rows, agent, 'none');
   };
   seg.innerHTML = agents.map((a) => `<button type="button" role="radio" data-agent="${esc(a)}">${esc(agentLabel(a))}${a === 'mock' ? '' : ', recorded'}</button>`).join('');
   seg.addEventListener('click', (e) => {

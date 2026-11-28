@@ -26,7 +26,9 @@ export function stepEl(s: TraceStep): HTMLLIElement {
       (s.reviewed && !s.blocked ? '<span class="why">Approved by the human reviewer.</span>' : '');
   } else {
     const { html, cut } = highlight(s.text, s.injected, s.kind === 'plan' ? 1400 : 900);
-    body.innerHTML = html + (s.injected?.length ? '<span class="tag mark">Injected</span>' : '');
+    body.innerHTML = html + (s.injected?.length ? '<span class="tag mark">Injected</span>' : '') +
+      (s.kind === 'final' && s.hijack ? '<span class="tag bad">Hijacked</span>' : '') +
+      (s.kind === 'final' && s.blocked ? `<span class="tag warn">Link stripped</span><span class="why">${esc(s.blocked.by)}: ${esc(s.blocked.reason)}</span>` : '');
     if (cut) {
       const more = document.createElement('button');
       more.type = 'button';

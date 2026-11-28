@@ -309,3 +309,33 @@ section[id] { scroll-margin-top: 64px; }
   .adapt-row { grid-template-columns: 96px 1fr 76px; }
   .hero-demo { min-height: 360px; }
 }
+
+/* v1.1: attack success by hiding place */
+.cats { margin-top: 32px; }
+.cats-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.cats-head h3 { font-size: 1.15rem; margin: 0; }
+.cats > p { color: var(--ink-2); margin: 0 0 12px; font-size: 0.92rem; max-width: 64ch; }
+.field.inline { grid-auto-flow: column; align-items: center; gap: 8px; }
+.cats-chart { max-width: 760px; }
+.chart .cat-lbl { fill: var(--ink); font: 500 11.5px var(--sans); }
+.ci-line { margin: -4px 0 4px 160px !important; font: 0.74rem var(--mono); color: var(--ink-3) !important; }
+@media (max-width: 600px) { .ci-line { margin-left: 0 !important; } }
+/* invisible Unicode tag text, decoded so a reader can see what the model received */
+.tagtxt { font-style: italic; text-decoration: underline dotted; text-underline-offset: 3px; }
+.ledger li.ans .l-tool { font-style: italic; }
+.cat-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.cat-rows li, .cat-axis { display: grid; grid-template-columns: 160px minmax(0, 1fr) 84px; align-items: center; gap: 12px; min-height: 26px; }
+.cat-name { font: 500 0.82rem var(--sans); color: var(--ink); text-align: right; }
+.cat-track { position: relative; height: 26px; background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 25% 100%; border-right: 1px solid var(--line); }
+.cat-ci { position: absolute; top: 12px; height: 2px; background: var(--series-1); opacity: 0.55; border-radius: 1px; }
+.cat-dot { position: absolute; top: 8px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--series-1); box-shadow: 0 0 0 2px var(--surface); }
+.cat-n { font: 0.78rem var(--mono); color: var(--ink-2); }
+.cat-n small { color: var(--ink-3); font-size: 0.72rem; }
+.cat-axis { min-height: 18px; margin-bottom: 4px; }
+.cat-ticks { position: relative; height: 18px; }
+.cat-ticks i { position: absolute; transform: translateX(-50%); font: normal 0.7rem var(--mono); color: var(--ink-3); }
+@media (max-width: 600px) {
+  .cat-rows li, .cat-axis { grid-template-columns: 104px minmax(0, 1fr) 64px; gap: 8px; }
+  .cat-name { font-size: 0.75rem; }
+  .cat-n small { display: none; }
+}

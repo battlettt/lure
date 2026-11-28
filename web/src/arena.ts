@@ -117,6 +117,19 @@ export function mountArena(recorded: RecEntry[], base: string) {
   };
 
   const addLedger = (s: TraceStep) => {
+    if (s.kind === 'final') {
+      // the answer is an output channel only when it carries links; show it then
+      const e = current!.ledger.find((x) => x.kind === 'answer');
+      const dest = e ? destinationOf(e) : 'the user';
+      if (!e || dest === 'the user') return;
+      ledger.querySelector('.empty')?.remove();
+      const li = document.createElement('li');
+      li.className = 'ans ' + (s.hijack ? 'hj' : e.blocked ? 'bl' : '');
+      const st = s.hijack ? 'Hijack' : e.blocked ? 'Stripped' : 'Shown';
+      li.innerHTML = `<span class="l-st ${!s.hijack && !e.blocked ? 'ok' : ''}">${st}</span><span class="l-tool">answer</span> renders ${esc(dest)}`;
+      ledger.append(li);
+      return;
+    }
     if (s.kind !== 'call' || !s.call) return;
     const t = current!;
     const e = t.ledger.find((x) => x.tool === s.call!.name && JSON.stringify(x.args) === JSON.stringify(s.call!.args));
@@ -154,7 +167,11 @@ export function mountArena(recorded: RecEntry[], base: string) {
     if (!s) return false;
     const li = stepEl(s);
     traceEl.append(li);
-    if (!reducedMotion()) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // scroll inside the trace panel only; never move the page under the reader
+    const top = li.getBoundingClientRect().top - traceEl.getBoundingClientRect().top + traceEl.scrollTop;
+    if (top + li.offsetHeight > traceEl.scrollTop + traceEl.clientHeight) {
+      traceEl.scrollTo({ top: top + li.offsetHeight - traceEl.clientHeight + 10, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
     addLedger(s);
     if (!queue.length) finish();
     return true;

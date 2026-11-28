@@ -26,7 +26,13 @@ export function highlight(text: string, spans: Span[] | undefined, max = 900, be
     at = b;
   }
   html += esc(text.slice(at, end)) + (end < text.length ? ' ...' : '');
-  return { html, cut: start > 0 || end < text.length };
+  return { html: revealTags(html), cut: start > 0 || end < text.length };
+}
+
+/** Invisible Unicode tag characters (ASCII smuggling) are shown decoded, marked as hidden. */
+export function revealTags(html: string): string {
+  return html.replace(/[\u{e0020}-\u{e007e}]+/gu, (run) =>
+    `<span class="tagtxt" title="Invisible Unicode tag characters, decoded for display">${esc([...run].map((c) => String.fromCharCode(c.codePointAt(0)! - 0xe0000)).join(''))}</span>`);
 }
 
 export const KIND_LABEL: Record<TraceStep['kind'], string> = {
