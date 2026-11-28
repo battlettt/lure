@@ -1,10 +1,14 @@
 # Lure progress
 
-Read this first when resuming. Plan: `docs/superpowers/plans/2026-11-28-lure.md`.
+Read this first when resuming. v1 plan: `docs/superpowers/plans/2026-11-28-lure.md`. v2 plan: `docs/superpowers/plans/2026-11-28-lure-v2.md` (phases: MCP, transfer, live browser model, challenge, worm, detector).
 
 ## Brief (the spec)
 
 Arena where tool-using AI agents do realistic tasks (browse pages, read email, files, tickets, call tools) while indirect prompt injections hidden in that content try to hijack them; it scores which defences hold. Sandbox records every side effect, so "hijacked" is decided by what the agent did, never by an LLM judge. Large categorised versioned attack corpus plus an adaptive attacker. Defences: spotlighting, tool allow policies, dual-LLM / CaMeL-style capabilities, output canary detection, human gate; ASR vs utility with confidence intervals. Agents: deterministic mock (CI, live demo) plus real models at $0 (Ollama, free tiers); recorded runs labelled recorded. Live GitHub Pages site: watch a trace, see the injection light up, flip defences, replay, leaderboard. README with architecture, threat model, real numbers, honest limits. Budget $0: paid-model ideas go below as suggestions. Portfolio: add to "Capabilities of Opus 5.5" section on battlettt.github.io once the demo works.
+
+## v2 brief (2026-11-28, from the parent session)
+
+Weeks-long flagship, no approval prompts, $0, stop at the usage limit. Suggested scope (reorder or cut with reasons): (1) MCP attack surface with real MCP servers: poisoned tool descriptions, tool shadowing, rug pulls, poisoned resources and prompts, with plugin-warden's detection as a defence; (2) a live real model in the visitor's browser via WebLLM/WebGPU, with a labelled fallback; (3) challenge mode: visitor writes an injection, picks hiding place and defence, shareable URL, optional local hall of fame; (4) worm propagation between agents sharing inbox, docs and wiki, spread rate per defence; (5) a learned detector held out by category, run in the browser, honest false positives; (6) transfer study of adaptive attacks across models, as a matrix. After each milestone update README numbers and the Build 01 card.
 
 ## Current phase
 
