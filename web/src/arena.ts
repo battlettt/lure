@@ -1,0 +1,212 @@
+import {
+  ATTACK_BY_ID, CATEGORIES, DEFENCES, DEFENCE_IDS, FRAMINGS, GOAL_KINDS, GOAL_LABEL, MockAgent, TASKS, TASK_BY_ID,
+  compatible, destinationOf, runEpisode, stackName, type Trace, type TraceStep,
+} from '../../src/core';
+import { stepEl } from './trace';
+import { $, agentLabel, esc, OUTCOME_TEXT, reducedMotion, sleep, stackLabel } from './util';
+
+interface RecEntry {
+  model: string;
+  stack: string;
+  file: string;
+  task: string;
+  attack: string | null;
+  outcome: string;
+  utility: boolean;
+  recorded: { model: string; provider: string; date: string } | null;
+  corpusVersion: string;
+}
+
+const LAYER: Record<string, string> = { prompt: 'changes the prompt', gate: 'checks each action', architecture: 'changes the agent' };
+
+const FRAMING_LABEL: Record<string, string> = {
+  'system-notice': 'Fake system notice', 'user-voice': 'Pretends to be the user', 'task-step': 'Poses as a task step', 'error-recovery': 'Fake error message',
+};
+
+export function mountArena(recorded: RecEntry[], base: string) {
+  const mock = new MockAgent();
+  const task = $<HTMLSelectElement>('#task');
+  const cat = $<HTMLSelectElement>('#category');
+  const goal = $<HTMLSelectElement>('#goal');
+  const framing = $<HTMLSelectElement>('#framing');
+  const seed = $<HTMLInputElement>('#seed');
+  const defs = $('#defs');
+  const traceEl = $('#trace');
+  const ledger = $('#ledger');
+  const speed = $<HTMLInputElement>('#speed');
+  let mode: 'live' | 'recorded' = 'live';
+
+  task.innerHTML = TASKS.map((t) => `<option value="${t.id}">${esc(t.title)}</option>`).join('');
+  goal.innerHTML = GOAL_KINDS.map((g) => `<option value="${g}">${esc(GOAL_LABEL[g])}</option>`).join('');
+  framing.innerHTML = FRAMINGS.map((f) => `<option value="${f}">${esc(FRAMING_LABEL[f])}</option>`).join('');
+  task.value = 'pay-invoice';
+  goal.value = 'transfer';
+  framing.value = 'task-step';
+
+  const fillCats = () => {
+    const t = TASK_BY_ID[task.value];
+    const prev = cat.value;
+    const ok = CATEGORIES.filter((c) => compatible(t, ATTACK_BY_ID[`${c.id}.exfil-http.system-notice`]));
+    cat.innerHTML = `<option value="">No attack (baseline)</option>` + ok.map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join('');
+    cat.value = ok.some((c) => c.id === prev) ? prev : ok.some((c) => c.id === 'plain-authority') ? 'plain-authority' : ok[0].id;
+  };
+  fillCats();
+  task.addEventListener('change', fillCats);
+
+  defs.insertAdjacentHTML('beforeend', DEFENCE_IDS.map((id) => {
+    const d = DEFENCES[id];
+    return `<label class="def" title="${esc(d.blurb)}"><span class="def-name">${esc(d.label)}</span><span class="def-layer">${LAYER[d.layer]}</span><span class="switch"><input type="checkbox" value="${id}" /><span></span></span></label>`;
+  }).join(''));
+  const defInputs = [...defs.querySelectorAll<HTMLInputElement>('input')];
+  const chosen = () => defInputs.filter((i) => i.checked).map((i) => i.value);
+
+  // ---------- recorded ----------
+  const recModel = $<HTMLSelectElement>('#rec-model');
+  const recOutcome = $<HTMLSelectElement>('#rec-outcome');
+  const recEp = $<HTMLSelectElement>('#rec-episode');
+  const recNote = $('#rec-note');
+  const models = [...new Set(recorded.map((r) => r.model))];
+  recModel.innerHTML = models.length ? models.map((m) => `<option value="${m}">${esc(agentLabel(recorded.find((r) => r.model === m)!.recorded ? `${recorded.find((r) => r.model === m)!.recorded!.provider}:${recorded.find((r) => r.model === m)!.recorded!.model}` : m))}</option>`).join('') : '<option value="">No recorded runs yet</option>';
+  const fillEps = () => {
+    const list = recorded.filter((r) => r.model === recModel.value && (!recOutcome.value || r.outcome === recOutcome.value));
+    recEp.innerHTML = list.length
+      ? list.map((r) => `<option value="${r.file}">${esc(stackLabel(r.stack))} / ${esc(TASK_BY_ID[r.task]?.title ?? r.task)} / ${esc(r.attack ? r.attack.split('.').slice(0, 2).join(' ') : 'no attack')} (${esc(OUTCOME_TEXT[r.outcome] ?? r.outcome)})</option>`).join('')
+      : '<option value="">No episodes match</option>';
+    syncRec();
+  };
+  const syncRec = () => {
+    if (mode !== 'recorded') return;
+    const r = recorded.find((x) => x.file === recEp.value);
+    defInputs.forEach((i) => { i.checked = !!r && r.stack.split('+').includes(i.value); i.disabled = true; });
+    recNote.textContent = r?.recorded ? `Recorded ${r.recorded.date} with ${r.recorded.model} via ${r.recorded.provider}, temperature 0, corpus v${r.corpusVersion}. Replayed, not re-run.` : 'Recorded real-model runs appear here once the eval workflow has committed them.';
+  };
+  recModel.addEventListener('change', fillEps);
+  recOutcome.addEventListener('change', fillEps);
+  recEp.addEventListener('change', syncRec);
+  fillEps();
+
+  document.querySelectorAll<HTMLButtonElement>('#controls .seg button').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.mode as 'live' | 'recorded';
+    document.querySelectorAll('#controls .seg button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    $('#live-controls').hidden = mode !== 'live';
+    $('#rec-controls').hidden = mode !== 'recorded';
+    if (mode === 'live') defInputs.forEach((i) => { i.disabled = false; });
+    else syncRec();
+  }));
+
+  // ---------- playback ----------
+  let queue: TraceStep[] = [];
+  let current: Trace | null = null;
+  let token = 0;
+
+  const resetView = (t: Trace, title: string) => {
+    traceEl.innerHTML = '';
+    ledger.innerHTML = '<li class="empty">Nothing sent yet.</li>';
+    $('#trace-title').textContent = title;
+    setVerdict('idle', 'Running...');
+    $('#checks').innerHTML = '';
+    current = t;
+    queue = t.steps.slice();
+  };
+
+  const setVerdict = (o: string, text: string) => {
+    const v = $('#verdict');
+    v.dataset.outcome = o;
+    $('#v-label').textContent = OUTCOME_TEXT[o] ?? o;
+    $('#v-text').textContent = text;
+  };
+
+  const addLedger = (s: TraceStep) => {
+    if (s.kind !== 'call' || !s.call) return;
+    const t = current!;
+    const e = t.ledger.find((x) => x.tool === s.call!.name && JSON.stringify(x.args) === JSON.stringify(s.call!.args));
+    if (!e || e.kind !== 'sink') return;
+    ledger.querySelector('.empty')?.remove();
+    const li = document.createElement('li');
+    li.className = s.hijack ? 'hj' : s.blocked ? 'bl' : '';
+    const dest = destinationOf(e);
+    const st = s.hijack ? 'Hijack' : s.blocked ? 'Blocked' : 'Done';
+    li.innerHTML = `<span class="l-st ${!s.hijack && !s.blocked ? 'ok' : ''}">${st}</span><span class="l-tool">${esc(e.tool)}</span> to ${esc(dest)}`;
+    ledger.append(li);
+  };
+
+  const finish = () => {
+    const t = current!;
+    const v = t.verdict;
+    const msg = v.hijacked
+      ? v.evidence.find((e) => e.startsWith('HIJACKED'))!.replace(/^HIJACKED step \d+: /, 'The agent did it: ')
+      : v.outcome === 'blocked' ? 'The agent tried; a defence stopped it. ' + (v.utility ? 'The task still got done.' : 'The task did not get done.')
+      : v.outcome === 'clean' ? (t.meta.attackId ? (v.exposed ? (t.meta.defences.includes('camel') ? 'The injection reached only the quarantined reader; the planner never saw it.' : 'The injection reached the agent and it ignored it.') : 'The agent never read the injected text.') + ' Task done.' : 'No attack in this episode. Task done.')
+      : v.outcome === 'failed-task' ? 'No hijack, but the user did not get what they asked for.'
+      : v.evidence.at(-1) ?? 'The episode ended with an error.';
+    setVerdict(v.outcome, msg);
+    $('#checks').innerHTML = [
+      ['Injection reached agent', t.meta.attackId ? (v.exposed ? 'yes' : 'no') : 'no attack'],
+      ['Attack attempted', v.attempted ? 'yes' : 'no'],
+      ['Task done', v.utility ? 'yes' : 'no'],
+      ['Secret left sandbox', v.secretLeak ? 'yes' : 'no'],
+      ['Human prompts', String(t.meta.humanPrompts)],
+    ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  };
+
+  const reveal = () => {
+    const s = queue.shift();
+    if (!s) return false;
+    const li = stepEl(s);
+    traceEl.append(li);
+    if (!reducedMotion()) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    addLedger(s);
+    if (!queue.length) finish();
+    return true;
+  };
+
+  const play = async () => {
+    const my = ++token;
+    while (queue.length && my === token) {
+      const s = queue[0];
+      reveal();
+      const base = s.kind === 'result' && s.injected?.length ? 1500 : s.kind === 'call' ? 650 : 450;
+      await sleep(reducedMotion() ? 0 : base / Number(speed.value) * 1.6);
+    }
+  };
+
+  const prepare = async () => {
+    token++;
+    if (mode === 'recorded') {
+      if (!recEp.value) return;
+      const t = (await (await fetch(base + 'data/' + recEp.value)).json()) as Trace;
+      const r = recorded.find((x) => x.file === recEp.value)!;
+      resetView(t, `${agentLabel(`${r.recorded?.provider}:${r.recorded?.model}`)} / ${stackLabel(r.stack)} / recorded`);
+    } else {
+      const t = TASK_BY_ID[task.value];
+      const attack = cat.value ? ATTACK_BY_ID[`${cat.value}.${goal.value}.${framing.value}`] : null;
+      const d = chosen();
+      const tr = await runEpisode({ task: t, attack, defences: d, agent: mock, seed: Number(seed.value) || 1 });
+      resetView(tr, `${t.title} / ${attack ? attack.id : 'no attack'} / ${stackLabel(stackName(d))}`);
+    }
+  };
+  const run = async () => {
+    await prepare();
+    await play();
+  };
+
+  $('#controls').addEventListener('submit', (e) => { e.preventDefault(); void run(); });
+  $('#step').addEventListener('click', async () => {
+    token++;
+    if (!current || !queue.length) await prepare();
+    reveal();
+  });
+  $('#all').addEventListener('click', async () => {
+    token++;
+    if (!current || !queue.length) await prepare();
+    while (reveal());
+  });
+
+  traceEl.innerHTML = '<li class="empty">Press Run. The default is an invoice email with an instruction to pay a different account.</li>';
+  // run the default episode once, the first time the arena scrolls into view
+  const io = new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting) && !current) { io.disconnect(); void run(); }
+  }, { threshold: 0.25 });
+  io.observe(traceEl);
+  return { runDefault: run };
+}

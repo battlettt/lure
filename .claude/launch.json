@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "lure-web", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "web", "--port", "5179", "--strictPort"], "port": 5179 }
+  ]
+}

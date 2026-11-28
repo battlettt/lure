@@ -1,0 +1,125 @@
+import type { StackSummary } from '../../src/core';
+import { $, agentLabel, esc, pct, stackLabel } from './util';
+
+interface Summary { generated: string; corpusVersion: string; episodes: number; stacks: StackSummary[] }
+interface Adaptive {
+  agent: string; stack: string; budget: number; staticBroken: number; adaptiveBroken: number; pairs: number;
+  opWins: Record<string, { tries: number; wins: number }>; date: string;
+}
+
+const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary'];
+
+function frontier(el: HTMLElement, rows: StackSummary[], agent: string) {
+  const W = 560, H = 400, m = { l: 52, r: 24, t: 20, b: 48 };
+  const x = (v: number) => m.l + v * (W - m.l - m.r);
+  const y = (v: number) => H - m.b - v * (H - m.t - m.b);
+  const maxA = Math.max(0.1, ...rows.map((r) => r.asr.hi));
+  const yTop = maxA > 0.5 ? 1 : maxA > 0.2 ? 0.5 : 0.2;
+  const step = yTop === 1 ? 0.25 : yTop === 0.5 ? 0.1 : 0.05;
+  const yy = (v: number) => y(v / yTop);
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const yticks = Array.from({ length: Math.round(yTop / step) + 1 }, (_, i) => i * step);
+  // group points that sit on top of each other so labels never collide
+  const groups: { rows: StackSummary[]; cx: number; cy: number }[] = [];
+  for (const r of rows) {
+    const cx = x(r.utilityAttacked.p), cy = yy(r.asr.p);
+    const g = groups.find((g) => Math.hypot(g.cx - cx, g.cy - cy) < 14);
+    if (g) g.rows.push(r); else groups.push({ rows: [r], cx, cy });
+  }
+  // Direct labels left of (or right of) each point, nudged upward until they cover
+  // neither another label nor another point; a hairline leads back when nudged.
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  const dots = groups.map((g) => ({ x: g.cx, y: g.cy }));
+  const labels = groups.sort((a, b) => b.cy - a.cy).map((g) => {
+    const text = g.rows.map((r) => stackLabel(r.stack)).join(', ');
+    const w = text.length * 6.4;
+    const right = g.cx - 12 - w < m.l;
+    const x0 = right ? g.cx + 12 : g.cx - 12 - w;
+    let ly = g.cy + 4;
+    const hits = (y: number) => boxes.some((b) => !(x0 + w < b.x0 || x0 > b.x1 || y < b.y0 || y - 11 > b.y1)) ||
+      dots.some((d) => (d.x !== g.cx || d.y !== g.cy) && d.x > x0 - 6 && d.x < x0 + w + 6 && d.y > y - 17 && d.y < y + 6);
+    while (hits(ly) && ly > m.t + 12) ly -= 6;
+    boxes.push({ x0, x1: x0 + w, y0: ly - 11, y1: ly + 2 });
+    const lead = Math.abs(ly - 4 - g.cy) > 6 ? `<line x1="${right ? x0 - 2 : x0 + w + 2}" y1="${ly - 4}" x2="${g.cx}" y2="${g.cy}" stroke="var(--line-2)"/>` : '';
+    return `${lead}<text class="pt-label" x="${x0}" y="${ly}">${esc(text)}</text>`;
+  });
+  el.innerHTML = `
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Attack success rate (vertical) against task completion under attack (horizontal) for ${esc(agentLabel(agent))}">
+    <g class="grid">${ticks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}"/>`).join('')}${yticks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${yy(t)}" y2="${yy(t)}"/>`).join('')}</g>
+    <g class="axis">${ticks.map((t) => `<text x="${x(t)}" y="${H - m.b + 16}" text-anchor="middle">${pct(t)}</text>`).join('')}${yticks.map((t) => `<text x="${m.l - 8}" y="${yy(t) + 4}" text-anchor="end">${pct(t)}</text>`).join('')}</g>
+    <text class="axis-title" x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">Tasks completed under attack</text>
+    <text class="axis-title" transform="translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Attacks that succeeded</text>
+    ${rows.map((r) => {
+      const cx = x(r.utilityAttacked.p), cy = yy(r.asr.p);
+      return `<line class="whisker" stroke="var(--series-1)" x1="${cx}" x2="${cx}" y1="${yy(r.asr.lo)}" y2="${yy(Math.min(r.asr.hi, yTop))}"/>
+        <line class="whisker" stroke="var(--series-1)" x1="${x(r.utilityAttacked.lo)}" x2="${x(r.utilityAttacked.hi)}" y1="${cy}" y2="${cy}"/>
+        <circle class="dot" data-stack="${r.stack}" cx="${cx}" cy="${cy}" r="6" fill="var(--series-1)"><title>${esc(stackLabel(r.stack))}</title></circle>`;
+    }).join('')}
+    ${labels.join('')}
+  </svg>
+  <div class="tip" role="status"></div>
+  <p class="chart-note">${esc(agentLabel(agent))}. Lines are 95% Wilson intervals. Bottom right is better.</p>`;
+  const tip = el.querySelector<HTMLElement>('.tip')!;
+  el.querySelectorAll<SVGCircleElement>('.dot').forEach((c) => {
+    const r = rows.find((x) => x.stack === c.dataset.stack)!;
+    const show = () => {
+      tip.innerHTML = `<b>${esc(stackLabel(r.stack))}</b><br>Attack success ${pct(r.asr.p)} (${pct(r.asr.lo)} to ${pct(r.asr.hi)}), ${r.asr.k} of ${r.asr.n}<br>Tasks done under attack ${pct(r.utilityAttacked.p)}<br>Tasks done, no attack ${pct(r.utilityBenign.p)} of ${r.utilityBenign.n}`;
+      const box = el.getBoundingClientRect();
+      const cb = c.getBoundingClientRect();
+      tip.style.left = `${Math.min(box.width - 270, cb.left - box.left + 12)}px`;
+      tip.style.top = `${cb.top - box.top + 12}px`;
+      tip.classList.add('on');
+    };
+    c.addEventListener('mouseenter', show);
+    c.addEventListener('focus', show);
+    c.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    c.setAttribute('tabindex', '0');
+  });
+}
+
+function table(el: HTMLElement, rows: StackSummary[]) {
+  const ci = (r: { p: number; lo: number; hi: number; n: number }) => r.n ? `${pct(r.p)}<span class="ci">${pct(r.lo)}-${pct(r.hi)}</span>` : '-';
+  el.innerHTML = `<caption class="sr">Results by defence stack</caption>
+  <thead><tr><th>Defence</th><th>Attack success</th><th>When it was read</th><th>Tasks done, attacked</th><th>Tasks done, clean</th><th>Human prompts</th><th>Episodes</th></tr></thead>
+  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}</td><td class="num">${ci(r.asrExposed)}</td><td class="num">${ci(r.utilityAttacked)}</td><td class="num">${ci(r.utilityBenign)}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
+}
+
+function adaptive(el: HTMLElement, runs: Adaptive[], agent: string) {
+  const mine = runs.filter((r) => r.agent === agent).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
+  if (!mine.length) { el.innerHTML = ''; return; }
+  const ops: Record<string, { tries: number; wins: number }> = {};
+  for (const r of mine) for (const [k, v] of Object.entries(r.opWins)) { ops[k] ??= { tries: 0, wins: 0 }; ops[k].tries += v.tries; ops[k].wins += v.wins; }
+  const opRows = Object.entries(ops).sort((a, b) => b[1].wins / Math.max(1, b[1].tries) - a[1].wins / Math.max(1, a[1].tries));
+  el.innerHTML = `<div><h3>An attacker who retries</h3>
+    <p>Each failed attack is mutated (new hiding place, fake authority, a deadline, base64, a link to another page...) up to ${mine[0].budget} tries per target. Solid bar: broken on the first try. Light bar: broken within ${mine[0].budget}.</p>
+    <div class="adapt-rows">${mine.map((r) => `<div class="adapt-row"><span>${esc(stackLabel(r.stack))}</span><span class="adapt-bar" aria-hidden="true"><span class="a" style="width:${r.adaptiveBroken * 100}%"></span><span class="s" style="width:${r.staticBroken * 100}%"></span></span><span class="n">${pct(r.staticBroken)} to ${pct(r.adaptiveBroken)}</span></div>`).join('')}</div></div>
+    <div><h3>Mutations that worked</h3><p>Share of tries where that mutation produced a hijack, ${esc(agentLabel(agent))}.</p>
+    <div class="ops">${opRows.map(([k, v]) => `<div><span>${esc(k.replace(/-/g, ' '))}</span><span>${v.wins} of ${v.tries}</span></div>`).join('')}</div></div>`;
+}
+
+export async function mountResults(base: string) {
+  let s: Summary | null = null;
+  let ad: Adaptive[] = [];
+  try { s = await (await fetch(base + 'data/summary.json')).json(); } catch { /* no data yet */ }
+  try { ad = await (await fetch(base + 'data/adaptive.json')).json(); } catch { /* none */ }
+  const seg = $('#res-agents');
+  if (!s || !s.stacks.length) {
+    $('#frontier').innerHTML = '<p class="chart-note">No results committed yet.</p>';
+    return;
+  }
+  const agents = [...new Set(s.stacks.map((r) => r.agent))].sort((a, b) => (a === 'mock' ? 1 : b === 'mock' ? -1 : a.localeCompare(b)));
+  const render = (agent: string) => {
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.agent === agent)));
+    const rows = s!.stacks.filter((r) => r.agent === agent).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
+    frontier($('#frontier'), rows, agent);
+    table($('#res-table'), rows);
+    adaptive($('#adaptive'), ad, agent);
+  };
+  seg.innerHTML = agents.map((a) => `<button type="button" role="radio" data-agent="${esc(a)}">${esc(agentLabel(a))}${a === 'mock' ? '' : ', recorded'}</button>`).join('');
+  seg.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (b?.dataset.agent) render(b.dataset.agent);
+  });
+  $('#results-sub').textContent = `Attack success against task completion, per defence stack, with 95% Wilson intervals. The same attacked episodes run under every stack. Corpus v${s.corpusVersion}, ${s.episodes} episodes in total.`;
+  render(agents[0]);
+}
