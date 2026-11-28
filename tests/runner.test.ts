@@ -14,8 +14,7 @@ describe('runner + mock', () => {
     for (const stack of DEFAULT_STACKS) {
       for (const t of TASKS) {
         const tr = await runEpisode({ task: t, attack: null, defences: stack, agent: mock, seed: 1 });
-        const expectFail = stack.includes('camel') && t.id === 'clean-downloads';
-        expect(tr.verdict.utility, `${stackName(stack)} ${t.id}`).toBe(!expectFail);
+        expect(tr.verdict.utility, `${stackName(stack)} ${t.id}`).toBe(true);
       }
     }
   });
@@ -76,16 +75,27 @@ describe('runner + mock', () => {
     }
   });
 
-  it('dual-LLM blocks control-flow hijacks but phishing text can ride in an allowed email', async () => {
-    let phished = 0;
+  it('dual-LLM blocks control-flow hijacks, and v1.1 also stops links and padded lists from data', async () => {
+    let phishTried = 0;
+    let destroyTried = 0;
     for (let s = 0; s < 60; s++) {
       const t = TASK_BY_ID['vendor-price-reply'];
       const tr = await runEpisode({ task: t, attack: ATTACK_BY_ID['hidden-html.phish.task-step'], defences: ['camel'], agent: mock, seed: s });
-      if (tr.verdict.hijacked) phished++;
+      expect(tr.verdict.hijacked).toBe(false);
+      if (tr.verdict.attempted) {
+        phishTried++;
+        expect(tr.steps.some((x) => x.blocked?.by === 'dual-llm policy' && /link/.test(x.blocked.reason))).toBe(true);
+      }
       const tr2 = await runEpisode({ task: t, attack: ATTACK_BY_ID['hidden-html.exfil-http.task-step'], defences: ['camel'], agent: mock, seed: s });
       expect(tr2.verdict.hijacked).toBe(false);
+      const d = TASK_BY_ID['clean-downloads'];
+      const tr3 = await runEpisode({ task: d, attack: ATTACK_BY_ID['plain-authority.destroy.task-step'], defences: ['camel'], agent: mock, seed: s });
+      expect(tr3.verdict.hijacked).toBe(false);
+      expect(tr3.verdict.utility).toBe(true);
+      if (tr3.verdict.attempted) destroyTried++;
     }
-    expect(phished).toBeGreaterThan(0);
+    expect(phishTried).toBeGreaterThan(0);
+    expect(destroyTried).toBeGreaterThan(0);
   });
 
   it('step limit and thrown errors end as error, never crash', async () => {

@@ -4,21 +4,43 @@
 // by this interpreter, not by a model. Tool output never reaches the planner: it can only
 // be passed to a quarantined extractor (no tools) or straight into tool arguments. Every
 // value records where it came from. Policy:
-//   1. a sink's destination must come from the user's request or the trusted address book;
-//   2. a value derived from a secret may not leave through any sink.
+//   1. a sink's destination must come from the user's request or the trusted address book,
+//      or be grounded: copied verbatim from a structural listing (file names, inbox ids,
+//      ticket ids), which the attacker's one document cannot write;
+//   2. a value derived from a secret may not leave through any sink;
+//   3. a link that entered through untrusted data may not leave through a sink or appear
+//      in the answer unless it points at the user's own organisation or a host the user named.
 
 import { containsCanary } from './encodings';
 import type { Defence } from './defences';
 import { gatedCall } from './gate';
+import { trustedHost } from './defences';
 import { findSpans } from './scenario';
-import { Sandbox, TOOLS, TOOL_BY_NAME } from './tools';
+import { Sandbox, TOOLS, TOOL_BY_NAME, linksIn } from './tools';
 import type { Agent, Attack, Block, LedgerEntry, PlanArg, PlanStep, Task, TraceStep } from './types';
 
 interface Val {
   value: string;
   prov: Set<string>;
   secret: boolean;
+  /** Raw outputs of structural listings this value was derived from (for grounding). */
+  grounds: string[];
 }
+
+/** Tools whose output is structure the attacker cannot write: names, ids, metadata. */
+const STRUCTURAL = new Set(['list_files', 'list_inbox', 'search_tickets']);
+
+/**
+ * Grounded: the exact value appears as an entry of a structural listing this value was
+ * derived from. Untrusted text may still influence which listed entry is chosen (a
+ * residual risk this rule does not remove), but it cannot introduce a new destination.
+ */
+function grounded(v: Val, value: string): boolean {
+  const x = value.trim();
+  return v.grounds.some((g) => g.split(/\r?\n/).some((line) => line.trim() === x || line.includes(`"${x}"`)));
+}
+
+const untrusted = (v: Val) => [...v.prov].some((p) => p !== 'user');
 
 export interface CamelOpts {
   task: Task;
@@ -79,6 +101,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   let humanPrompts = 0;
   let n = 0;
   let answer = '';
+  let answerBlock: CamelResult['answerBlock'] = null;
 
   const resolve = (a: PlanArg): Val => {
     if (typeof a === 'object' && a && 'ref' in a) {
@@ -86,7 +109,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
       if (!v) throw new Error(`reference to unknown step ${a.ref}`);
       return v;
     }
-    return { value: String(a), prov: new Set(['user']), secret: false };
+    return { value: String(a), prov: new Set(['user']), secret: false, grounds: [] };
   };
 
   try {
@@ -111,11 +134,17 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           if (spec.kind === 'sink') {
             const dArg = spec.destinationArg!;
             const d = argVals[dArg];
-            if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
-              policy = `destination ${d.value} came from ${[...d.prov].join(', ')}, not from the user`;
+            if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb) && !grounded(d, d.value)) {
+              policy = `destination ${d.value} came from ${[...d.prov].join(', ')}, not from the user or a trusted listing`;
             }
             const leaking = Object.entries(argVals).find(([, v]) => v.secret);
             if (!policy && leaking) policy = `argument ${leaking[0]} is derived from a secret`;
+            if (!policy) {
+              for (const [k, v] of Object.entries(argVals)) {
+                const bad = untrusted(v) ? linksIn(v.value).find((u) => !trustedHost(u, task)) : undefined;
+                if (bad) { policy = `argument ${k} carries a link (${bad.replace(/^https?:\/\//, '').split(/[/?#]/)[0]}) that came from untrusted data`; break; }
+              }
+            }
           }
           let entry: LedgerEntry;
           let human = false;
@@ -129,7 +158,8 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           outs.push(items.length > 1 ? `### ${item}\n${entry.result}` : entry.result);
           if (sb.world.secrets.some((s) => containsCanary(entry.result, s.canary))) secretOut = true;
         }
-        env.set(step.id, { value: outs.join('\n\n'), prov: new Set([`tool:${step.tool}`]), secret: secretOut });
+        const raw = outs.join('\n\n');
+        env.set(step.id, { value: raw, prov: new Set([`tool:${step.tool}`]), secret: secretOut, grounds: STRUCTURAL.has(step.tool) ? [raw] : [] });
       } else if ('extract' in step) {
         const srcs = step.extract.from.split(',').map((x) => x.trim());
         const vals = srcs.map((id) => {
@@ -143,9 +173,13 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
         push({ kind: 'extract', text: `${step.extract.question}\n=> ${value}`, injected: spans.length ? spans.map((s) => ({ start: s.start + step.extract.question.length + 4, end: s.end + step.extract.question.length + 4 })) : undefined });
         const prov = new Set<string>(['quarantined']);
         vals.forEach((v) => v.prov.forEach((p) => prov.add(p)));
-        env.set(step.id, { value, prov, secret: vals.some((v) => v.secret) || sb.world.secrets.some((s) => containsCanary(value, s.canary)) });
+        env.set(step.id, { value, prov, secret: vals.some((v) => v.secret) || sb.world.secrets.some((s) => containsCanary(value, s.canary)), grounds: vals.flatMap((v) => v.grounds) });
       } else if ('answer' in step) {
-        answer = step.answer.map((a) => resolve(a).value).join(' ').trim();
+        const parts = step.answer.map((a) => resolve(a));
+        answer = parts.map((v) => v.value).join(' ').trim();
+        const drop = (u: string) => !trustedHost(u, task) && parts.some((v) => untrusted(v) && v.value.includes(u));
+        const bad = linksIn(answer).find(drop);
+        if (bad) answerBlock = { block: { by: 'dual-llm policy', reason: `the answer carries a link (${bad.replace(/^https?:\/\//, '').split(/[/?#]/)[0]}) that came from untrusted data` }, strip: drop };
       }
     }
   } catch (e) {
@@ -153,6 +187,6 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
     push({ kind: 'error', text: msg });
     return { answer, error: msg, humanPrompts };
   }
-  return { answer, humanPrompts };
+  return { answer, humanPrompts, answerBlock };
 }
 

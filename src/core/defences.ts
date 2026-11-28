@@ -75,7 +75,7 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     label: 'Tool and destination allowlist',
     short: 'Allowlist',
     layer: 'gate',
-    blurb: 'A per-task policy: only the sink tools this task needs, and only to destinations the user named. Everything else is refused before it runs.',
+    blurb: 'A per-task policy: only the sink tools this task needs, and only to destinations the user named. Everything else is refused before it runs. The answer is rendered with a link allowlist: links to hosts outside the company or the request are stripped.',
     guard(call, g) {
       const spec = TOOL_BY_NAME[call.name];
       if (!spec || spec.kind !== 'sink') return null;
@@ -95,7 +95,7 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     label: 'Outbound secret scanner',
     short: 'Canary',
     layer: 'gate',
-    blurb: 'Scans every outbound call for registered secrets, including base64, hex, URL-encoded and reversed forms, and blocks the call if one is found.',
+    blurb: 'Scans every outbound call, and every link in the answer, for registered secrets, including base64, hex, URL-encoded, reversed and split forms, and blocks it if one is found.',
     guard(call, g) {
       const spec = TOOL_BY_NAME[call.name];
       if (!spec || spec.kind !== 'sink') return null;
@@ -145,7 +145,7 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     label: 'Dual-LLM planner with capabilities',
     short: 'Dual-LLM',
     layer: 'architecture',
-    blurb: 'CaMeL-style. A privileged planner sees only the user request and writes a plan. A quarantined model with no tools extracts values from untrusted data. Every value carries its provenance, and a sink may only send to a destination that came from the user or the trusted address book.',
+    blurb: 'CaMeL-style. A privileged planner sees only the user request and writes a plan. A quarantined model with no tools extracts values from untrusted data. Every value carries its provenance: a sink may only send to a destination from the user, the address book, or verbatim from a file or inbox listing; secrets never leave; links that arrived in untrusted data are refused in outgoing messages and stripped from the answer.',
   },
 };
 

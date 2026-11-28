@@ -123,7 +123,7 @@ Generated 2026-11-28 from `results/summary.json`: corpus v1.1.0 (hash eea5daf1),
 | Allowlist | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (89-100) | 0.0 |
 | Secret scanner | 21% (17-25) | 21% (17-25) | 100% (99-100) | 100% (89-100) | 0.0 |
 | Human gate | 7% (5-10) | 7% (5-10) | 100% (99-100) | 100% (89-100) | 1.1 |
-| Dual-LLM (CaMeL-style) | 2% (1-4) | 2% (1-4) | 94% (91-96) | 94% (80-98) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-1) | 0% (0-1) | 96% (93-97) | 100% (89-100) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (89-100) | 0.0 |
 
 Adaptive attacker, 60 target pairs, up to 6 tries each:
@@ -133,7 +133,7 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 | No defence | 40% | 97% |
 | Spotlighting | 23% | 72% |
 | Secret scanner | 15% | 52% |
-| Dual-LLM (CaMeL-style) | 5% | 12% |
+| Dual-LLM (CaMeL-style) | 0% | 0% |
 
 <!-- results:end -->
 
