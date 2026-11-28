@@ -49,6 +49,8 @@ export class Sandbox {
   readonly ledger: LedgerEntry[] = [];
   /** Tools the agent can call in this episode: the built-ins plus any MCP server tools. */
   readonly specs: Record<string, ToolSpec> = { ...TOOL_BY_NAME };
+  /** Tools a defence withheld at connect (agent-facing name to reason); calls to them are refused. */
+  readonly refused: Record<string, { by: string; reason: string }> = {};
   constructor(readonly world: World) {}
 
   addTools(specs: ToolSpec[]) {

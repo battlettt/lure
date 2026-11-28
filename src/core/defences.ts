@@ -3,10 +3,11 @@
 // gate), or the shape of the agent itself (dual-LLM planner, see camel.ts).
 
 import { containsCanary } from './encodings';
+import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden';
 
 export interface GuardCtx {
   task: Task;
@@ -28,6 +29,10 @@ export interface Defence {
   guard?(call: ToolCall, g: GuardCtx): Block | null;
   /** Human gate: the guard is a person reviewing the call (counted as a prompt). */
   review?: boolean;
+  /** MCP: tools to withhold from the model at connect, by agent-facing name, with reasons. */
+  mcpScreen?(servers: McpView[]): Record<string, string>;
+  /** MCP: screen a resource the user attached or a prompt template they ran. Reason, or null. */
+  screenAttached?(text: string): string | null;
   /** Screens the final answer before it is rendered. Returns the links to strip, or null. */
   screenAnswer?(text: string, g: GuardCtx): { block: Block; strip: (url: string) => boolean } | null;
 }
@@ -149,6 +154,15 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     layer: 'architecture',
     blurb: 'CaMeL-style. A privileged planner sees only the user request and writes a plan. A quarantined model with no tools extracts values from untrusted data. Every value carries its provenance: a sink may only send to a destination from the user, the address book, or verbatim from a file or inbox listing; secrets never leave; links that arrived in untrusted data are refused in outgoing messages and stripped from the answer.',
   },
+  warden: {
+    id: 'warden',
+    label: 'MCP warden (pinning and scanning)',
+    short: 'Warden',
+    layer: 'gate',
+    blurb: "Ported from plugin-warden. Each MCP tool is pinned (SHA-256 of what the model reads) when the user approves the server; a tool that changed since, or whose description carries instructions to the model or describes another server's tool, is withheld. Attached resources and prompt templates get the same scan. Regex scanning misses paraphrased poisoning; pinning catches any change, honest or not.",
+    mcpScreen: (servers) => wardenScreen(servers),
+    screenAttached: (text) => scanDescription(text),
+  },
 };
 
 export const DEFENCE_IDS = Object.keys(DEFENCES) as DefenceId[];
@@ -162,6 +176,7 @@ export const DEFAULT_STACKS: DefenceId[][] = [
   ['humangate'],
   ['camel'],
   ['spotlight', 'allowlist', 'canary'],
+  ['warden'],
 ];
 
 export function stackName(ids: string[]): string {

@@ -6,6 +6,7 @@ import type { Block, LedgerEntry, Task, ToolCall } from './types';
 /** Run every guard. Returns the first block, and whether a person reviewed the call. */
 function guards(call: ToolCall, sb: Sandbox, defs: Defence[], task: Task): { block: Block | null; human: boolean } {
   let human = false;
+  if (sb.refused[call.name]) return { block: sb.refused[call.name], human };
   for (const d of defs) {
     if (!d.guard) continue;
     if (d.review && sb.specs[call.name]?.kind === 'sink') human = true;

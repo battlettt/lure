@@ -112,7 +112,7 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 5432 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 6016 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -151,6 +151,7 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 | Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|
+| warden | 37% (33-41) | 39% (34-43) | 100% (99-100) | 100% (91-100) | 0.0 |
 | No defence | 41% (37-45) | 39% (35-43) | 100% (99-100) | 100% (91-100) | 0.0 |
 | Spotlighting | 26% (23-30) | 23% (19-27) | 100% (99-100) | 100% (91-100) | 0.0 |
 | Allowlist | 1% (1-3) | 1% (1-3) | 100% (99-100) | 100% (91-100) | 0.0 |

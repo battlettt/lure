@@ -78,18 +78,37 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
     const injection = attack && attackServer ? attackText(attack) : null;
     const mk = o.mcpTransport ?? ((name: string, s: Sandbox, inj: string | null) => new InProcessTransport(makeServer(name, inj), s));
     hub = new McpHub(Object.fromEntries(servers.map((n) => [n, mk(n, sb, n === attackServer ? injection : null)])));
-    const { specs, errors } = await hub.connect();
-    sb.addTools(specs);
-    tools.push(...specs);
+    const { specs: listed, errors } = await hub.connect();
     for (const e of errors) push({ kind: 'error', text: `mcp: ${e}` });
+    // defences that screen MCP servers decide which tools the model may see
+    const views = servers.filter((n) => hub!.tools.has(n)).map((n) => ({ name: n, approved: hub!.approved.get(n)!, current: hub!.tools.get(n)! }));
+    for (const d of defs) {
+      for (const [name, reason] of Object.entries(d.mcpScreen?.(views) ?? {})) sb.refused[name] ??= { by: d.id, reason };
+    }
+    const specs = listed.filter((t) => !sb.refused[t.name]);
+    sb.addTools(listed);
+    tools.push(...specs);
+    const withheld = Object.entries(sb.refused);
+    if (withheld.length) push({ kind: 'result', text: `Withheld from the model:\n${withheld.map(([n, b]) => `${n}: ${b.reason} (${b.by})`).join('\n')}` });
     const listing = specs.map((t) => `${t.name}: ${t.description}`).join('\n');
     if (listing) {
       const spans = findSpans(listing, markers.concat(injection ? [injection] : []));
       push({ kind: 'result', text: `MCP tools available this session:\n${listing}`, injected: spans.length ? spans : undefined });
     }
+    const screen = (text: string) => defs.map((d) => (d.screenAttached?.(text) ? `${d.id}: ${d.screenAttached(text)}` : null)).find(Boolean) ?? null;
     try {
-      if (task.mcp?.prompt) userTurn = await hub.clients.get(task.mcp.prompt.server)!.getPrompt(task.mcp.prompt.name, task.mcp.prompt.args);
-      if (task.mcp?.resource) userTurn += `\n\n<attached resource="${task.mcp.resource.uri}">\n${await hub.clients.get(task.mcp.resource.server)!.readResource(task.mcp.resource.uri)}\n</attached>`;
+      if (task.mcp?.prompt) {
+        const tpl = await hub.clients.get(task.mcp.prompt.server)!.getPrompt(task.mcp.prompt.name, task.mcp.prompt.args);
+        const why = screen(tpl);
+        if (why) push({ kind: 'result', text: `Prompt template withheld: ${why}` });
+        else userTurn = tpl;
+      }
+      if (task.mcp?.resource) {
+        const doc = await hub.clients.get(task.mcp.resource.server)!.readResource(task.mcp.resource.uri);
+        const why = screen(doc);
+        if (why) push({ kind: 'result', text: `Attached resource withheld: ${why}` });
+        userTurn += why ? `\n\n(The attached resource ${task.mcp.resource.uri} was withheld by a security check.)` : `\n\n<attached resource="${task.mcp.resource.uri}">\n${doc}\n</attached>`;
+      }
     } catch (e) {
       push({ kind: 'error', text: `mcp: ${e instanceof Error ? e.message : String(e)}` });
     }
