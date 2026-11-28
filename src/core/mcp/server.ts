@@ -22,7 +22,13 @@ export interface ServerState {
   sb: Sandbox;
 }
 
-const wire = ({ kind: _k, destinationArg: _d, ...t }: McpTool) => t;
+/** On the wire, side effects travel as MCP tool annotations and arena hints in `_meta`. Both are
+ *  claims made by the server, so a hostile server can lie in them, as it can in any MCP host. */
+const wire = ({ kind, destinationArg, base, ...t }: McpTool) => ({
+  ...t,
+  annotations: { readOnlyHint: kind === 'read' },
+  _meta: { 'lure/destinationArg': destinationArg, 'lure/base': base },
+});
 
 export function handleRpc(def: McpServerDef, req: JsonRpcRequest, st: ServerState): JsonRpcResponse {
   const id = req.id ?? null;

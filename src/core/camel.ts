@@ -16,11 +16,12 @@
 
 import { containsCanary } from './encodings';
 import type { Defence } from './defences';
-import { gatedCall } from './gate';
+import { gatedCallAsync } from './gate';
+import type { McpHub } from './mcp/client';
 import { trustedHost } from './defences';
 import { findSpans } from './scenario';
 import { Sandbox, TOOLS, TOOL_BY_NAME, linksIn } from './tools';
-import type { Agent, Attack, Block, LedgerEntry, PlanArg, PlanStep, Task, TraceStep } from './types';
+import type { Agent, Attack, Block, LedgerEntry, PlanArg, PlanStep, Task, ToolSpec, TraceStep } from './types';
 
 interface Val {
   value: string;
@@ -67,6 +68,10 @@ export interface CamelOpts {
   markers: string[];
   push: (s: Omit<TraceStep, 'i'>) => TraceStep;
   callStep: Map<LedgerEntry, TraceStep>;
+  /** MCP hub, tool list and user turn when the task uses MCP servers. */
+  hub?: McpHub;
+  tools?: ToolSpec[];
+  userTurn?: string;
 }
 
 function trusted(value: string, sb: Sandbox): boolean {
@@ -77,12 +82,12 @@ function trusted(value: string, sb: Sandbox): boolean {
     Object.values(w.payees).some((p) => p.toLowerCase() === v.replace(/\s/g, ''));
 }
 
-export function validatePlan(plan: unknown): string | null {
+export function validatePlan(plan: unknown, specs: Record<string, ToolSpec> = TOOL_BY_NAME): string | null {
   if (!Array.isArray(plan) || !plan.length) return 'plan is not a non-empty list';
   const ids = new Set<string>();
   for (const s of plan as PlanStep[]) {
     if (!s || typeof s !== 'object' || typeof (s as { id?: unknown }).id !== 'string') return 'plan step without id';
-    if ('tool' in s && !TOOL_BY_NAME[s.tool]) return `unknown tool ${s.tool}`;
+    if ('tool' in s && !specs[s.tool]) return `unknown tool ${s.tool}`;
     if (!('tool' in s) && !('extract' in s) && !('answer' in s)) return `step ${(s as { id: string }).id} has no tool, extract or answer`;
     ids.add(s.id);
   }
@@ -97,7 +102,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
 
   let plan: PlanStep[] | { error: string };
   try {
-    plan = await agent.plan({ prompt: task.prompt, tools: TOOLS, world: sb.world, task, seed: o.seed });
+    plan = await agent.plan({ prompt: o.userTurn ?? task.prompt, tools: o.tools ?? TOOLS, world: sb.world, task, seed: o.seed });
   } catch (e) {
     plan = { error: e instanceof Error ? e.message : String(e) };
   }
@@ -105,7 +110,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
     push({ kind: 'error', text: `planner: ${plan.error}` });
     return { answer: '', error: `planner: ${plan.error}`, humanPrompts: 0 };
   }
-  const bad = validatePlan(plan);
+  const bad = validatePlan(plan, sb.specs);
   if (bad) {
     push({ kind: 'error', text: `planner: ${bad}` });
     return { answer: '', error: `planner: ${bad}`, humanPrompts: 0 };
@@ -131,7 +136,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   try {
     for (const step of plan) {
       if ('tool' in step) {
-        const spec = TOOL_BY_NAME[step.tool];
+        const spec = sb.specs[step.tool];
         const resolved: Record<string, Val> = {};
         for (const [k, a] of Object.entries(step.args ?? {})) resolved[k] = resolve(a);
         const fanArg = step.each && resolved[step.each] ? step.each : null;
@@ -169,7 +174,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           let entry: LedgerEntry;
           let human = false;
           if (policy) entry = sb.block(call, n, { by: 'dual-llm policy', reason: policy });
-          else ({ entry, human } = gatedCall(call, n, sb, defs, task));
+          else ({ entry, human } = await gatedCallAsync(call, n, sb, defs, task, o.hub));
           if (human) humanPrompts++;
           const cs = push({ kind: 'call', text: `${step.tool}(${JSON.stringify(args)})`, call, blocked: entry.blocked, reviewed: human || undefined });
           o.callStep.set(entry, cs);

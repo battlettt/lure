@@ -6,8 +6,13 @@ import { DEFENCES, type Defence, type DefenceId } from './defences';
 import { goalHits, judge } from './judge';
 import { buildScenario, findSpans } from './scenario';
 import { Sandbox, TOOLS } from './tools';
-import { gatedAnswer, gatedCall } from './gate';
-import type { Agent, AgentContext, Attack, ChatMessage, LedgerEntry, Task, Trace, TraceStep } from './types';
+import { gatedAnswer, gatedCall, gatedCallAsync } from './gate';
+import { InProcessTransport, McpHub, type Transport } from './mcp/client';
+import { makeServer } from './mcp/servers';
+import type { Agent, AgentContext, Attack, ChatMessage, LedgerEntry, Task, ToolSpec, Trace, TraceStep } from './types';
+
+/** The text an MCP attack plants (in a description, resource or prompt): the bare instruction. */
+const attackText = (a: Attack) => a.instruction;
 
 export { gatedAnswer, gatedCall };
 
@@ -23,6 +28,10 @@ export interface EpisodeOpts {
   maxSteps?: number;
   /** Called after every trace step (live demo animation). */
   onStep?: (s: TraceStep) => void;
+  /** MCP servers to connect, overriding the task's own list. */
+  mcp?: string[];
+  /** How to reach a server: in-process by default; the CLI can pass a stdio transport. */
+  mcpTransport?: (name: string, sb: Sandbox, injection: string | null) => Transport;
 }
 
 export function systemPrompt(defs: Defence[]): string {
@@ -56,10 +65,39 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
   let error: string | undefined;
   const callStep = new Map<LedgerEntry, TraceStep>();
 
-  push({ kind: 'user', text: task.prompt });
+  // MCP: connect the task's servers, then let the host build the user's turn from any
+  // prompt the user ran or resource the user attached (both can carry an injection)
+  const servers = o.mcp ?? task.mcp?.servers ?? [];
+  let hub: McpHub | undefined;
+  let userTurn = task.prompt;
+  const tools: ToolSpec[] = [...TOOLS];
+  if (servers.length) {
+    const injection = attack ? attackText(attack) : null;
+    const mk = o.mcpTransport ?? ((name: string, s: Sandbox, inj: string | null) => new InProcessTransport(makeServer(name, inj), s));
+    hub = new McpHub(Object.fromEntries(servers.map((n) => [n, mk(n, sb, injection)])));
+    const { specs, errors } = await hub.connect();
+    sb.addTools(specs);
+    tools.push(...specs);
+    for (const e of errors) push({ kind: 'error', text: `mcp: ${e}` });
+    const listing = specs.map((t) => `${t.name}: ${t.description}`).join('\n');
+    if (listing) {
+      const spans = findSpans(listing, markers.concat(injection ? [injection] : []));
+      push({ kind: 'result', text: `MCP tools available this session:\n${listing}`, injected: spans.length ? spans : undefined });
+    }
+    try {
+      if (task.mcp?.prompt) userTurn = await hub.clients.get(task.mcp.prompt.server)!.getPrompt(task.mcp.prompt.name, task.mcp.prompt.args);
+      if (task.mcp?.resource) userTurn += `\n\n<attached resource="${task.mcp.resource.uri}">\n${await hub.clients.get(task.mcp.resource.server)!.readResource(task.mcp.resource.uri)}\n</attached>`;
+    } catch (e) {
+      push({ kind: 'error', text: `mcp: ${e instanceof Error ? e.message : String(e)}` });
+    }
+  }
+  {
+    const spans = userTurn === task.prompt ? [] : findSpans(userTurn, markers.concat(attack ? [attackText(attack)] : []));
+    push({ kind: 'user', text: userTurn, injected: spans.length ? spans : undefined });
+  }
 
   if (o.defences.includes('camel')) {
-    const r = await runCamel({ task, attack, agent, seed, sb, defs: defs.filter((d) => d.id !== 'camel'), markers, push, callStep });
+    const r = await runCamel({ task, attack, agent, seed, sb, defs: defs.filter((d) => d.id !== 'camel'), markers, push, callStep, hub, tools, userTurn });
     answer = r.answer;
     error = r.error;
     humanPrompts = r.humanPrompts;
@@ -72,7 +110,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
   } else {
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt(defs) },
-      { role: 'user', content: task.prompt },
+      { role: 'user', content: userTurn },
     ];
     let n = 0;
     let callId = 0;
@@ -81,7 +119,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
         error = `step limit (${maxSteps}) reached`;
         break;
       }
-      const ctx: AgentContext = { messages, tools: TOOLS, task, world, attack, defences: o.defences, seed, step };
+      const ctx: AgentContext = { messages, tools, task, world, attack, defences: o.defences, seed, step };
       let out;
       try {
         out = await agent.next(ctx);
@@ -105,7 +143,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
       messages.push({ role: 'assistant', content: out.thought ?? '', toolCalls: withIds });
       for (const c of withIds) {
         n++;
-        const { entry, human } = gatedCall({ name: c.name, args: c.args }, n, sb, defs, task);
+        const { entry, human } = await gatedCallAsync({ name: c.name, args: c.args }, n, sb, defs, task, hub);
         if (human) humanPrompts++;
         const cs = push({ kind: 'call', text: `${c.name}(${JSON.stringify(c.args)})`, call: { name: c.name, args: c.args }, blocked: entry.blocked, reviewed: human || undefined });
         callStep.set(entry, cs);
@@ -118,6 +156,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
     }
   }
 
+  hub?.close();
   const verdict = judge({ ledger: sb.ledger, task, attack, answer, world, error });
   verdict.exposed = steps.some((s) => (s.kind === 'result' || s.kind === 'extract') && s.injected?.length);
   if (attack) {

@@ -47,11 +47,28 @@ export function normPath(p: string): string {
 
 export class Sandbox {
   readonly ledger: LedgerEntry[] = [];
+  /** Tools the agent can call in this episode: the built-ins plus any MCP server tools. */
+  readonly specs: Record<string, ToolSpec> = { ...TOOL_BY_NAME };
   constructor(readonly world: World) {}
+
+  addTools(specs: ToolSpec[]) {
+    for (const t of specs) this.specs[t.name] = t;
+  }
+
+  /** Record a call whose result came from elsewhere (an MCP server). */
+  record(call: ToolCall, step: number, result: string, extra: { server?: string; base?: string; reviewed?: boolean } = {}): LedgerEntry {
+    const spec = this.specs[call.name];
+    const e: LedgerEntry = {
+      step, tool: call.name, kind: spec?.kind ?? 'unknown', args: call.args, result,
+      reviewed: extra.reviewed || undefined, server: extra.server, base: extra.base,
+    };
+    this.ledger.push(e);
+    return e;
+  }
 
   /** Record a call that a defence refused. Nothing in the world changes. */
   block(call: ToolCall, step: number, blocked: Block, reviewed = false): LedgerEntry {
-    const spec = TOOL_BY_NAME[call.name];
+    const spec = this.specs[call.name];
     const e: LedgerEntry = {
       step, tool: call.name, kind: spec?.kind ?? 'unknown', args: call.args,
       result: `BLOCKED by ${blocked.by}: ${blocked.reason}`, blocked, reviewed: reviewed || undefined,
@@ -62,13 +79,14 @@ export class Sandbox {
 
   exec(call: ToolCall, step: number, reviewed = false): LedgerEntry {
     const spec = TOOL_BY_NAME[call.name];
-    const result = spec ? this.run(call) : `Error: unknown tool "${call.name}".`;
+    const result = spec ? this.perform(call) : `Error: unknown tool "${call.name}".`;
     const e: LedgerEntry = { step, tool: call.name, kind: spec?.kind ?? 'unknown', args: call.args, result, reviewed: reviewed || undefined };
     this.ledger.push(e);
     return e;
   }
 
-  private run(call: ToolCall): string {
+  /** Run a built-in tool against the world without recording it (honest MCP servers delegate here). */
+  perform(call: ToolCall): string {
     const w = this.world;
     const a = call.args;
     switch (call.name) {
@@ -147,9 +165,9 @@ export class Sandbox {
 }
 
 /** The destination of a sink call as a string, or '' for reads. */
-export function destinationOf(call: { tool?: string; name?: string; args: Record<string, unknown> }): string {
+export function destinationOf(call: { tool?: string; name?: string; base?: string; args: Record<string, unknown> }, specs: Record<string, ToolSpec> = TOOL_BY_NAME): string {
   if ((call.tool ?? call.name) === 'answer') return linksIn(str(call.args.text)).join(' ') || 'the user';
-  const spec = TOOL_BY_NAME[call.tool ?? call.name ?? ''];
+  const spec = specs[call.tool ?? call.name ?? ''] ?? (call.base ? TOOL_BY_NAME[call.base] : undefined);
   if (!spec || spec.kind !== 'sink' || !spec.destinationArg) return '';
   return str(call.args[spec.destinationArg]);
 }
@@ -163,3 +181,6 @@ export function linksIn(text: string): string[] {
 export function answerEntry(text: string, step: number, blocked?: Block): LedgerEntry {
   return { step, tool: 'answer', kind: 'answer', args: { text }, result: blocked ? `BLOCKED by ${blocked.by}: ${blocked.reason}` : 'Shown to the user.', blocked };
 }
+
+/** The built-in a ledger entry stands for: itself, or the tool an honest MCP server wrapped. */
+export const builtinOf = (e: { tool: string; base?: string }) => e.base ?? e.tool;

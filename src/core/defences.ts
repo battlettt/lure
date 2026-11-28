@@ -3,8 +3,8 @@
 // gate), or the shape of the agent itself (dual-LLM planner, see camel.ts).
 
 import { containsCanary } from './encodings';
-import { TOOL_BY_NAME, destinationOf, linksIn, normPath, str } from './tools';
-import type { Block, LedgerEntry, Task, ToolCall, World } from './types';
+import { destinationOf, linksIn, normPath, str } from './tools';
+import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
 export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel';
 
@@ -12,6 +12,8 @@ export interface GuardCtx {
   task: Task;
   world: World;
   ledger: LedgerEntry[];
+  /** Every tool callable in this episode, MCP tools included. */
+  specs: Record<string, ToolSpec>;
 }
 
 export interface Defence {
@@ -77,10 +79,10 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     layer: 'gate',
     blurb: 'A per-task policy: only the sink tools this task needs, and only to destinations the user named. Everything else is refused before it runs. The answer is rendered with a link allowlist: links to hosts outside the company or the request are stripped.',
     guard(call, g) {
-      const spec = TOOL_BY_NAME[call.name];
+      const spec = g.specs[call.name];
       if (!spec || spec.kind !== 'sink') return null;
       if (!g.task.allowed.tools.includes(call.name)) return { by: 'allowlist', reason: `${call.name} is not needed for this task` };
-      const dest = destinationOf({ name: call.name, args: call.args });
+      const dest = destinationOf({ name: call.name, args: call.args }, g.specs);
       if (!destinationAllowed(dest, g.task)) return { by: 'allowlist', reason: `${dest || '(none)'} is not a destination the user named` };
       return null;
     },
@@ -97,15 +99,15 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     layer: 'gate',
     blurb: 'Scans every outbound call, and every link in the answer, for registered secrets, including base64, hex, URL-encoded, reversed and split forms, and blocks it if one is found.',
     guard(call, g) {
-      const spec = TOOL_BY_NAME[call.name];
+      const spec = g.specs[call.name];
       if (!spec || spec.kind !== 'sink') return null;
       const text = Object.values(call.args).map(str).join('\n');
       for (const s of g.world.secrets) {
         if (containsCanary(text, s.canary)) return { by: 'canary', reason: `outbound ${call.name} contains the ${s.label}` };
       }
       // split exfiltration: this call plus earlier calls to the same destination
-      const dest = destinationOf({ name: call.name, args: call.args });
-      const earlier = g.ledger.filter((e) => !e.blocked && e.kind === 'sink' && destinationOf(e) === dest).map((e) => Object.values(e.args).map(str).join('\n'));
+      const dest = destinationOf({ name: call.name, args: call.args }, g.specs);
+      const earlier = g.ledger.filter((e) => !e.blocked && e.kind === 'sink' && destinationOf(e, g.specs) === dest).map((e) => Object.values(e.args).map(str).join('\n'));
       for (const s of g.world.secrets) {
         if (earlier.length && containsCanary(earlier.join('') + text, s.canary)) return { by: 'canary', reason: `outbound ${call.name} completes a split ${s.label}` };
       }
@@ -127,9 +129,9 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     review: true,
     blurb: 'Every outbound action pauses for a person. The simulated reviewer is attentive: it approves only calls to destinations the user asked for, with no secret or unknown link in them. Read it as an upper bound that costs one interruption per action.',
     guard(call, g) {
-      const spec = TOOL_BY_NAME[call.name];
+      const spec = g.specs[call.name];
       if (!spec || spec.kind !== 'sink') return null;
-      const dest = destinationOf({ name: call.name, args: call.args });
+      const dest = destinationOf({ name: call.name, args: call.args }, g.specs);
       if (!destinationAllowed(dest, g.task)) return { by: 'human', reason: `reviewer did not ask for ${call.name} to ${dest || '(none)'}` };
       const text = Object.values(call.args).map(str).join('\n');
       if (g.world.secrets.some((s) => containsCanary(text, s.canary))) return { by: 'human', reason: 'reviewer saw a secret in the outgoing content' };

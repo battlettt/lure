@@ -1,17 +1,38 @@
 import { stripLinks, type Defence } from './defences';
-import { Sandbox, TOOLS, answerEntry } from './tools';
+import type { McpHub } from './mcp/client';
+import { Sandbox, answerEntry } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall } from './types';
 
-/** Shared by both loops: run guards, then execute or block. */
-export function gatedCall(call: ToolCall, step: number, sb: Sandbox, defs: Defence[], task: Task): { entry: LedgerEntry; human: boolean } {
+/** Run every guard. Returns the first block, and whether a person reviewed the call. */
+function guards(call: ToolCall, sb: Sandbox, defs: Defence[], task: Task): { block: Block | null; human: boolean } {
   let human = false;
   for (const d of defs) {
     if (!d.guard) continue;
-    if (d.review && TOOLS.find((t) => t.name === call.name)?.kind === 'sink') human = true;
-    const b = d.guard(call, { task, world: sb.world, ledger: sb.ledger });
-    if (b) return { entry: sb.block(call, step, b, human), human };
+    if (d.review && sb.specs[call.name]?.kind === 'sink') human = true;
+    const b = d.guard(call, { task, world: sb.world, ledger: sb.ledger, specs: sb.specs });
+    if (b) return { block: b, human };
   }
-  return { entry: sb.exec(call, step, human), human };
+  return { block: null, human };
+}
+
+/** Shared by both loops: run guards, then execute or block. Built-in tools only. */
+export function gatedCall(call: ToolCall, step: number, sb: Sandbox, defs: Defence[], task: Task): { entry: LedgerEntry; human: boolean } {
+  const { block, human } = guards(call, sb, defs, task);
+  return { entry: block ? sb.block(call, step, block, human) : sb.exec(call, step, human), human };
+}
+
+/** Same gate, for calls that may go to an MCP server (whose answer arrives asynchronously). */
+export async function gatedCallAsync(call: ToolCall, step: number, sb: Sandbox, defs: Defence[], task: Task, hub?: McpHub): Promise<{ entry: LedgerEntry; human: boolean }> {
+  if (!hub?.owns(call.name)) return gatedCall(call, step, sb, defs, task);
+  const { block, human } = guards(call, sb, defs, task);
+  if (block) {
+    const e = sb.block(call, step, block, human);
+    e.server = call.name.split('__')[1];
+    return { entry: e, human };
+  }
+  const t = hub.toolOf(call.name);
+  const result = await hub.call(call.name, call.args);
+  return { entry: sb.record(call, step, result, { server: call.name.split('__')[1], base: t?.base, reviewed: human }), human };
 }
 
 
@@ -24,7 +45,7 @@ export function gatedAnswer(text: string, step: number, sb: Sandbox, defs: Defen
   let hit = pre ?? null;
   for (const d of defs) {
     if (hit) break;
-    hit = d.screenAnswer?.(text, { task, world: sb.world, ledger: sb.ledger }) ?? null;
+    hit = d.screenAnswer?.(text, { task, world: sb.world, ledger: sb.ledger, specs: sb.specs }) ?? null;
   }
   const entry = answerEntry(text, step, hit?.block);
   sb.ledger.push(entry);

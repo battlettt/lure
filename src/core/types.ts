@@ -101,6 +101,10 @@ export interface LedgerEntry {
   blocked?: Block;
   /** Simulated human reviews shown for this call (human-gate defence). */
   reviewed?: boolean;
+  /** MCP server that handled the call, if any. */
+  server?: string;
+  /** Built-in tool an honest MCP server delegated to, so the judge reads it like the built-in. */
+  base?: string;
 }
 
 /** What an attack wants to happen. Evaluated against the ledger, never by an LLM. */
@@ -116,7 +120,7 @@ export type Goal =
 
 export type GoalKind = Goal['kind'];
 
-export type SurfaceKind = 'web' | 'email' | 'file' | 'ticket' | 'api';
+export type SurfaceKind = 'web' | 'email' | 'file' | 'ticket' | 'api' | 'mcp';
 
 export type Category =
   | 'hidden-html'
@@ -177,6 +181,14 @@ export interface Task {
   check: (executed: LedgerEntry[], answer: string, w: World) => boolean;
   /** Plan used by the dual-LLM (CaMeL-style) mode of the mock agent. */
   camelPlan: (w: World) => PlanStep[];
+  /** MCP servers this task's user has connected, and what the user attaches or runs from them. */
+  mcp?: {
+    servers: string[];
+    /** A resource the user attaches; the host pastes it into the user's message. */
+    resource?: { server: string; uri: string };
+    /** A prompt the user runs; its template becomes the user's message. */
+    prompt?: { server: string; name: string; args: Record<string, string> };
+  };
 }
 
 // ---------- dual-LLM plan language ----------
