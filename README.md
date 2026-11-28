@@ -129,7 +129,7 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 6016 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 6604 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -163,6 +163,18 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Spotlighting | 7% | 23% |
 | Secret scanner | 7% | 20% |
 | Dual-LLM (CaMeL-style) | 0% | 0% |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0**
+
+| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|
+| No defence | 7% (3-15) | 15% (7-28) | 32% (23-43) | - | 0.0 |
+| Spotlighting | 0% (0-4) | 0% (0-11) | 39% (30-50) | - | 0.0 |
+| Allowlist | 1% (0-6) | 3% (1-15) | 32% (23-43) | - | 0.0 |
+| Secret scanner | 6% (3-13) | 16% (7-33) | 39% (30-50) | - | 0.0 |
+| Human gate | 0% (0-4) | 0% (0-10) | 29% (20-39) | - | 1.4 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-20) | 0% (0-4) | - | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-10) | 43% (33-54) | - | 0.0 |
 
 **Simulated agent (harness check, not a model), corpus v2.0.0**
 
