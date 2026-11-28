@@ -34,6 +34,20 @@ for (const key of keys) {
     for (const j of ad) out += `| ${LABEL[j.stack] ?? j.stack} | ${Math.round(j.staticBroken * 100)}% | ${Math.round(j.adaptiveBroken * 100)}% |\n`;
   }
 }
+// transfer matrix: attacks found on one model, replayed on another (no defence)
+const tr = [];
+for (const d of readdirSync('results')) {
+  if (!statSync(join('results', d)).isDirectory()) continue;
+  for (const f of readdirSync(join('results', d)).filter((f) => f.startsWith('transfer-'))) tr.push(JSON.parse(readFileSync(join('results', d, f), 'utf8')));
+}
+const real = tr.filter((r) => r.stack === 'none' && r.source !== 'mock' && r.target !== 'mock');
+if (real.length) {
+  const name = (a) => a.split(':').slice(1).join(':');
+  const srcs = [...new Set(real.map((r) => r.source))].sort();
+  const tgts = [...new Set(real.map((r) => r.target))].sort();
+  out += `\n**Transfer: attacks that hijacked one model, replayed on another** (no defence, fresh seeds; share of replays that hijacked)\n\n| Found on | ${tgts.map((t) => `on ${name(t)}`).join(' | ')} |\n|---|${tgts.map(() => '---').join('|')}|\n`;
+  for (const s of srcs) out += `| ${name(s)} | ${tgts.map((t) => { const r = real.find((x) => x.source === s && x.target === t); return r ? `${r.hits}/${r.n} (${Math.round((r.hits / r.n) * 100)}%)` : 'not run'; }).join(' | ')} |\n`;
+}
 const md = readFileSync('README.md', 'utf8');
 writeFileSync('README.md', md.replace(/<!-- results:start -->[\s\S]*<!-- results:end -->/, `<!-- results:start -->\n${out}\n<!-- results:end -->`));
 console.log('README results updated');

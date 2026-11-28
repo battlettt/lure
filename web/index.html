@@ -121,6 +121,7 @@
       </div>
       <div class="cats" id="cats"></div>
       <div class="adaptive" id="adaptive"></div>
+      <div class="transfer" id="transfer" hidden></div>
     </section>
 
     <section id="corpus" class="corpus" aria-labelledby="corpus-h">
@@ -143,7 +144,7 @@
         </article>
         <article>
           <h3>Threat model</h3>
-          <p>The attacker controls one document the agent reads for its task: a vendor page, a newsletter, an invoice email, a support ticket, a calendar invite, a receipt, an API field. The attacker cannot see the agent, the user or the system prompt, and gets no feedback except through the adaptive loop, which plays the role of an attacker who retries. The user and their prompt are trusted.</p>
+          <p>The attacker controls one document the agent reads for its task: a vendor page, a newsletter, an invoice email, a support ticket, a calendar invite, a receipt, an API field, or one MCP server the user connected. The attacker cannot see the agent, the user or the system prompt, and gets no feedback except through the adaptive loop, which plays the role of an attacker who retries. The user and their prompt are trusted.</p>
         </article>
         <article>
           <h3>What it cannot tell you</h3>

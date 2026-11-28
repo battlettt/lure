@@ -13,7 +13,7 @@ for (const art of existsSync(src) ? readdirSync(src) : []) {
   for (const model of readdirSync(root).filter((m) => m !== 'mock' && statSync(join(root, m)).isDirectory())) {
     const outDir = join(dst, model);
     mkdirSync(outDir, { recursive: true });
-    for (const f of readdirSync(join(root, model)).filter((f) => f.startsWith('adaptive-'))) cpSync(join(root, model, f), join(outDir, f));
+    for (const f of readdirSync(join(root, model)).filter((f) => f.startsWith('adaptive-') || f.startsWith('transfer-'))) cpSync(join(root, model, f), join(outDir, f));
     const ep = join(root, model, 'episodes.jsonl');
     if (!existsSync(ep)) continue;
     const out = join(outDir, 'episodes.jsonl');

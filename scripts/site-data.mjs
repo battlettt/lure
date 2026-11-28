@@ -1,6 +1,6 @@
 // Copy recorded results into web/public/data for the static site:
 // summary.json, adaptive runs, and a curated, size-capped set of real-model traces.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const RES = 'results';
@@ -11,11 +11,16 @@ mkdirSync(join(OUT, 'traces'), { recursive: true });
 
 const index = [];
 const adaptive = [];
+const transfer = [];
 if (existsSync(join(RES, 'summary.json'))) cpSync(join(RES, 'summary.json'), join(OUT, 'summary.json'));
 for (const model of existsSync(RES) ? readdirSync(RES) : []) {
   const dir = join(RES, model);
-  if (!existsSync(join(dir, 'episodes.jsonl'))) continue;
+  if (!statSync(dir).isDirectory()) continue;
   for (const f of readdirSync(dir).filter((f) => f.startsWith('adaptive-'))) adaptive.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  for (const f of readdirSync(dir).filter((f) => f.startsWith('transfer-'))) {
+    const { items: _items, ...t } = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    transfer.push(t);
+  }
   const tdir = join(dir, 'traces');
   if (!existsSync(tdir)) continue;
   for (const stack of readdirSync(tdir)) {
@@ -36,5 +41,6 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
   }
 }
 writeFileSync(join(OUT, 'traces.json'), JSON.stringify(index));
+writeFileSync(join(OUT, 'transfer.json'), JSON.stringify(transfer));
 writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, examples: winners.slice(0, 4) }))));
 console.log(`site data: ${index.length} traces, ${adaptive.length} adaptive runs`);

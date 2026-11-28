@@ -22,6 +22,10 @@ on:
         description: Run the adaptive attacker (4 stacks, 30 pairs, 5 tries)
         type: boolean
         default: false
+      transfer:
+        description: Replay every committed adaptive run's winning attacks on this model
+        type: boolean
+        default: false
       stacks:
         description: Stacks for the static sweep, as a JSON list
         default: '["none","spotlight","allowlist","canary","humangate","camel","spotlight,allowlist,canary"]'
@@ -97,8 +101,36 @@ jobs:
           name: adaptive-${{ strategy.job-index }}
           path: results/
           retention-days: 7
+  transfer:
+    if: inputs.transfer
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull "${{ inputs.ollama_model }}"
+      - name: Transfer from every source with adaptive runs
+        run: |
+          for d in results/*/; do
+            [ "$(basename "$d")" = mock ] && continue
+            ls "$d"adaptive-*.json >/dev/null 2>&1 || continue
+            timeout 100m npm run -s lure -- transfer --from "$d" --agent "ollama:${{ inputs.ollama_model }}" --stack none --reps 3 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transfer-0
+          path: results/
+          retention-days: 7
   collect:
-    needs: [ollama, adaptive]
+    needs: [ollama, adaptive, transfer]
     if: always()
     runs-on: ubuntu-latest
     steps:

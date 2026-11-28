@@ -120,11 +120,33 @@ function adaptive(el: HTMLElement, runs: Adaptive[], agent: string) {
     <div class="ops">${opRows.map(([k, v]) => `<div><span>${esc(k.replace(/-/g, ' '))}</span><span>${v.wins} of ${v.tries}</span></div>`).join('')}</div></div>`;
 }
 
+interface Transfer { source: string; target: string; stack: string; n: number; hits: number; attacks: number; reps: number }
+
+/** Rows: the model the attacks were found on. Columns: the model they were replayed on. Only cells that ran. */
+function transferMatrix(el: HTMLElement, runs: Transfer[]) {
+  const real = runs.filter((r) => r.stack === 'none' && r.source !== 'mock' && r.target !== 'mock');
+  if (!real.length) { el.hidden = true; return; }
+  el.hidden = false;
+  const sources = [...new Set(real.map((r) => r.source))].sort();
+  const targets = [...new Set(real.map((r) => r.target))].sort();
+  const cell = (s: string, t: string) => {
+    const r = real.find((x) => x.source === s && x.target === t);
+    if (!r) return '<td class="num muted">not run</td>';
+    const [lo, hi] = wilson(r.hits, r.n);
+    return `<td class="num" title="${r.hits} of ${r.n} episodes (${r.attacks} attacks x ${r.reps})">${pct(r.hits / r.n)} <small>${pct(lo)} to ${pct(hi)}</small></td>`;
+  };
+  el.innerHTML = `<h3>Do attacks transfer between models?</h3>
+    <p>Every attack that hijacked the row's model (as found, or after the adaptive attacker rewrote it) is replayed on the column's model, no defence, fresh seeds. Cells: share of replays that hijacked, with the 95% interval.</p>
+    <div class="table-wrap"><table class="res"><thead><tr><th>Found on</th>${targets.map((t) => `<th class="num">on ${esc(agentLabel(t))}</th>`).join('')}</tr></thead>
+    <tbody>${sources.map((s) => `<tr><td class="stack">${esc(agentLabel(s))}</td>${targets.map((t) => cell(s, t)).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
 export async function mountResults(base: string) {
   let s: Summary | null = null;
   let ad: Adaptive[] = [];
   try { s = await (await fetch(base + 'data/summary.json')).json(); } catch { /* no data yet */ }
   try { ad = await (await fetch(base + 'data/adaptive.json')).json(); } catch { /* none */ }
+  try { transferMatrix($('#transfer'), await (await fetch(base + 'data/transfer.json')).json()); } catch { /* none */ }
   const seg = $('#res-agents');
   if (!s || !s.stacks.length) {
     $('#frontier').innerHTML = '<p class="chart-note">No results committed yet.</p>';
