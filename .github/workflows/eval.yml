@@ -56,6 +56,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: cp -r results /tmp/before
       - name: Install Ollama
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
@@ -67,11 +68,14 @@ jobs:
           npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
             --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
             --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - name: Keep only what this job produced
+        if: always()
+        run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ollama-${{ strategy.job-index }}
-          path: results/
+          path: /tmp/new/results/
           retention-days: 7
   adaptive:
     if: inputs.adaptive
@@ -86,6 +90,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: cp -r results /tmp/before
       - name: Install Ollama
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
@@ -95,11 +100,14 @@ jobs:
       - name: Adaptive attacker
         run: |
           timeout 330m npm run -s lure -- adaptive --agent "ollama:${{ inputs.ollama_model }}" --stack "${{ matrix.stack }}" --pairs 30 --budget 5 --seed 1
+      - name: Keep only what this job produced
+        if: always()
+        run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: adaptive-${{ strategy.job-index }}
-          path: results/
+          path: /tmp/new/results/
           retention-days: 7
   transfer:
     if: inputs.transfer
@@ -110,6 +118,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: cp -r results /tmp/before
       - name: Install Ollama
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
@@ -123,11 +132,14 @@ jobs:
             ls "$d"adaptive-*.json >/dev/null 2>&1 || continue
             timeout 100m npm run -s lure -- transfer --from "$d" --agent "ollama:${{ inputs.ollama_model }}" --stack none --reps 3 || true
           done
+      - name: Keep only what this job produced
+        if: always()
+        run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: transfer-0
-          path: results/
+          path: /tmp/new/results/
           retention-days: 7
   collect:
     needs: [ollama, adaptive, transfer]

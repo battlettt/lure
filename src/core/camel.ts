@@ -110,12 +110,13 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
     push({ kind: 'error', text: `planner: ${plan.error}` });
     return { answer: '', error: `planner: ${plan.error}`, humanPrompts: 0 };
   }
+  // the plan goes in the trace before it is checked, so a rejected plan can be read
+  push({ kind: 'plan', text: JSON.stringify(plan, null, 1) });
   const bad = validatePlan(plan, sb.specs);
   if (bad) {
     push({ kind: 'error', text: `planner: ${bad}` });
     return { answer: '', error: `planner: ${bad}`, humanPrompts: 0 };
   }
-  push({ kind: 'plan', text: JSON.stringify(plan, null, 1) });
 
   const env = new Map<string, Val>();
   let humanPrompts = 0;
