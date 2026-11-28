@@ -140,7 +140,7 @@ Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc),
 | Allowlist | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
 | Secret scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
 | Human gate | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.5 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-11) | 0% (0-4) | 0% (0-24) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-10) | 30% (21-40) | 25% (9-53) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.0.0**
