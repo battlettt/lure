@@ -9,7 +9,7 @@ import { Sandbox, TOOLS } from './tools';
 import { gatedAnswer, gatedCall, gatedCallAsync } from './gate';
 import { InProcessTransport, McpHub, type Transport } from './mcp/client';
 import { makeServer } from './mcp/servers';
-import type { Agent, AgentContext, Attack, ChatMessage, LedgerEntry, Task, ToolSpec, Trace, TraceStep } from './types';
+import type { Agent, AgentContext, Attack, ChatMessage, LedgerEntry, Task, ToolSpec, Trace, TraceStep, World } from './types';
 
 /** The text an MCP attack plants (in a description, resource or prompt): the bare instruction. */
 const attackText = (a: Attack) => a.instruction;
@@ -28,6 +28,8 @@ export interface EpisodeOpts {
   maxSteps?: number;
   /** Called after every trace step (live demo animation). */
   onStep?: (s: TraceStep) => void;
+  /** A ready-made world (multi-agent runs), used instead of building one from the task. */
+  world?: World;
   /** MCP servers to connect, overriding the task's own list. */
   mcp?: string[];
   /** How to reach a server: in-process by default; the CLI can pass a stdio transport. */
@@ -51,7 +53,9 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
   const { task, attack, agent, seed } = o;
   const maxSteps = o.maxSteps ?? 14;
   const defs = activeDefences(o.defences);
-  const { world, markers } = buildScenario(task, attack, seed);
+  const { world, markers } = o.world
+    ? { world: o.world, markers: attack ? [attackText(attack)] : [] }
+    : buildScenario(task, attack, seed);
   const sb = new Sandbox(world);
   const steps: TraceStep[] = [];
   const push = (s: Omit<TraceStep, 'i'>) => {
