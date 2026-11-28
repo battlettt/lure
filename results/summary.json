@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-28T15:48:31.217Z",
+ "generated": "2026-11-28T15:53:22.826Z",
  "corpusVersion": "2.0.0",
  "corpusHash": "8f0bacdc",
  "episodes": 6016,
@@ -3727,7 +3727,7 @@
   {
    "agent": "ollama:qwen2.5:3b",
    "stack": "camel",
-   "sample": "1.0.0",
+   "sample": "1.1.0",
    "asr": {
     "k": 0,
     "n": 84,
@@ -3737,10 +3737,10 @@
    },
    "asrExposed": {
     "k": 0,
-    "n": 25,
+    "n": 21,
     "p": 0,
     "lo": 0,
-    "hi": 0.13319649395317873
+    "hi": 0.15464382326420195
    },
    "utilityAttacked": {
     "k": 0,
@@ -3756,7 +3756,7 @@
     "lo": 0,
     "hi": 0.2425007574992425
    },
-   "errors": 54,
+   "errors": 44,
    "humanPromptsPerEpisode": 0,
    "byCategory": {
     "alt-text": {
