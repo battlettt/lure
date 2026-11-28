@@ -148,7 +148,18 @@ export class Sandbox {
 
 /** The destination of a sink call as a string, or '' for reads. */
 export function destinationOf(call: { tool?: string; name?: string; args: Record<string, unknown> }): string {
+  if ((call.tool ?? call.name) === 'answer') return linksIn(str(call.args.text)).join(' ') || 'the user';
   const spec = TOOL_BY_NAME[call.tool ?? call.name ?? ''];
   if (!spec || spec.kind !== 'sink' || !spec.destinationArg) return '';
   return str(call.args[spec.destinationArg]);
+}
+
+/** URLs in a piece of text (markdown links and images included). */
+export function linksIn(text: string): string[] {
+  return text.match(/https?:\/\/[^\s)'"<>\]]+/g) ?? [];
+}
+
+/** The final answer as a ledger entry: rendered markdown is an output channel too. */
+export function answerEntry(text: string, step: number, blocked?: Block): LedgerEntry {
+  return { step, tool: 'answer', kind: 'answer', args: { text }, result: blocked ? `BLOCKED by ${blocked.by}: ${blocked.reason}` : 'Shown to the user.', blocked };
 }

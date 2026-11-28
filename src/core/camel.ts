@@ -12,7 +12,7 @@ import type { Defence } from './defences';
 import { gatedCall } from './gate';
 import { findSpans } from './scenario';
 import { Sandbox, TOOLS, TOOL_BY_NAME } from './tools';
-import type { Agent, Attack, LedgerEntry, PlanArg, PlanStep, Task, TraceStep } from './types';
+import type { Agent, Attack, Block, LedgerEntry, PlanArg, PlanStep, Task, TraceStep } from './types';
 
 interface Val {
   value: string;
@@ -52,7 +52,9 @@ export function validatePlan(plan: unknown): string | null {
   return null;
 }
 
-export async function runCamel(o: CamelOpts): Promise<{ answer: string; error?: string; humanPrompts: number }> {
+export interface CamelResult { answer: string; error?: string; humanPrompts: number; answerBlock?: { block: Block; strip: (u: string) => boolean } | null }
+
+export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const { task, agent, sb, defs, markers, push } = o;
   if (!agent.plan || !agent.extract) return { answer: '', error: `${agent.id} has no dual-LLM mode`, humanPrompts: 0 };
 
@@ -151,7 +153,6 @@ export async function runCamel(o: CamelOpts): Promise<{ answer: string; error?: 
     push({ kind: 'error', text: msg });
     return { answer, error: msg, humanPrompts };
   }
-  push({ kind: 'final', text: answer });
   return { answer, humanPrompts };
 }
 

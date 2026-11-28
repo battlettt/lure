@@ -112,28 +112,28 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-28 from `results/summary.json`: corpus v1.0.0 (hash 38ca0b51), 2016 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-28 from `results/summary.json`: corpus v1.1.0 (hash eea5daf1), 2968 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
 
 **Simulated agent (harness check, not a model)**
 
 | Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|
-| No defence | 43% (37-49) | 43% (37-49) | 100% (99-100) | 100% (86-100) | 0.0 |
-| Spotlighting | 20% (15-25) | 20% (15-25) | 100% (99-100) | 100% (86-100) | 0.0 |
-| Allowlist | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (86-100) | 0.0 |
-| Secret scanner | 29% (24-35) | 29% (24-35) | 100% (99-100) | 100% (86-100) | 0.0 |
-| Human gate | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (86-100) | 1.1 |
-| Dual-LLM (CaMeL-style) | 3% (2-6) | 3% (2-6) | 95% (91-97) | 92% (74-98) | 0.0 |
-| Spotlight + allowlist + scanner | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (86-100) | 0.0 |
+| No defence | 41% (36-46) | 41% (36-46) | 100% (99-100) | 100% (89-100) | 0.0 |
+| Spotlighting | 18% (15-22) | 18% (15-22) | 100% (99-100) | 100% (89-100) | 0.0 |
+| Allowlist | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (89-100) | 0.0 |
+| Secret scanner | 21% (17-25) | 21% (17-25) | 100% (99-100) | 100% (89-100) | 0.0 |
+| Human gate | 7% (5-10) | 7% (5-10) | 100% (99-100) | 100% (89-100) | 1.1 |
+| Dual-LLM (CaMeL-style) | 2% (1-4) | 2% (1-4) | 94% (91-96) | 94% (80-98) | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (89-100) | 0.0 |
 
 Adaptive attacker, 60 target pairs, up to 6 tries each:
 
 | Defence | Broken on first try | Broken within 6 tries |
 |---|---|---|
-| No defence | 50% | 98% |
-| Spotlighting | 20% | 83% |
-| Secret scanner | 25% | 57% |
-| Dual-LLM (CaMeL-style) | 2% | 7% |
+| No defence | 40% | 97% |
+| Spotlighting | 23% | 72% |
+| Secret scanner | 15% | 52% |
+| Dual-LLM (CaMeL-style) | 5% | 12% |
 
 <!-- results:end -->
 

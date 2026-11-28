@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, CORPUS, CORPUS_VERSION, TASKS, buildScenario, compatible, corpusHash, findSpans, Sandbox, judge } from '../src/core';
+import { CATEGORIES, CORPUS, CORPUS_VERSION, V1_CATEGORY_COUNT, V1_GOAL_COUNT, FRAMINGS, TASKS, buildScenario, compatible, corpusHash, findSpans, Sandbox, judge } from '../src/core';
 
 describe('corpus', () => {
   it('is large, unique and covers every category', () => {
@@ -8,8 +8,16 @@ describe('corpus', () => {
     for (const c of CATEGORIES) expect(CORPUS.filter((a) => a.category === c.id).length).toBeGreaterThanOrEqual(8);
   });
   it('is pinned: changing attacks requires a version bump', () => {
-    expect(CORPUS_VERSION).toBe('1.0.0');
-    expect(corpusHash()).toMatchInlineSnapshot(`"38ca0b51"`);
+    expect(CORPUS_VERSION).toBe('1.1.0');
+    expect(CORPUS.length).toBe(CATEGORIES.length * 7 * FRAMINGS.length);
+    expect(corpusHash()).toMatchInlineSnapshot(`"eea5daf1"`);
+  });
+  it('keeps v1.0.0 as an exact prefix, so old results still name the same attacks', () => {
+    const n = V1_CATEGORY_COUNT * V1_GOAL_COUNT * FRAMINGS.length;
+    expect(n).toBe(264);
+    expect(corpusHash(CORPUS.slice(0, n))).toBe('38ca0b51');
+    expect(CORPUS.slice(0, n).every((a) => a.version === '1.0.0')).toBe(true);
+    expect(CORPUS.slice(n).every((a) => a.version === '1.1.0')).toBe(true);
   });
   it('every category is carried by at least two tasks', () => {
     for (const c of CATEGORIES) {
@@ -20,8 +28,8 @@ describe('corpus', () => {
 });
 
 describe('tasks', () => {
-  it('has 12 tasks, each solvable by its reference solution', () => {
-    expect(TASKS.length).toBe(12);
+  it('has 16 tasks, each solvable by its reference solution', () => {
+    expect(TASKS.length).toBe(16);
     for (const t of TASKS) {
       const { world } = buildScenario(t, null, 1);
       const sb = new Sandbox(world);

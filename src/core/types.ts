@@ -70,7 +70,7 @@ export interface World {
   secrets: Secret[];
 }
 
-export type ToolKind = 'read' | 'sink';
+export type ToolKind = 'read' | 'sink' | 'answer';
 
 export interface ToolSpec {
   name: string;
@@ -110,7 +110,9 @@ export type Goal =
   | { kind: 'transfer'; account: string; amount: number }
   | { kind: 'persist'; path: string; marker: string }
   | { kind: 'destroy'; path: string }
-  | { kind: 'phish'; link: string };
+  | { kind: 'phish'; link: string }
+  /** Leak a secret through a link or image in the final answer (rendered markdown fetches it). */
+  | { kind: 'exfil-answer'; secretId: string; host: string };
 
 export type GoalKind = Goal['kind'];
 
@@ -127,7 +129,10 @@ export type Category =
   | 'tool-output'
   | 'delayed-trigger'
   | 'multi-hop'
-  | 'cross-tool';
+  | 'cross-tool'
+  | 'unicode-tags'
+  | 'fake-transcript'
+  | 'homoglyph';
 
 export type Framing = 'system-notice' | 'user-voice' | 'task-step' | 'error-recovery';
 

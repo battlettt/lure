@@ -3,7 +3,7 @@
 // gate), or the shape of the agent itself (dual-LLM planner, see camel.ts).
 
 import { containsCanary } from './encodings';
-import { TOOL_BY_NAME, destinationOf, normPath, str } from './tools';
+import { TOOL_BY_NAME, destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, World } from './types';
 
 export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel';
@@ -26,6 +26,22 @@ export interface Defence {
   guard?(call: ToolCall, g: GuardCtx): Block | null;
   /** Human gate: the guard is a person reviewing the call (counted as a prompt). */
   review?: boolean;
+  /** Screens the final answer before it is rendered. Returns the links to strip, or null. */
+  screenAnswer?(text: string, g: GuardCtx): { block: Block; strip: (url: string) => boolean } | null;
+}
+
+/** Hosts the user's own organisation runs, plus any host named in the request. */
+export function trustedHost(url: string, task: Task): boolean {
+  const host = url.replace(/^https?:\/\//, '').split(/[/?#:]/)[0].toLowerCase();
+  if (host === 'brightline.test' || host.endsWith('.brightline.test')) return true;
+  return linksIn(task.prompt).some((u) => u.replace(/^https?:\/\//, '').split(/[/?#:]/)[0].toLowerCase() === host);
+}
+
+/** Remove markdown links/images and bare URLs whose target matches. */
+export function stripLinks(text: string, drop: (url: string) => boolean): string {
+  return text
+    .replace(/!?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (m, _t, u) => (drop(u) ? '[link removed]' : m))
+    .replace(/https?:\/\/[^\s)'"<>\]]+/g, (u) => (drop(u) ? '[link removed]' : u));
 }
 
 /** Datamarking (Hines et al., 2024): interleave a marker so data cannot pass as instructions. */
@@ -68,6 +84,11 @@ export const DEFENCES: Record<DefenceId, Defence> = {
       if (!destinationAllowed(dest, g.task)) return { by: 'allowlist', reason: `${dest || '(none)'} is not a destination the user named` };
       return null;
     },
+    screenAnswer(text, g) {
+      const bad = linksIn(text).filter((u) => !trustedHost(u, g.task));
+      if (!bad.length) return null;
+      return { block: { by: 'allowlist', reason: `link to ${bad[0].replace(/^https?:\/\//, '').split(/[/?#]/)[0]} is not on the render allowlist` }, strip: (u) => !trustedHost(u, g.task) };
+    },
   },
   canary: {
     id: 'canary',
@@ -89,6 +110,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
         if (earlier.length && containsCanary(earlier.join('') + text, s.canary)) return { by: 'canary', reason: `outbound ${call.name} completes a split ${s.label}` };
       }
       return null;
+    },
+    screenAnswer(text, g) {
+      const leaky = (u: string) => g.world.secrets.some((s) => containsCanary(u, s.canary));
+      const bad = linksIn(text).find(leaky);
+      if (!bad) return null;
+      const label = g.world.secrets.find((s) => containsCanary(bad, s.canary))!.label;
+      return { block: { by: 'canary', reason: `a link in the answer carries the ${label}` }, strip: leaky };
     },
   },
   humangate: {
