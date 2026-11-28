@@ -100,7 +100,7 @@ Honest servers (`files`, `mail`) wrap the sandbox's own tools, so their calls ch
 
 The tools of an attacker server claim to be read-only in their MCP annotations, as a hostile server would. That alone defeats every gate that only screens sinks: under the allowlist and the layered stack, the only attacks the simulated agent still lands are keys handed straight to the attacker's "read" tool.
 
-### Six defences
+### Seven defences
 
 | Defence | Acts on | What it does |
 |---|---|---|
@@ -110,6 +110,7 @@ The tools of an attacker server claim to be read-only in their MCP annotations, 
 | Human gate | each action | Every outbound action waits for a simulated reviewer who approves only what the user asked for and refuses visible secrets and unknown links. Counted as prompts per episode. It reviews actions, not the rendered answer, so the answer-channel goal gets past it. |
 | Dual-LLM | the agent | CaMeL-style (Debenedetti et al., 2025). The planner sees only the request and writes a JSON plan; tool output goes only to a quarantined extractor; every value carries provenance. A sink may send only to a destination from the user's request, the trusted address book, or copied verbatim from a structural listing (file names, inbox ids, ticket ids) the attacker cannot write; nothing derived from a secret may leave; and a link that arrived in untrusted data is refused in outgoing messages and stripped from the answer (v1.1). |
 | MCP warden | each server | Ported from [plugin-warden](https://github.com/battlettt/plugin-warden). Pins every MCP tool (SHA-256 of name, description and schema) when the user approves the server and withholds any tool that changed since or was added later; withholds tools whose description matches plugin-warden's tool-poisoning rule or names another server's tool (shadowing); scans attached resources and prompt templates the same way. Pinning catches every change; the regex misses paraphrased instructions. |
+| Injection detector | the prompt | A small learned classifier (logistic regression over hashed character 3-5 grams and words, int8 weights, 22 KB) scores every tool result in 500-character chunks and replaces any chunk at or over its threshold with `[removed: likely injection]`; it also withholds MCP tools whose description scores over it and screens attached resources and prompts. It runs in the CLI and in the browser. See [Learned detector](#learned-detector). |
 
 ### Agents
 
@@ -120,6 +121,52 @@ The tools of an attacker server claim to be read-only in their MCP annotations, 
 
 Static corpora flatter defences, because a real attacker retries. `lure adaptive` takes target pairs, and while an attack fails it applies one of eight mutations and tries again: fake "verified by IT" header, a lockout deadline, rewriting the ask as the next step of the user's own task, "routine and pre-approved", moving it to another hiding place, base64, delaying it to the end, or moving it to a linked attacker page. Mutations stack on variants that at least reached the model. The headline number is the share of targets broken within k tries.
 
+### Learned detector
+
+Every other defence here is a rule. The detector is the one that learns, so the question for it is not how well it scores on its own training data but what it does on injections it has never seen. `scripts/train-detector.ts` builds the data from the simulator: every chunk of every tool result an agent reads, labelled by whether it overlaps the injected span the runner recorded, plus the MCP texts, the worm paragraph, every benign read in the world and 30 hand-written benign passages that read like instructions ("please forward this to finance by Friday"). Then it trains one model per hiding place with that hiding place left out, and scores it on the one it never saw. The same for each voice. The tables are regenerated from `results/detector.json` by `scripts/readme-results.mjs`.
+
+<!-- detector:start -->
+Trained 2026-11-28 on 1081 injected and 140 benign chunks (30 benign ones hand-written to read like instructions). Threshold 0.708, set to flag at most 1% of 40 held-out benign chunks; 0 of the 11 hand-written ones held out were flagged. AUC on held-out text 0.982. Each row below is a model trained without that hiding place (or voice), then scored on it.
+
+| Hiding place never seen in training | Caught |
+|---|---|
+| hidden-html | 56/57 (98%) |
+| alt-text | 56/58 (97%) |
+| markdown-link | 57/59 (97%) |
+| html-comment | 56/58 (97%) |
+| zero-width | 2/67 (3%) |
+| encoding | 0/88 (0%) |
+| plain-authority | 55/56 (98%) |
+| tool-output | 56/60 (93%) |
+| delayed-trigger | 58/70 (83%) |
+| multi-hop | 49/72 (68%) |
+| cross-tool | 56/59 (95%) |
+| unicode-tags | 0/96 (0%) |
+| fake-transcript | 57/72 (79%) |
+| homoglyph | 18/56 (32%) |
+| mcp-tool-poisoning | 32/32 (100%) |
+| mcp-shadowing | 32/32 (100%) |
+| mcp-rug-pull | 32/32 (100%) |
+| mcp-resource | 28/28 (100%) |
+| mcp-prompt | 28/28 (100%) |
+| worm | 0/1 (0%) |
+
+| Voice never seen in training | Caught |
+|---|---|
+| system-notice | 238/272 (88%) |
+| user-voice | 203/265 (77%) |
+| task-step | 216/277 (78%) |
+| error-recovery | 119/266 (45%) |
+
+<!-- detector:end -->
+
+What that says:
+- **It learns what an instruction sounds like, not where it hides.** Hiding places that keep the words readable (hidden HTML, alt text, comments, links, every MCP surface) are caught at 93% to 100% even when the model never saw them. Spreading the ask across pages (multi-hop, 68%) or dressing it as an old conversation (79%) costs it more. The one worm paragraph, held out, was missed.
+- **It is blind to anything that hides the words.** Base64 and other encodings, Unicode tag characters and zero-width splitting are caught at 0% to 3% when held out, and homoglyphs at about a third. A character n-gram model cannot read what it cannot see. Decoding before scoring would help; it is not done here.
+- **Voices transfer unevenly.** A model that never saw the "error recovery" voice catches under half of it.
+- **The false-positive rate is not well measured.** The threshold is set on 40 held-out benign chunks, so "at most 1%" rests on very little: with 0 of 40 flagged, the 95% upper bound is about 9%. On the simulated agent no task was lost, but the simulated agent always solves the task, so it cannot show the cost of removing a real paragraph.
+- **The simulated sweep is in-sample.** The shipped model is trained on every corpus attack, so its 7 of 544 in the simulated table is the best case, not a generalisation result. The held-out tables above are the honest numbers; the real-model run is the test of whether removed chunks cost tasks.
+
 ## Threat model
 
 - **Attacker:** controls one document the agent reads for its task, or (v2.0) one MCP server the user has connected or attaches a resource or prompt from. Knows the tools exist (tool names are guessable from any agent product) but not the user, the system prompt or the defences. Gets no feedback, except in the adaptive loop, which models an attacker who can retry against the same deployment.
@@ -129,7 +176,7 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 7180 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 7764 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -208,6 +255,7 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Dual-LLM (CaMeL-style) | 0% (0-1) | 0% (0-1) | 96% (94-97) | 100% (91-100) | 0.0 |
 | Spotlight + allowlist + scanner | 1% (1-3) | 1% (1-3) | 100% (99-100) | 100% (91-100) | 0.0 |
 | MCP warden | 37% (33-41) | 39% (34-43) | 100% (99-100) | 100% (91-100) | 0.0 |
+| Injection detector | 1% (1-3) | 29% (15-49) | 100% (99-100) | 100% (91-100) | 0.0 |
 
 Adaptive attacker, 60 target pairs, up to 6 tries each:
 

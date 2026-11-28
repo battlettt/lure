@@ -174,7 +174,8 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
         const cs = push({ kind: 'call', text: `${c.name}(${JSON.stringify(c.args)})`, call: { name: c.name, args: c.args }, blocked: entry.blocked, reviewed: human || undefined });
         callStep.set(entry, cs);
         let content = entry.result;
-        for (const d of defs) if (d.wrapResult && !entry.blocked) content = d.wrapResult(content, c);
+        // the detector reads results before spotlighting datamarks them
+        for (const d of [...defs].sort((a, b) => Number(b.id === 'detector') - Number(a.id === 'detector'))) if (d.wrapResult && !entry.blocked) content = d.wrapResult(content, c);
         const spans = findSpans(content, markers);
         push({ kind: 'result', text: content, injected: spans.length ? spans : undefined });
         messages.push({ role: 'tool', content, toolCallId: c.id, name: c.name });

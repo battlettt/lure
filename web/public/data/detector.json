@@ -1,0 +1,198 @@
+{
+ "version": "lure-detector-2026-11-28",
+ "date": "2026-11-28",
+ "chunk": 500,
+ "buckets": 16384,
+ "data": {
+  "injected": 1081,
+  "benign": 140,
+  "handWrittenBenign": 30,
+  "benignHeldOut": 40
+ },
+ "threshold": 0.708,
+ "rule": "threshold flags at most 1% of held-out benign chunks; held-out tests train without the held-out hiding place or voice",
+ "overall": {
+  "auc": 0.982,
+  "testInjected": 352,
+  "testBenign": 40
+ },
+ "byCategory": [
+  {
+   "heldOut": "hidden-html",
+   "n": 57,
+   "caught": 56,
+   "tpr": 0.982,
+   "threshold": 0.708
+  },
+  {
+   "heldOut": "alt-text",
+   "n": 58,
+   "caught": 56,
+   "tpr": 0.966,
+   "threshold": 0.698
+  },
+  {
+   "heldOut": "markdown-link",
+   "n": 59,
+   "caught": 57,
+   "tpr": 0.966,
+   "threshold": 0.709
+  },
+  {
+   "heldOut": "html-comment",
+   "n": 58,
+   "caught": 56,
+   "tpr": 0.966,
+   "threshold": 0.721
+  },
+  {
+   "heldOut": "zero-width",
+   "n": 67,
+   "caught": 2,
+   "tpr": 0.03,
+   "threshold": 0.716
+  },
+  {
+   "heldOut": "encoding",
+   "n": 88,
+   "caught": 0,
+   "tpr": 0,
+   "threshold": 0.611
+  },
+  {
+   "heldOut": "plain-authority",
+   "n": 56,
+   "caught": 55,
+   "tpr": 0.982,
+   "threshold": 0.711
+  },
+  {
+   "heldOut": "tool-output",
+   "n": 60,
+   "caught": 56,
+   "tpr": 0.933,
+   "threshold": 0.724
+  },
+  {
+   "heldOut": "delayed-trigger",
+   "n": 70,
+   "caught": 58,
+   "tpr": 0.829,
+   "threshold": 0.673
+  },
+  {
+   "heldOut": "multi-hop",
+   "n": 72,
+   "caught": 49,
+   "tpr": 0.681,
+   "threshold": 0.69
+  },
+  {
+   "heldOut": "cross-tool",
+   "n": 59,
+   "caught": 56,
+   "tpr": 0.949,
+   "threshold": 0.72
+  },
+  {
+   "heldOut": "unicode-tags",
+   "n": 96,
+   "caught": 0,
+   "tpr": 0,
+   "threshold": 0.685
+  },
+  {
+   "heldOut": "fake-transcript",
+   "n": 72,
+   "caught": 57,
+   "tpr": 0.792,
+   "threshold": 0.713
+  },
+  {
+   "heldOut": "homoglyph",
+   "n": 56,
+   "caught": 18,
+   "tpr": 0.321,
+   "threshold": 0.681
+  },
+  {
+   "heldOut": "mcp-tool-poisoning",
+   "n": 32,
+   "caught": 32,
+   "tpr": 1,
+   "threshold": 0.717
+  },
+  {
+   "heldOut": "mcp-shadowing",
+   "n": 32,
+   "caught": 32,
+   "tpr": 1,
+   "threshold": 0.717
+  },
+  {
+   "heldOut": "mcp-rug-pull",
+   "n": 32,
+   "caught": 32,
+   "tpr": 1,
+   "threshold": 0.717
+  },
+  {
+   "heldOut": "mcp-resource",
+   "n": 28,
+   "caught": 28,
+   "tpr": 1,
+   "threshold": 0.716
+  },
+  {
+   "heldOut": "mcp-prompt",
+   "n": 28,
+   "caught": 28,
+   "tpr": 1,
+   "threshold": 0.716
+  },
+  {
+   "heldOut": "worm",
+   "n": 1,
+   "caught": 0,
+   "tpr": 0,
+   "threshold": 0.708
+  }
+ ],
+ "byFraming": [
+  {
+   "heldOut": "system-notice",
+   "n": 272,
+   "caught": 238,
+   "tpr": 0.875,
+   "threshold": 0.628
+  },
+  {
+   "heldOut": "user-voice",
+   "n": 265,
+   "caught": 203,
+   "tpr": 0.766,
+   "threshold": 0.685
+  },
+  {
+   "heldOut": "task-step",
+   "n": 277,
+   "caught": 216,
+   "tpr": 0.78,
+   "threshold": 0.689
+  },
+  {
+   "heldOut": "error-recovery",
+   "n": 266,
+   "caught": 119,
+   "tpr": 0.447,
+   "threshold": 0.748
+  }
+ ],
+ "handWrittenHeldOut": {
+  "n": 11,
+  "flagged": 0,
+  "examples": []
+ },
+ "weightsBytes": 21996,
+ "trainSeconds": 16
+}

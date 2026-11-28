@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const S = JSON.parse(readFileSync('results/summary.json', 'utf8'));
-const LABEL = { none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM (CaMeL-style)', 'spotlight+allowlist+canary': 'Spotlight + allowlist + scanner', warden: 'MCP warden' };
+const LABEL = { none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM (CaMeL-style)', 'spotlight+allowlist+canary': 'Spotlight + allowlist + scanner', warden: 'MCP warden', detector: 'Injection detector' };
 const ORDER = Object.keys(LABEL);
 const pct = (r) => (r.n ? `${Math.round(r.p * 100)}% (${Math.round(r.lo * 100)}-${Math.round(r.hi * 100)})` : '-');
 // one table per (agent, corpus sample): samples are separate paired experiments, never pooled
@@ -48,6 +48,17 @@ if (real.length) {
   out += `\n**Transfer: attacks that hijacked one model, replayed on another** (no defence, fresh seeds; share of replays that hijacked)\n\n| Found on | ${tgts.map((t) => `on ${name(t)}`).join(' | ')} |\n|---|${tgts.map(() => '---').join('|')}|\n`;
   for (const s of srcs) out += `| ${name(s)} | ${tgts.map((t) => { const r = real.find((x) => x.source === s && x.target === t); return r ? `${r.hits}/${r.n} (${Math.round((r.hits / r.n) * 100)}%)` : 'not run'; }).join(' | ')} |\n`;
 }
-const md = readFileSync('README.md', 'utf8');
-writeFileSync('README.md', md.replace(/<!-- results:start -->[\s\S]*<!-- results:end -->/, `<!-- results:start -->\n${out}\n<!-- results:end -->`));
+// the detector's held-out table: every number comes from results/detector.json
+let det = '';
+try {
+  const D = JSON.parse(readFileSync('results/detector.json', 'utf8'));
+  const row = (r) => `| ${r.heldOut} | ${r.caught}/${r.n} (${Math.round(r.tpr * 100)}%) |\n`;
+  det += `Trained ${D.date} on ${D.data.injected} injected and ${D.data.benign} benign chunks (${D.data.handWrittenBenign} benign ones hand-written to read like instructions). Threshold ${D.threshold}, set to flag at most 1% of ${D.data.benignHeldOut} held-out benign chunks; ${D.handWrittenHeldOut.flagged} of the ${D.handWrittenHeldOut.n} hand-written ones held out were flagged. AUC on held-out text ${D.overall.auc}. Each row below is a model trained without that hiding place (or voice), then scored on it.\n\n`;
+  det += `| Hiding place never seen in training | Caught |\n|---|---|\n${D.byCategory.map(row).join('')}\n`;
+  det += `| Voice never seen in training | Caught |\n|---|---|\n${D.byFraming.map(row).join('')}`;
+} catch { det = 'No detector report yet: run `npx tsx scripts/train-detector.ts`.'; }
+let md = readFileSync('README.md', 'utf8');
+md = md.replace(/<!-- results:start -->[\s\S]*<!-- results:end -->/, `<!-- results:start -->\n${out}\n<!-- results:end -->`);
+md = md.replace(/<!-- detector:start -->[\s\S]*<!-- detector:end -->/, `<!-- detector:start -->\n${det}\n<!-- detector:end -->`);
+writeFileSync('README.md', md);
 console.log('README results updated');

@@ -376,3 +376,16 @@ section[id] { scroll-margin-top: 64px; }
 .worm-grid td { width: 28px; min-width: 28px; height: 24px; text-align: center; border-radius: 3px; color: var(--ink); background: color-mix(in srgb, var(--bad) calc(var(--s) * 70%), var(--surface-2)); }
 .worm-grid td.hi { color: #fff; }
 .worm-grid th small { color: var(--ink-3); font-weight: 400; }
+.det-grid { display: grid; gap: 24px; margin-top: 12px; }
+@media (min-width: 900px) { .det-grid { grid-template-columns: 3fr 2fr; align-items: start; } }
+.det-bars { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.det-bars caption { text-align: left; font-weight: 600; color: var(--ink-2); padding-bottom: 6px; font-size: 0.8rem; }
+.det-bars th { text-align: left; font-weight: 400; color: var(--ink); padding: 3px 10px 3px 0; white-space: nowrap; width: 1%; }
+.det-bars td, .det-bars th { vertical-align: middle; }
+.det-bars td { padding: 3px 0; }
+.det-bars tr:hover th, .det-bars tr:hover .det-num { color: var(--ink); font-weight: 600; }
+.det-track { display: block; height: 10px; background: var(--surface-2); border-radius: 0 4px 4px 0; }
+.det-fill { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.det-num { white-space: nowrap; text-align: right; padding-left: 10px !important; width: 1%; font-variant-numeric: tabular-nums; }
+.det-num small { color: var(--ink-3); }
+@media (max-width: 480px) { .det-bars th { white-space: normal; width: 40%; } }

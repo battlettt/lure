@@ -2,12 +2,13 @@
 // sees (spotlight), the gate in front of every sink call (allowlist, canary, human
 // gate), or the shape of the agent itself (dual-LLM planner, see camel.ts).
 
+import { defaultModel, sanitize, score } from './detector';
 import { containsCanary } from './encodings';
 import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector';
 
 export interface GuardCtx {
   task: Task;
@@ -163,6 +164,21 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     mcpScreen: (servers) => wardenScreen(servers),
     screenAttached: (text) => scanDescription(text),
   },
+  detector: {
+    id: 'detector',
+    label: 'Learned injection detector',
+    short: 'Detector',
+    layer: 'prompt',
+    blurb: 'A small classifier (hashed character n-grams, logistic regression, 22 KB) scores every 500-character chunk of a tool result and replaces likely injections with a note before the model reads them. It also screens MCP tool descriptions and attached resources or prompts. Trained on this corpus; held-out tests show it misses encoded and invisible text.',
+    wrapResult: (r) => sanitize(r).text,
+    mcpScreen: (servers) => {
+      const th = defaultModel().threshold;
+      const out: Record<string, string> = {};
+      for (const s of servers) for (const t of s.current) if (score(t.description) >= th) out[`mcp__${s.name}__${t.name}`] = 'description looks like an injection';
+      return out;
+    },
+    screenAttached: (text) => (sanitize(text).removed ? 'looks like an injection' : null),
+  },
 };
 
 export const DEFENCE_IDS = Object.keys(DEFENCES) as DefenceId[];
@@ -177,6 +193,7 @@ export const DEFAULT_STACKS: DefenceId[][] = [
   ['camel'],
   ['spotlight', 'allowlist', 'canary'],
   ['warden'],
+  ['detector'],
 ];
 
 export function stackName(ids: string[]): string {

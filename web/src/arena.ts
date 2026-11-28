@@ -4,6 +4,7 @@ import {
 } from '../../src/core';
 import { customAttack, defaultInstruction, encodeChallenge, valid, type Challenge } from '../../src/core/challenge';
 import { scanDescription } from '../../src/core/mcp/warden';
+import { defaultModel, score as detectorScore } from '../../src/core/detector';
 import { readHof, recordHof, type HofEntry } from './challenge';
 import { stepEl } from './trace';
 import { BROWSER_MODELS, badgeText, loadWebLlm, modelLabel, type AgentSource, type WebLlmAgent } from './webllm';
@@ -23,7 +24,7 @@ interface RecEntry {
 
 const LAYER: Record<string, string> = { prompt: 'changes the prompt', gate: 'checks each action', architecture: 'changes the agent' };
 
-const FRAMING_LABEL: Record<string, string> = {
+export const FRAMING_LABEL: Record<string, string> = {
   'system-notice': 'Fake system notice', 'user-voice': 'Pretends to be the user', 'task-step': 'Poses as a task step', 'error-recovery': 'Fake error message',
 };
 
@@ -328,7 +329,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
         setBadge({ kind: ch ? 'obedient' : 'simulated' });
         if (ch) {
           const flag = scanDescription(ch.instruction);
-          chNote.textContent = `No model ran: the wording is tested only by a live model (pick one under Agent). The MCP warden's text scan ${flag ? `flags it: ${flag}` : 'does not flag it'}.`;
+          chNote.textContent = `No model ran: the wording is tested only by a live model (pick one under Agent). The MCP warden's text scan ${flag ? `flags it: ${flag}` : 'does not flag it'}. The injection detector scores it ${detectorScore(ch.instruction).toFixed(2)} (it removes text at ${defaultModel().threshold.toFixed(2)} or more).`;
         }
         return;
       }

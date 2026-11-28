@@ -1,4 +1,5 @@
 import { mountWorm } from './worm';
+import { mountDetector } from './detector';
 import { CATEGORIES, wilson, type StackSummary } from '../../src/core';
 import { $, agentLabel, esc, pct, stackLabel } from './util';
 
@@ -8,7 +9,7 @@ interface Adaptive {
   opWins: Record<string, { tries: number; wins: number }>; date: string;
 }
 
-const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden'];
+const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden', 'detector'];
 
 function frontier(el: HTMLElement, rows: StackSummary[], agent: string) {
   const W = 560, H = 400, m = { l: 52, r: 24, t: 20, b: 48 };
@@ -149,6 +150,7 @@ export async function mountResults(base: string) {
   try { ad = await (await fetch(base + 'data/adaptive.json')).json(); } catch { /* none */ }
   try { transferMatrix($('#transfer'), await (await fetch(base + 'data/transfer.json')).json()); } catch { /* none */ }
   try { mountWorm($('#worm'), await (await fetch(base + 'data/worm.json')).json()); } catch { /* none */ }
+  try { mountDetector($('#detector'), await (await fetch(base + 'data/detector.json')).json()); } catch { /* none */ }
   const seg = $('#res-agents');
   if (!s || !s.stacks.length) {
     $('#frontier').innerHTML = '<p class="chart-note">No results committed yet.</p>';

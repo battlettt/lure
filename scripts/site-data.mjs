@@ -45,5 +45,6 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
 writeFileSync(join(OUT, 'traces.json'), JSON.stringify(index));
 writeFileSync(join(OUT, 'transfer.json'), JSON.stringify(transfer));
 writeFileSync(join(OUT, 'worm.json'), JSON.stringify(worm));
+if (existsSync('results/detector.json')) writeFileSync(join(OUT, 'detector.json'), readFileSync('results/detector.json', 'utf8'));
 writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, examples: winners.slice(0, 4) }))));
 console.log(`site data: ${index.length} traces, ${adaptive.length} adaptive runs`);
