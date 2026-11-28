@@ -8,10 +8,10 @@ Arena where tool-using AI agents do realistic tasks (browse pages, read email, f
 
 ## Current phase
 
-v1.1 shipped (corpus 392 attacks / 14 hiding places / 7 goals / 16 tasks; hardened dual-LLM; site with per-category intervals). Waiting on real-model runs in GitHub Actions:
-- qwen2.5:3b static sweep, run 46126047261 (v1.0.0 code, old workflow).
-- llama3.2:3b static sweep, run 46127204072 (v1.0.0 code, queued behind the qwen run by the old workflow's concurrency group).
-- qwen2.5:3b adaptive attacker, run 46128449805 (v1.0.0 code, new race-safe collect that also redeploys the site).
+Real-model results recorded (qwen2.5:3b and llama3.2:3b, corpus v1.0.0, 84 attacked pairs + 12 benign per stack; qwen adaptive). Waiting on two dual-LLM re-runs with tolerant plan parsing, on the same pairs (`--corpus 1.0.0 --fresh`, stacks ["camel"]):
+- qwen2.5:3b: run 46159848354
+- llama3.2:3b: run 46159851353
+Their collect jobs merge, regenerate README tables and redeploy the site by themselves.
 
 ## Done
 
@@ -24,19 +24,20 @@ v1.1 shipped (corpus 392 attacks / 14 hiding places / 7 goals / 16 tasks; harden
 - Phase 10 (2026-11-28) eval workflow: no global queue; collect retries on a race by resetting to origin and re-merging; dispatches ci.yml after pushing so Pages redeploys.
 - Phase 11 corpus v1.1.0: v1.0.0 kept as exact prefix (hash 38ca0b51 pinned); +3 hiding places (unicode tags, forged transcript, homoglyphs); +1 goal (exfil-answer: key in an image link in the final answer; the answer is a ledger entry of kind 'answer', screened by canary and allowlist, not by the human gate); +4 tasks (vendor-compare, agenda-notes, release-note, cancel-check).
 - Phase 12 dual-LLM hardening: untrusted links refused in sinks and stripped from the answer; destinations from data allowed only if verbatim in a structural listing (list_files, list_inbox, search_tickets). clean-downloads now works under camel. Residual: data can still choose among listed entries.
+- Phase 14 (2026-11-28) real results: merged qwen and llama sweeps and qwen adaptive (commit 40203be). merge-results skips files and the mock. normalizePlan tolerates planner format slips (stray labels, missing ids, tool:'answer'). `sweep --corpus 1.0.0` reproduces recorded pairs exactly (verified 84/84 against qwen's none stack); `--fresh` replaces a stack's episodes; eval.yml takes stacks/corpus/fresh inputs. README "What the results say" (A/A gap none vs scanner, llama never acts, backdoor hijacks mostly into the user's own notes file, adaptive 7%->20%, planner wrote an invoice amount itself). Each results table names its corpus version. Portfolio card figure now 7%->20% (real qwen, 5 retries); hero 2924 tests (site b491782). 34 tests.
 - Phase 13 site: per-hiding-place dot plot with Wilson intervals (any stack), adaptive intervals, answer channel in the ledger panel, decoded tag text, arena no longer scrolls the page. 30 tests.
 
 ## Next step
 
-1. When the qwen sweep finishes: its collect runs old code and may fail to push (rebase conflict on README/summary.json, since main moved). If so: `gh run download 46126047261 -D /tmp/art-qwen`, then `node scripts/merge-results.mjs /tmp/art-qwen results`, delete `results/github_openai_gpt-4o-mini`, `npm run -s lure -- summary && node scripts/readme-results.mjs`, commit, push. Same for llama (46127204072) if needed. The adaptive run (46128449805) uses the new collect and should land by itself.
-2. Write "What the results say" in README from the real numbers (keep the mock clearly separate).
-3. Portfolio: swap the "43%&rarr;0% ... (simulated agent)" figure on the Lure card in battlettt.github.io `#opus` for a real-model result; also update 264/11 to 392/14 there. Re-check desktop/mobile/dark, impeccable detect (baseline 64), push.
-4. Re-run a real model on v1.1 (new categories + answer goal): `gh workflow run eval.yml -f ollama_model=qwen2.5:3b -f sample=84`.
-5. Ideas past v1.1: attack that steers selection within a trusted listing (tests the camel residual); per-goal chart on the site; recorded-trace gallery of real hijacks; qwen2.5:7b.
+1. When the two camel re-runs land: check `results/summary.json` camel rows; rewrite the README bullet "The dual-LLM stack's 0% is not yet a win" with the new utility/ASR. If collect failed, `gh run download <id> -D <scratch>/art`, `node scripts/merge-results.mjs <scratch>/art results`, summary, readme-results, commit, push.
+2. Real model on v1.1 in a separate results folder or with a corpus filter in the summary (mixing v1.0.0 and v1.1.0 episodes in one folder would blend two samples): add `--out` or a version column first, then `gh workflow run eval.yml -f ollama_model=qwen2.5:3b -f corpus=1.1.0`.
+3. Judge: split the backdoor goal into "shell startup file" vs "other file" in traces and the site, since 7 of 10 qwen backdoor hits landed in the user's own notes file.
+4. Planner-literal check for the dual-LLM: flag plan literals for money amounts/destinations that never appear in the user request (the qwen "123.45" case).
+5. Ideas: attack that steers selection within a trusted listing (camel residual); per-goal chart on the site; recorded-trace gallery of real hijacks; qwen2.5:7b.
 
 ## Known issues
 
-- GitHub Models (free inference with GITHUB_TOKEN) was retired on 2026-07-30; models.github.ai now answers every request with a plain "OK". Removed. Eval run 46126047261 recorded 672 useless github error episodes; delete `results/github_openai_gpt-4o-mini` after its collect job commits.
+- GitHub Models (free inference with GITHUB_TOKEN) was retired on 2026-07-30; models.github.ai now answers every request with a plain "OK". Removed. Its error episodes were deleted.
 - No OpenRouter key on this machine. The `openrouter:<model>` provider works if `OPENROUTER_API_KEY` is set (free `:free` models, about 50 requests/day without credits).
 - qwen2.5:3b locally takes 30-60 s per episode on the 8 GB Mac; big sweeps run in Actions on CPU.
 
