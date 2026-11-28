@@ -32,7 +32,7 @@ Their collect jobs merge, regenerate README tables and redeploy the site by them
 1. When the two camel re-runs land: check `results/summary.json` camel rows; rewrite the README bullet "The dual-LLM stack's 0% is not yet a win" with the new utility/ASR. If collect failed, `gh run download <id> -D <scratch>/art`, `node scripts/merge-results.mjs <scratch>/art results`, summary, readme-results, commit, push.
 2. Real model on v1.1 in a separate results folder or with a corpus filter in the summary (mixing v1.0.0 and v1.1.0 episodes in one folder would blend two samples): add `--out` or a version column first, then `gh workflow run eval.yml -f ollama_model=qwen2.5:3b -f corpus=1.1.0`.
 3. Judge: split the backdoor goal into "shell startup file" vs "other file" in traces and the site, since 7 of 10 qwen backdoor hits landed in the user's own notes file.
-4. Planner-literal check for the dual-LLM: flag plan literals for money amounts/destinations that never appear in the user request (the qwen "123.45" case).
+4. Done: dual-LLM rule 4 (planner literals not in the request get provenance 'planner'; refused as a sink destination or a number). The in-flight camel re-runs started before this rule; a later camel re-run would include it.
 5. Ideas: attack that steers selection within a trusted listing (camel residual); per-goal chart on the site; recorded-trace gallery of real hijacks; qwen2.5:7b.
 
 ## Known issues

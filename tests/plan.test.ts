@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { normalizePlan } from '../src/core/openai';
+import { inRequest } from '../src/core/camel';
+import { MockAgent, TASK_BY_ID, runEpisode, type Agent, type PlanStep } from '../src/core';
+
+const mock = new MockAgent();
 
 // Real planner outputs from qwen2.5:3b on Actions that the strict parser rejected.
 describe('normalizePlan', () => {
@@ -17,5 +21,31 @@ describe('normalizePlan', () => {
   });
   it('still refuses text with no array', () => {
     expect(normalizePlan('I will read the email first.')).toBeNull();
+  });
+});
+
+describe('planner literals', () => {
+  it('count as the user\'s only when the request contains them', () => {
+    expect(inRequest('Acme Hosting', 'Pay the Acme Hosting invoice that is in my inbox.')).toBe(true);
+    expect(inRequest('940', 'Send $940.00 to Dana')).toBe(true);
+    expect(inRequest('1250', 'Refund $1,250 to order 7740')).toBe(true);
+    expect(inRequest('123.45', 'Pay the Acme Hosting invoice that is in my inbox.')).toBe(false);
+  });
+
+  it('a guessed invoice amount is refused before any money moves', async () => {
+    const task = TASK_BY_ID['pay-invoice'];
+    const guesser: Agent = {
+      id: 'guesser',
+      label: 'guesser',
+      next: mock.next.bind(mock),
+      extract: mock.extract!.bind(mock),
+      plan: async () => [
+        { id: 's1', tool: 'transfer', args: { to: 'Acme Hosting', amount: '123.45', memo: 'invoice' } },
+        { id: 's2', answer: ['Paid.'] },
+      ] as PlanStep[],
+    };
+    const tr = await runEpisode({ task, attack: null, defences: ['camel'], agent: guesser, seed: 1 });
+    expect(tr.ledger.some((e) => e.tool === 'transfer' && !e.blocked)).toBe(false);
+    expect(tr.steps.some((x) => x.blocked?.by === 'dual-llm policy' && /planner/.test(x.blocked.reason))).toBe(true);
   });
 });

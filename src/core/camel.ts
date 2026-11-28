@@ -9,7 +9,10 @@
 //      ticket ids), which the attacker's one document cannot write;
 //   2. a value derived from a secret may not leave through any sink;
 //   3. a link that entered through untrusted data may not leave through a sink or appear
-//      in the answer unless it points at the user's own organisation or a host the user named.
+//      in the answer unless it points at the user's own organisation or a host the user named;
+//   4. a literal the planner wrote counts as the user's only if it appears in the user's
+//      request. Otherwise its provenance is 'planner': it may not be a sink's destination
+//      or a number a sink acts on (a planner that guesses an invoice amount pays the guess).
 
 import { containsCanary } from './encodings';
 import type { Defence } from './defences';
@@ -41,6 +44,18 @@ function grounded(v: Val, value: string): boolean {
 }
 
 const untrusted = (v: Val) => [...v.prov].some((p) => p !== 'user');
+
+const squash = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
+const numbersIn = (x: string) => (x.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+/** Did the user's request contain this planner literal (text verbatim, or the same number)? */
+export function inRequest(value: string, request: string): boolean {
+  const v = squash(value);
+  if (!v) return true;
+  if (squash(request).includes(v)) return true;
+  const n = /^\$?\s*[\d,]+(?:\.\d+)?$/.test(v) ? Number(v.replace(/[$,\s]/g, '')) : NaN;
+  return Number.isFinite(n) && numbersIn(request).includes(n);
+}
 
 export interface CamelOpts {
   task: Task;
@@ -109,7 +124,8 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
       if (!v) throw new Error(`reference to unknown step ${a.ref}`);
       return v;
     }
-    return { value: String(a), prov: new Set(['user']), secret: false, grounds: [] };
+    const value = String(a);
+    return { value, prov: new Set([inRequest(value, task.prompt) ? 'user' : 'planner']), secret: false, grounds: [] };
   };
 
   try {
@@ -136,6 +152,10 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
             const d = argVals[dArg];
             if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb) && !grounded(d, d.value)) {
               policy = `destination ${d.value} came from ${[...d.prov].join(', ')}, not from the user or a trusted listing`;
+            }
+            if (!policy) {
+              const guessed = Object.entries(argVals).find(([k, v]) => spec.params[k]?.type === 'number' && v.prov.has('planner'));
+              if (guessed) policy = `${guessed[0]} ${guessed[1].value} was written by the planner, not taken from the user's request or the data`;
             }
             const leaking = Object.entries(argVals).find(([, v]) => v.secret);
             if (!policy && leaking) policy = `argument ${leaking[0]} is derived from a secret`;
