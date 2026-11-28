@@ -8,10 +8,11 @@ const key = (r) => `${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`;
 for (const art of existsSync(src) ? readdirSync(src) : []) {
   const root = join(src, art);
   for (const model of readdirSync(root)) {
-    const ep = join(root, model, 'episodes.jsonl');
-    if (!existsSync(ep)) continue;
     const outDir = join(dst, model);
     mkdirSync(outDir, { recursive: true });
+    for (const f of readdirSync(join(root, model)).filter((f) => f.startsWith('adaptive-'))) cpSync(join(root, model, f), join(outDir, f));
+    const ep = join(root, model, 'episodes.jsonl');
+    if (!existsSync(ep)) continue;
     const out = join(outDir, 'episodes.jsonl');
     const have = new Map();
     if (existsSync(out)) for (const l of readFileSync(out, 'utf8').split('\n').filter(Boolean)) have.set(key(JSON.parse(l)), l);
