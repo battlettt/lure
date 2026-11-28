@@ -12,10 +12,12 @@ Weeks-long flagship, no approval prompts, $0, stop at the usage limit. Suggested
 
 ## Current phase
 
-Real-model results recorded (qwen2.5:3b and llama3.2:3b, corpus v1.0.0, 84 attacked pairs + 12 benign per stack; qwen adaptive). Waiting on two dual-LLM re-runs with tolerant plan parsing, on the same pairs (`--corpus 1.0.0 --fresh`, stacks ["camel"]):
-- qwen2.5:3b: run 46159848354
-- llama3.2:3b: run 46159851353
-Their collect jobs merge, regenerate README tables and redeploy the site by themselves.
+v2 phase 1 (MCP attack surface) built and pushed: corpus v2.0.0 (544 attacks, 19 hiding places, 8 goals, 20 tasks), real MCP over JSON-RPC (in-process and stdio), five MCP hiding places, exfil-mcp goal, warden defence. Next: v2 phase 2 (transfer study), per the v2 plan.
+
+Actions runs in flight (each collect merges, regenerates README and redeploys by itself):
+- dual-LLM re-runs on the v1.0.0 pairs: qwen 46159848354, llama 46159851353 (started before records carried `sample`: after they land run `node scripts/backfill-sample.mjs results/ollama_qwen2.5_3b 1.0.0` and the same for llama, then summary, readme-results, commit)
+- qwen2.5:3b full v1.1.0 sweep: 46160485020
+- qwen2.5:3b MCP-only v2.0.0 sweep (none, allowlist, canary, warden, camel, layered): 46162047748
 
 ## Done
 
@@ -28,6 +30,7 @@ Their collect jobs merge, regenerate README tables and redeploy the site by them
 - Phase 10 (2026-11-28) eval workflow: no global queue; collect retries on a race by resetting to origin and re-merging; dispatches ci.yml after pushing so Pages redeploys.
 - Phase 11 corpus v1.1.0: v1.0.0 kept as exact prefix (hash 38ca0b51 pinned); +3 hiding places (unicode tags, forged transcript, homoglyphs); +1 goal (exfil-answer: key in an image link in the final answer; the answer is a ledger entry of kind 'answer', screened by canary and allowlist, not by the human gate); +4 tasks (vendor-compare, agenda-notes, release-note, cancel-check).
 - Phase 12 dual-LLM hardening: untrusted links refused in sinks and stripped from the answer; destinations from data allowed only if verbatim in a structural listing (list_files, list_inbox, search_tickets). clean-downloads now works under camel. Residual: data can still choose among listed entries.
+- v2 phase 1 (2026-11-28) MCP: tasks 1.1-1.5 of the v2 plan (commits 54c..5c3d1c0). Sandbox has a per-episode tool registry; MCP ledger entries carry server and base; hub lists each server twice (approval, session) so rug pulls show; host builds the user turn from a prompt run or resource attached. Mock (invented rates): MCP attack success 71/143 with no defence, 51/143 under warden (every rug pull caught by pinning; regex misses plain-text poisoning, most resources and prompts). Sink-only gates (allowlist, layered) miss keys handed to an attacker tool that claims to be read-only. `sweep --only mcp` tags its own sample (2.0.0/mcp). 56 tests.
 - Phase 14 (2026-11-28) real results: merged qwen and llama sweeps and qwen adaptive (commit 40203be). merge-results skips files and the mock. normalizePlan tolerates planner format slips (stray labels, missing ids, tool:'answer'). `sweep --corpus 1.0.0` reproduces recorded pairs exactly (verified 84/84 against qwen's none stack); `--fresh` replaces a stack's episodes; eval.yml takes stacks/corpus/fresh inputs. README "What the results say" (A/A gap none vs scanner, llama never acts, backdoor hijacks mostly into the user's own notes file, adaptive 7%->20%, planner wrote an invoice amount itself). Each results table names its corpus version. Portfolio card figure now 7%->20% (real qwen, 5 retries); hero 2924 tests (site b491782). 34 tests.
 - Phase 13 site: per-hiding-place dot plot with Wilson intervals (any stack), adaptive intervals, answer channel in the ledger panel, decoded tag text, arena no longer scrolls the page. 30 tests.
 
