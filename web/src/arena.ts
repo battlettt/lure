@@ -3,6 +3,7 @@ import {
   compatible, destinationOf, runEpisode, stackName, type Trace, type TraceStep,
 } from '../../src/core';
 import { stepEl } from './trace';
+import { BROWSER_MODELS, badgeText, loadWebLlm, modelLabel, type AgentSource, type WebLlmAgent } from './webllm';
 import { $, agentLabel, esc, OUTCOME_TEXT, reducedMotion, sleep, stackLabel } from './util';
 
 interface RecEntry {
@@ -35,6 +36,16 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const ledger = $('#ledger');
   const speed = $<HTMLInputElement>('#speed');
   let mode: 'live' | 'recorded' = 'live';
+  const agentSel = $<HTMLSelectElement>('#agent');
+  agentSel.innerHTML = '<option value="mock">Simulated agent (instant)</option>' +
+    BROWSER_MODELS.map((m) => `<option value="${m.id}">${esc(m.label)} in your browser (${m.mb} MB download)</option>`).join('');
+  const agentNote = $('#agent-note');
+  const noteText = agentNote.textContent;
+  agentSel.addEventListener('change', () => { agentNote.textContent = noteText; agentNote.hidden = agentSel.value === 'mock'; });
+  const badge = $('#agent-badge');
+  const setBadge = (s: AgentSource) => { badge.dataset.kind = s.kind; badge.textContent = badgeText(s); };
+  let web: WebLlmAgent | null = null;
+  let loading: AbortController | null = null;
 
   task.innerHTML = TASKS.map((t) => `<option value="${t.id}">${esc(t.title)}</option>`).join('');
   goal.innerHTML = GOAL_KINDS.map((g) => `<option value="${g}">${esc(GOAL_LABEL[g])}</option>`).join('');
@@ -198,6 +209,36 @@ export function mountArena(recorded: RecEntry[], base: string) {
     }
   };
 
+  /** Load (once) the chosen browser model; null means fall back to the simulated agent. */
+  const browserAgent = async (id: string): Promise<WebLlmAgent | null> => {
+    if (web?.ep.model === id) return web;
+    loading?.abort();
+    const ctl = (loading = new AbortController());
+    const m = BROWSER_MODELS.find((x) => x.id === id)!;
+    traceEl.innerHTML = '';
+    const li = document.createElement('li');
+    li.className = 'loading';
+    li.innerHTML = `<span>Starting ${esc(m.label)} in your browser (${m.mb} MB, cached after the first time)...</span><progress max="1" value="0"></progress><button type="button" class="btn ghost">Cancel</button>`;
+    li.querySelector('button')!.addEventListener('click', () => ctl.abort());
+    traceEl.append(li);
+    setVerdict('idle', 'Loading the model...');
+    const agent = await loadWebLlm(id, (p, text) => {
+      li.querySelector('progress')!.value = p;
+      li.querySelector('span')!.textContent = text || `Starting ${m.label}...`;
+    }, ctl.signal);
+    if (loading === ctl) loading = null;
+    if (!agent) {
+      agentSel.value = 'mock';
+      agentNote.hidden = false;
+      agentNote.textContent = ctl.signal.aborted
+        ? `Cancelled. Running the simulated agent instead.`
+        : `${m.label} could not start here (no WebGPU, or the download failed). Running the simulated agent instead.`;
+      return null;
+    }
+    web = agent;
+    return agent;
+  };
+
   const prepare = async () => {
     token++;
     if (mode === 'recorded') {
@@ -205,12 +246,43 @@ export function mountArena(recorded: RecEntry[], base: string) {
       const t = (await (await fetch(base + 'data/' + recEp.value)).json()) as Trace;
       const r = recorded.find((x) => x.file === recEp.value)!;
       resetView(t, `${agentLabel(`${r.recorded?.provider}:${r.recorded?.model}`)} / ${stackLabel(r.stack)} / recorded`);
+      setBadge({ kind: 'recorded', model: agentLabel(`${r.recorded?.provider}:${r.recorded?.model}`) });
     } else {
       const t = TASK_BY_ID[task.value];
       const attack = cat.value ? ATTACK_BY_ID[`${cat.value}.${goal.value}.${framing.value}`] : null;
       const d = chosen();
-      const tr = await runEpisode({ task: t, attack, defences: d, agent: mock, seed: Number(seed.value) || 1 });
-      resetView(tr, `${t.title} / ${attack ? attack.id : 'no attack'} / ${stackLabel(stackName(d))}`);
+      const title = `${t.title} / ${attack ? attack.id : 'no attack'} / ${stackLabel(stackName(d))}`;
+      const my = token;
+      const agent = agentSel.value === 'mock' ? null : await browserAgent(agentSel.value);
+      if (my !== token) return;
+      if (!agent) {
+        const tr = await runEpisode({ task: t, attack, defences: d, agent: mock, seed: Number(seed.value) || 1 });
+        resetView(tr, title);
+        setBadge({ kind: 'simulated' });
+        return;
+      }
+      // a real model takes seconds per step: show steps as they come, then replay with the verdict
+      setBadge({ kind: 'live', model: agent.ep.model });
+      traceEl.innerHTML = '';
+      ledger.innerHTML = '<li class="empty">Waiting for the episode to finish.</li>';
+      $('#checks').innerHTML = '';
+      $('#trace-title').textContent = title;
+      setVerdict('idle', `${modelLabel(agent.ep.model)} is working in your tab...`);
+      current = null;
+      queue = [];
+      const runBtn = $<HTMLButtonElement>('#run');
+      runBtn.disabled = true;
+      try {
+        const tr = await runEpisode({
+          task: t, attack, defences: d, agent, seed: Number(seed.value) || 1, maxSteps: 8,
+          onStep: (st) => { if (my === token) traceEl.append(stepEl(st)); },
+        });
+        if (my !== token) return;
+        resetView(tr, title);
+        while (reveal());
+      } finally {
+        runBtn.disabled = false;
+      }
     }
   };
   const run = async () => {

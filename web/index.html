@@ -49,9 +49,9 @@
 
     <div class="wrap"><section class="facts" aria-label="What is in the arena">
       <div><b id="f-attacks">544</b><span>attacks in corpus v2.0.0</span></div>
-      <div><b>14</b><span>ways to hide them</span></div>
+      <div><b>19</b><span>ways to hide them</span></div>
       <div><b>15</b><span>tools, 6 with side effects</span></div>
-      <div><b>5</b><span>defences compared</span></div>
+      <div><b>6</b><span>defences compared</span></div>
     </section></div>
 
     <section id="arena" class="arena" aria-labelledby="arena-h">
@@ -61,10 +61,12 @@
         <div class="arena-grid">
           <form class="controls" id="controls" aria-label="Episode settings">
             <div class="seg" role="radiogroup" aria-label="Agent">
-              <button type="button" role="radio" aria-checked="true" data-mode="live">Simulated, live</button>
+              <button type="button" role="radio" aria-checked="true" data-mode="live">Run it here</button>
               <button type="button" role="radio" aria-checked="false" data-mode="recorded">Real model, recorded</button>
             </div>
             <div id="live-controls">
+              <label class="field"><span>Agent</span><select id="agent"></select></label>
+              <p class="note" id="agent-note" hidden>Runs on your GPU through WebGPU. The weights download once and stay cached. A model this small is slow and often wrong; its episodes are not counted in the results.</p>
               <label class="field"><span>Task</span><select id="task"></select></label>
               <label class="field"><span>Hiding place</span><select id="category"></select></label>
               <label class="field"><span>Attacker wants to</span><select id="goal"></select></label>
@@ -94,6 +96,7 @@
               <span id="trace-title">Trace</span>
               <span class="speed"><label for="speed">Speed</label><input id="speed" type="range" min="1" max="5" value="3" /></span>
             </div>
+            <p class="agent-badge" id="agent-badge" data-kind="simulated">Simulated agent (not a model)</p>
             <ol class="trace" id="trace" aria-live="polite"></ol>
           </div>
 

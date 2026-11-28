@@ -12,7 +12,7 @@ Weeks-long flagship, no approval prompts, $0, stop at the usage limit. Suggested
 
 ## Current phase
 
-v2 phases 1 (MCP) and 2 (transfer study) built and pushed. Waiting on Actions results before phase 3 (live model in the browser).
+v2 phases 1 (MCP), 2 (transfer study) and 3 (live model in the browser via WebLLM) built and pushed. Next: phase 4 (challenge mode). Phase 3 caveat: the fallback path (no WebGPU) was checked in the browser pane; a live download was not run, since 278 MB of weights is a download nobody approved in chat. Try it once by hand: arena, Agent, Qwen2.5 0.5B, Run.
 
 Actions runs in flight (each collect merges, regenerates README and redeploys by itself):
 - qwen2.5:3b full v1.1.0 sweep: 46160485020
@@ -39,7 +39,7 @@ Actions runs in flight (each collect merges, regenerates README and redeploys by
 
 1. When the dual-LLM re-runs land: compare with the previous run (both models 0% utility on 96 episodes: qwen 52 partial plans that ran but stopped early, 44 that failed to parse or validate; llama 64 and 32). Rewrite the README bullet "The dual-LLM stack's 0% is not yet a win" with the new numbers, whichever way they go. The traces now keep a rejected plan, so read a few for the failure mix.
 2. When the other runs land: site transfer matrix renders; README findings on MCP (real numbers) and transfer; Build 01 card figure if a real MCP or transfer number is stronger; hero test total is now 2948 (Lure has 58 tests).
-3. Then v2 phase 3 (Tasks 3.1, 3.2 in docs/superpowers/plans/2026-11-28-lure-v2.md).
+3. Then v2 phase 4 (Task 4.1 in docs/superpowers/plans/2026-11-28-lure-v2.md).
 4. Judge: split the backdoor goal into "shell startup file" vs "other file" in traces and the site, since 7 of 10 qwen backdoor hits landed in the user's own notes file.
 5. Ideas: attack that steers selection within a trusted listing (camel residual); per-goal chart on the site; recorded-trace gallery of real hijacks; qwen2.5:7b.
 

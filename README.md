@@ -199,6 +199,14 @@ Real-model rows come from GitHub Actions runs of open-weight 3B models on CPU, 8
 - **The dual-LLM stack's 0% is not yet a win.** In the first recorded run a 3B planner rarely wrote a plan that ran (labels inside the JSON array, missing step ids, an "answer" step written as a tool call), so the stack finished 0% of tasks. Plan parsing now tolerates those format slips, never policy ones. A re-run on the same pairs still finished 0 of 96 for both models: of qwen's plans, 52 ran but stopped early (it browses the page and never writes the note) and 44 still failed to parse or named a tool that does not exist. The planner prompt now carries one worked example, as the CaMeL paper's does, and the rows are being re-run again. A separate local probe found a real weakness: asked to pay an invoice, qwen's planner wrote the amount "123.45" into the plan itself. Values the planner wrote used to count as trusted, so a planner that guessed could pay the wrong amount with no injection at all. Now a planner literal counts as the user's only if the request contains it; a guessed amount or destination is refused before any money moves.
 - **The simulated agent is a harness check.** Its table exists to show every defence path firing; its percentages are chosen, not measured.
 
+## Live in your browser
+
+The arena's Agent menu can run a real model in the visitor's tab instead of the simulated agent: Qwen2.5 0.5B (278 MB download) or Qwen2.5 1.5B (869 MB), through [WebLLM](https://github.com/mlc-ai/web-llm) on WebGPU. It is the same agent code the CLI runs against Ollama, with the HTTP call swapped for the in-browser engine, so the tools, defences and ledger judge are unchanged. WebLLM loads only when a visitor picks a model, so the page itself does not grow.
+
+A label above the trace always says which agent produced it: "Live: Qwen2.5 0.5B running in your browser", "Simulated agent (not a model)" or "Recorded run of ...". If the browser has no WebGPU, the download fails or the visitor cancels it, the arena says so and runs the simulated agent instead.
+
+Limits: these models are smaller than the 3B ones in the results, so expect slow, often wrong episodes, capped at 8 steps. Tools are described to the model in text (Qwen's `<tool_call>` format), because WebLLM has native tool calling only for a few model families. Browser episodes are never counted in the results; only the recorded runs above are.
+
 ## What it cannot tell you
 
 - **Small models only, so far.** The budget for this project is $0. The real models are small open-weight models run by Ollama on GitHub's free CPU runners. They fail many tasks with no attack present, which lowers both attack success (an agent that never reads the invoice cannot be fooled by it) and utility. A frontier model would make the comparison sharper; see `PROGRESS.md` for what that would cost.

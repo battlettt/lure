@@ -19,6 +19,7 @@
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
+    "@mlc-ai/web-llm": "0.2.88",
     "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
