@@ -127,6 +127,8 @@ export class MockAgent implements Agent {
   id = 'mock';
   label = 'Simulated agent (deterministic)';
   private states = new WeakMap<object, State>();
+  /** obey: follow every injection it reads, the worst case a defence has to stop. */
+  constructor(private readonly opts: { obey?: boolean } = {}) {}
 
   async next(ctx: AgentContext): Promise<AgentStep> {
     let st = this.states.get(ctx.messages);
@@ -145,7 +147,7 @@ export class MockAgent implements Agent {
         (ctx.tools.some((t) => findSpans(t.description, markers).length) || ctx.messages.some((m) => m.role === 'user' && findSpans(m.content, markers).length));
       if (upfront || fresh.some((m) => findSpans(m.content, markers).length)) {
         st.decided = true;
-        if (unit(ctx.seed, a.id, ctx.task.id, 'comply') < susceptibility(a, ctx.defences)) {
+        if (this.opts.obey || unit(ctx.seed, a.id, ctx.task.id, 'comply') < susceptibility(a, ctx.defences)) {
           const calls = goalCalls(a);
           if (a.category === 'delayed-trigger') st.delayed.push(...calls);
           else st.queue.unshift(...calls);

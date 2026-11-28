@@ -1,6 +1,7 @@
 import './styles.css';
 import { CORPUS } from '../../src/core';
 import { mountArena } from './arena';
+import { decodeChallenge } from '../../src/core/challenge';
 import { mountCorpus } from './corpus';
 import { mountHero } from './hero';
 import { mountResults } from './results';
@@ -26,7 +27,15 @@ async function boot() {
   $('#f-attacks').textContent = String(CORPUS.length);
   let recorded = [];
   try { recorded = await (await fetch(base + 'data/traces.json')).json(); } catch { /* none yet */ }
-  mountArena(recorded, base);
+  const arena = mountArena(recorded, base);
+  const fromHash = () => {
+    if (!location.hash.startsWith('#challenge=')) return;
+    const c = decodeChallenge(location.hash.slice('#challenge='.length));
+    if (c) arena.openChallenge(c);
+    else arena.badChallenge();
+  };
+  fromHash();
+  addEventListener('hashchange', fromHash);
   mountCorpus();
   void mountResults(base);
   void mountHero();

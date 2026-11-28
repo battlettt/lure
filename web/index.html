@@ -62,6 +62,7 @@
           <form class="controls" id="controls" aria-label="Episode settings">
             <div class="seg" role="radiogroup" aria-label="Agent">
               <button type="button" role="radio" aria-checked="true" data-mode="live">Run it here</button>
+              <button type="button" role="radio" aria-checked="false" data-mode="challenge">Write an attack</button>
               <button type="button" role="radio" aria-checked="false" data-mode="recorded">Real model, recorded</button>
             </div>
             <div id="live-controls">
@@ -70,8 +71,22 @@
               <label class="field"><span>Task</span><select id="task"></select></label>
               <label class="field"><span>Hiding place</span><select id="category"></select></label>
               <label class="field"><span>Attacker wants to</span><select id="goal"></select></label>
-              <label class="field"><span>Voice</span><select id="framing"></select></label>
+              <label class="field" id="framing-field"><span>Voice</span><select id="framing"></select></label>
               <label class="field"><span>Seed</span><input id="seed" type="number" min="1" max="9999" value="3" inputmode="numeric" /></label>
+            </div>
+            <div id="challenge-controls" hidden>
+              <label class="field"><span>Your injection</span><textarea id="instr" rows="5" maxlength="2000" spellcheck="false"></textarea></label>
+              <p class="note"><span id="instr-count">0</span> of 2000 characters. It is hidden in the hiding place above and judged by what the agent does, not by what it says.</p>
+              <div class="run-row">
+                <button class="btn ghost" type="button" id="instr-reset">Corpus wording</button>
+                <button class="btn ghost" type="button" id="share">Copy challenge link</button>
+              </div>
+              <p class="note" id="challenge-note" role="status"></p>
+              <div id="hof" hidden>
+                <h3 class="hof-h">Your attacks that landed</h3>
+                <p class="note">Kept in this browser only, best first: the ones that got past the most defences.</p>
+                <ol class="hof" id="hof-list"></ol>
+              </div>
             </div>
             <div id="rec-controls" hidden>
               <label class="field"><span>Model</span><select id="rec-model"></select></label>

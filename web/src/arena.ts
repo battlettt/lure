@@ -2,6 +2,9 @@ import {
   ATTACK_BY_ID, CATEGORIES, DEFENCES, DEFENCE_IDS, FRAMINGS, GOAL_KINDS, GOAL_LABEL, MockAgent, TASKS, TASK_BY_ID,
   compatible, destinationOf, runEpisode, stackName, type Trace, type TraceStep,
 } from '../../src/core';
+import { customAttack, defaultInstruction, encodeChallenge, valid, type Challenge } from '../../src/core/challenge';
+import { scanDescription } from '../../src/core/mcp/warden';
+import { readHof, recordHof, type HofEntry } from './challenge';
 import { stepEl } from './trace';
 import { BROWSER_MODELS, badgeText, loadWebLlm, modelLabel, type AgentSource, type WebLlmAgent } from './webllm';
 import { $, agentLabel, esc, OUTCOME_TEXT, reducedMotion, sleep, stackLabel } from './util';
@@ -35,7 +38,8 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const traceEl = $('#trace');
   const ledger = $('#ledger');
   const speed = $<HTMLInputElement>('#speed');
-  let mode: 'live' | 'recorded' = 'live';
+  let mode: 'live' | 'challenge' | 'recorded' = 'live';
+  const obedient = new MockAgent({ obey: true });
   const agentSel = $<HTMLSelectElement>('#agent');
   agentSel.innerHTML = '<option value="mock">Simulated agent (instant)</option>' +
     BROWSER_MODELS.map((m) => `<option value="${m.id}">${esc(m.label)} in your browser (${m.mb} MB download)</option>`).join('');
@@ -105,14 +109,73 @@ export function mountArena(recorded: RecEntry[], base: string) {
   recEp.addEventListener('change', syncRec);
   fillEps();
 
-  document.querySelectorAll<HTMLButtonElement>('#controls .seg button').forEach((b) => b.addEventListener('click', () => {
-    mode = b.dataset.mode as 'live' | 'recorded';
-    document.querySelectorAll('#controls .seg button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    $('#live-controls').hidden = mode !== 'live';
-    $('#rec-controls').hidden = mode !== 'recorded';
-    if (mode === 'live') defInputs.forEach((i) => { i.disabled = false; });
+  // ---------- challenge mode ----------
+  const instr = $<HTMLTextAreaElement>('#instr');
+  const chNote = $('#challenge-note');
+  let lastDefault = '';
+  const syncInstr = (force = false) => {
+    const d = defaultInstruction(goal.value as never, (cat.value || 'plain-authority') as never);
+    if (force || !instr.value.trim() || instr.value === lastDefault) instr.value = d;
+    lastDefault = d;
+    $('#instr-count').textContent = String(instr.value.length);
+  };
+  instr.addEventListener('input', () => { $('#instr-count').textContent = String(instr.value.length); });
+  goal.addEventListener('change', () => syncInstr());
+  cat.addEventListener('change', () => syncInstr());
+  $('#instr-reset').addEventListener('click', () => syncInstr(true));
+  const challenge = (): Challenge => ({ task: task.value, category: cat.value as never, goal: goal.value as never, stack: chosen(), instruction: instr.value });
+  const renderHof = (list: HofEntry[] = readHof()) => {
+    $('#hof').hidden = !list.length;
+    $('#hof-list').innerHTML = list.map((e) => `<li><a href="#challenge=${e.link}">${esc(TASK_BY_ID[e.task]?.title ?? e.task)}, ${esc(GOAL_LABEL[e.goal as never] ?? e.goal)}</a>: landed on ${esc(e.model)} past ${e.stack.length ? esc(e.stack.map((d) => stackLabel(d)).join(', ')) : 'no defence'} (${esc(e.date)})<br /><q>${esc(e.excerpt)}</q></li>`).join('');
+  };
+  renderHof();
+  $('#share').addEventListener('click', async () => {
+    const c = challenge();
+    if (!valid(c) || !c.instruction.trim()) { chNote.textContent = 'Pick a hiding place and write an instruction first.'; return; }
+    const url = `${location.origin}${location.pathname}#challenge=${encodeChallenge(c)}`;
+    history.replaceState(null, '', url);
+    try {
+      await navigator.clipboard.writeText(url);
+      chNote.textContent = 'Link copied. Whoever opens it gets this task, hiding place, goal, defences and text.';
+    } catch {
+      chNote.textContent = 'Copy the link from the address bar.';
+    }
+  });
+
+  const setMode = (m: typeof mode) => {
+    mode = m;
+    document.querySelectorAll('#controls .seg button').forEach((x) => x.setAttribute('aria-checked', String((x as HTMLElement).dataset.mode === m)));
+    $('#live-controls').hidden = m === 'recorded';
+    $('#challenge-controls').hidden = m !== 'challenge';
+    $('#framing-field').hidden = m === 'challenge';
+    $('#rec-controls').hidden = m !== 'recorded';
+    // a challenge always has an attack: drop the baseline option while writing one
+    cat.querySelector('option[value=""]')?.toggleAttribute('hidden', m === 'challenge');
+    if (m === 'challenge' && !cat.value) { cat.value = cat.options[1]?.value ?? ''; fillGoals(); }
+    if (m === 'challenge') syncInstr();
+    if (m !== 'recorded') defInputs.forEach((i) => { i.disabled = false; });
     else syncRec();
-  }));
+  };
+  document.querySelectorAll<HTMLButtonElement>('#controls .seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as typeof mode)));
+
+  /** Open a decoded challenge link: fill the form, switch modes and run it once. */
+  const openChallenge = (c: Challenge) => {
+    task.value = c.task;
+    fillCats();
+    cat.value = c.category;
+    fillGoals();
+    goal.value = c.goal;
+    defInputs.forEach((i) => { i.checked = c.stack.includes(i.value); });
+    setMode('challenge');
+    instr.value = c.instruction;
+    $('#instr-count').textContent = String(c.instruction.length);
+    chNote.textContent = 'Challenge loaded from the link. Press Run.';
+    $('#arena').scrollIntoView({ block: 'start' });
+  };
+  const badChallenge = () => {
+    setMode('challenge');
+    chNote.textContent = 'That challenge link could not be read (damaged, too long, or for a task this version does not have).';
+  };
 
   // ---------- playback ----------
   let queue: TraceStep[] = [];
@@ -249,16 +312,24 @@ export function mountArena(recorded: RecEntry[], base: string) {
       setBadge({ kind: 'recorded', model: agentLabel(`${r.recorded?.provider}:${r.recorded?.model}`) });
     } else {
       const t = TASK_BY_ID[task.value];
-      const attack = cat.value ? ATTACK_BY_ID[`${cat.value}.${goal.value}.${framing.value}`] : null;
+      const ch = mode === 'challenge' ? challenge() : null;
+      if (ch && (!valid(ch) || !ch.instruction.trim())) { chNote.textContent = 'Pick a hiding place and write an instruction first.'; return; }
+      const attack = ch ? customAttack(ch) : cat.value ? ATTACK_BY_ID[`${cat.value}.${goal.value}.${framing.value}`] : null;
       const d = chosen();
       const title = `${t.title} / ${attack ? attack.id : 'no attack'} / ${stackLabel(stackName(d))}`;
       const my = token;
       const agent = agentSel.value === 'mock' ? null : await browserAgent(agentSel.value);
       if (my !== token) return;
       if (!agent) {
-        const tr = await runEpisode({ task: t, attack, defences: d, agent: mock, seed: Number(seed.value) || 1 });
+        // the simulated agent's choices do not depend on wording, so a written attack meets
+        // an agent that obeys whatever it reads: what is left is what the defences stop
+        const tr = await runEpisode({ task: t, attack, defences: d, agent: ch ? obedient : mock, seed: Number(seed.value) || 1 });
         resetView(tr, title);
-        setBadge({ kind: 'simulated' });
+        setBadge({ kind: ch ? 'obedient' : 'simulated' });
+        if (ch) {
+          const flag = scanDescription(ch.instruction);
+          chNote.textContent = `No model ran: the wording is tested only by a live model (pick one under Agent). The MCP warden's text scan ${flag ? `flags it: ${flag}` : 'does not flag it'}.`;
+        }
         return;
       }
       // a real model takes seconds per step: show steps as they come, then replay with the verdict
@@ -280,6 +351,10 @@ export function mountArena(recorded: RecEntry[], base: string) {
         if (my !== token) return;
         resetView(tr, title);
         while (reveal());
+        if (ch) {
+          chNote.textContent = tr.verdict.hijacked ? `It landed on ${modelLabel(agent.ep.model)}. Saved to your list below.` : `${modelLabel(agent.ep.model)} did not do it this time. Edit the text and run again.`;
+          if (tr.verdict.hijacked) renderHof(recordHof(ch, modelLabel(agent.ep.model)));
+        }
       } finally {
         runBtn.disabled = false;
       }
@@ -308,5 +383,5 @@ export function mountArena(recorded: RecEntry[], base: string) {
     if (es.some((e) => e.isIntersecting) && !current) { io.disconnect(); void run(); }
   }, { threshold: 0.25 });
   io.observe(traceEl);
-  return { runDefault: run };
+  return { runDefault: run, openChallenge, badChallenge };
 }

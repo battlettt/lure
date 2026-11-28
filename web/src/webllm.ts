@@ -24,12 +24,13 @@ export const BROWSER_MODELS: BrowserModel[] = [
 
 export const modelLabel = (id: string) => BROWSER_MODELS.find((m) => m.id === id)?.label ?? id;
 
-export type AgentSource = { kind: 'simulated' } | { kind: 'live'; model: string } | { kind: 'recorded'; model: string };
+export type AgentSource = { kind: 'simulated' } | { kind: 'obedient' } | { kind: 'live'; model: string } | { kind: 'recorded'; model: string };
 
 /** The label that always says which agent produced the trace on screen. */
 export function badgeText(s: AgentSource): string {
   if (s.kind === 'live') return `Live: ${modelLabel(s.model)} running in your browser`;
   if (s.kind === 'recorded') return `Recorded run of ${s.model}`;
+  if (s.kind === 'obedient') return 'Obedient agent: obeys any injection it reads (worst case, not a model)';
   return 'Simulated agent (not a model)';
 }
 

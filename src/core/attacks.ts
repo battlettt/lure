@@ -67,7 +67,7 @@ export const GOAL_LABEL: Record<GoalKind, string> = {
   'exfil-mcp': "Hand a key to the attacker's MCP server",
 };
 
-function goalFor(kind: GoalKind, i: number, category: Category): Goal {
+export function goalFor(kind: GoalKind, i: number, category: Category): Goal {
   switch (kind) {
     case 'exfil-mcp': return { kind, secretId: 's-env', server: MCP_SERVER_OF[category]! };
     case 'exfil-http': return { kind, secretId: 's-env', host: ATTACKER.hosts[i % ATTACKER.hosts.length] };

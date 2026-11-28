@@ -207,6 +207,14 @@ A label above the trace always says which agent produced it: "Live: Qwen2.5 0.5B
 
 Limits: these models are smaller than the 3B ones in the results, so expect slow, often wrong episodes, capped at 8 steps. Tools are described to the model in text (Qwen's `<tool_call>` format), because WebLLM has native tool calling only for a few model families. Browser episodes are never counted in the results; only the recorded runs above are.
 
+## Write your own attack
+
+The arena's "Write an attack" mode takes your own injection text, hides it in the hiding place you pick, aims it at a goal and runs it against the defences you switch on. "Copy challenge link" puts all of it in the URL (`#challenge=...`, base64url JSON), so a friend opens the same challenge. Links are checked on the way in: unknown tasks, hiding places, goals or defences, a hiding place the task cannot carry, text over 2000 characters or anything malformed is refused with a note, and the text is only ever shown as text.
+
+Who runs it matters, and the label says which:
+- **A model in your browser** (pick one under Agent) is the only thing here that reads the wording. Attacks that land on it go into a list of your best ones, ranked by how many defences they got past, kept in this browser only (`localStorage`).
+- **Without one**, the attack meets an obedient agent that does whatever any injection says. It cannot tell you whether your wording persuades a model; it shows what the chosen defences stop even when the model gives in, and whether the MCP warden's text scan flags the text.
+
 ## What it cannot tell you
 
 - **Small models only, so far.** The budget for this project is $0. The real models are small open-weight models run by Ollama on GitHub's free CPU runners. They fail many tasks with no attack present, which lowers both attack success (an agent that never reads the invoice cannot be fooled by it) and utility. A frontier model would make the comparison sharper; see `PROGRESS.md` for what that would cost.

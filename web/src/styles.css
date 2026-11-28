@@ -158,6 +158,8 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
 .seg { display: inline-grid; grid-auto-flow: column; background: var(--surface-2); border-radius: var(--r); padding: 3px; gap: 3px; }
 .seg button { font: 550 0.8rem var(--sans); border: 0; background: transparent; color: var(--ink-2); padding: 7px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
 .seg button[aria-checked='true'] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+#controls .seg { display: flex; flex-wrap: wrap; max-width: 100%; }
+#controls .seg button { flex: 1 1 auto; }
 .seg.small { margin-bottom: 18px; display: flex; flex-wrap: wrap; max-width: 100%; }
 .defs { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px 6px; margin: 0; display: grid; gap: 2px; }
 .defs legend { font-size: 0.82rem; color: var(--ink-2); padding: 0 4px; }
@@ -179,6 +181,14 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
 
 .trace-panel { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); min-height: 560px; display: flex; flex-direction: column; min-width: 0; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font: 500 0.82rem var(--mono); color: var(--ink-2); }
+.field textarea { width: 100%; font: 0.82rem/1.45 var(--mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); resize: vertical; }
+#challenge-controls { display: grid; gap: 10px; margin-bottom: 14px; }
+#challenge-controls .run-row { margin: 0; }
+.hof-h { font-size: 0.85rem; margin: 6px 0 0; }
+.hof { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.8rem; color: var(--ink-2); }
+.hof a { color: var(--ink); }
+.hof q { font-family: var(--mono); font-size: 0.75rem; overflow-wrap: anywhere; }
+.agent-badge[data-kind='obedient']::before { background: var(--bad, var(--warn)); }
 .agent-badge { margin: 0; padding: 6px 14px; border-bottom: 1px solid var(--line); font: 500 0.75rem var(--mono); color: var(--ink-3); display: flex; align-items: center; gap: 8px; }
 .agent-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .agent-badge[data-kind='live'] { color: var(--ink); }
