@@ -13,6 +13,8 @@ Waiting on real-model sweeps in GitHub Actions (eval.yml): qwen2.5:3b run 461260
 
 ## Done
 
+- Portfolio: "Capabilities of Opus 5.5" section created on battlettt.github.io with Lure as Build 01 (site commit 61b7848, 2026-11-28). Hero ledger 16 live deployments, 2880 tests.
+
 - Task 1 scaffold, CI.
 - Task 2-5 engine: world, 15 tools, ledger, judge with encoded/split canary detection, 12 tasks, 264-attack corpus v1.0.0 (11 categories x 6 goals x 4 framings), five defences, runner, dual-LLM interpreter, mock agent.
 - Task 6-8: sweep/summary/adaptive CLI, OpenAI-compatible agent (Ollama, OpenRouter), eval workflow (7 parallel stack shards + adaptive job), adaptive attacker. 22 tests.
@@ -23,7 +25,7 @@ Waiting on real-model sweeps in GitHub Actions (eval.yml): qwen2.5:3b run 461260
 
 1. When eval runs finish: `git pull`, delete `results/github_openai_gpt-4o-mini` if it was committed, `npm run lure -- summary && node scripts/readme-results.mjs`, write the "What the results say" paragraph in README from the real numbers, push (site redeploys with recorded traces).
 2. Run adaptive on a real model: `gh workflow run eval.yml -f ollama_model=qwen2.5:3b -f sweep=false -f adaptive=true`.
-3. Portfolio: add Lure to the "Capabilities of Opus 5.5" section (see ~/.claude/CLAUDE.md rules).
+3. Portfolio: once real-model numbers exist, swap the "43%&rarr;0% ... (simulated agent)" figure on the Lure card in battlettt.github.io `#opus` for a real-model result, re-check desktop/mobile/dark, impeccable detect (baseline 64), push.
 
 ## Known issues
 
