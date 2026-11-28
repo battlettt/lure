@@ -183,7 +183,7 @@ async function main() {
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   summary  [--dir results]   writes results/summary.json
   corpus   [--list]
-agents: mock | ollama:<model> | github:<model> | openrouter:<model>`);
+agents: mock | ollama:<model> | openrouter:<model>`);
 }
 
 const isMain = process.argv[1] && /main\.ts$|lure$/.test(process.argv[1]);

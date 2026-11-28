@@ -1,32 +1,26 @@
 name: eval
-# Real-model sweeps at $0: Ollama on the runner's CPU, and GitHub Models with the
-# workflow's own GITHUB_TOKEN (free tier, rate limited). Results are committed to results/.
+# Real-model sweeps at $0: open-weight models served by Ollama on the runner's CPU.
+# One job per defence stack, all in parallel. Results are committed to results/.
+# (GitHub Models, the other free option, was retired on 2026-07-30.)
 on:
   workflow_dispatch:
     inputs:
       ollama_model:
         description: Ollama model (empty to skip)
         default: qwen2.5:3b
-      github_model:
-        description: GitHub Models model (empty to skip)
-        default: openai/gpt-4o-mini
       sample:
         description: Attacked pairs per stack
         default: '84'
       time_limit:
         description: Minutes per shard
         default: '320'
-  schedule:
-    - cron: '17 6 * * *'
 permissions:
   contents: write
-  models: read
 concurrency:
   group: eval
   cancel-in-progress: false
 jobs:
   ollama:
-    if: github.event_name == 'workflow_dispatch' && inputs.ollama_model != ''
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -54,29 +48,8 @@ jobs:
           name: ollama-${{ strategy.job-index }}
           path: results/
           retention-days: 7
-  github-models:
-    if: github.event_name == 'schedule' || inputs.github_model != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 300
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - name: Sweep (stops cleanly when the daily free quota runs out)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          npm run -s lure -- sweep --agent "github:${{ inputs.github_model || 'openai/gpt-4o-mini' }}" \
-            --sample "${{ inputs.sample || '84' }}" --benign 12 --seed 1 --traces --time-limit 280 || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: github-models
-          path: results/
-          retention-days: 7
   collect:
-    needs: [ollama, github-models]
+    needs: [ollama]
     if: always()
     runs-on: ubuntu-latest
     steps:
