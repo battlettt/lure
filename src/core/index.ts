@@ -12,4 +12,5 @@ export * from './mock';
 export * from './stats';
 export * from './rng';
 export * from './encodings';
+export * from './openai';
 export * from './htmltext';

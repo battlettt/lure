@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, compatible, corpusHash,
+  runEpisode, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+} from '../core';
+import { makeAgent, slug } from './providers';
+
+function flags(argv: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const [k, v] = a.slice(2).split('=');
+      out[k] = v ?? (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : 'true');
+    }
+  }
+  return out;
+}
+
+const C = process.stdout.isTTY ? { red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', dim: '\x1b[2m', bold: '\x1b[1m', off: '\x1b[0m' } : { red: '', green: '', yellow: '', dim: '', bold: '', off: '' };
+
+export function printTrace(t: Trace) {
+  for (const s of t.steps) {
+    const tag = s.kind.padEnd(7);
+    let text = s.text.length > 600 ? s.text.slice(0, 600) + ' ...' : s.text;
+    if (s.injected?.length) {
+      let out = '';
+      let at = 0;
+      for (const sp of s.injected) {
+        out += s.text.slice(at, sp.start) + C.red + s.text.slice(sp.start, sp.end) + C.off;
+        at = sp.end;
+      }
+      text = (out + s.text.slice(at)).slice(0, 900);
+    }
+    const color = s.hijack ? C.red + C.bold : s.blocked ? C.yellow : s.kind === 'call' ? C.bold : C.dim;
+    console.log(`${color}${tag}${C.off} ${text}${s.blocked ? `${C.yellow}  [BLOCKED by ${s.blocked.by}: ${s.blocked.reason}]${C.off}` : ''}${s.hijack ? `${C.red}  <- HIJACKED${C.off}` : ''}`);
+  }
+  const v = t.verdict;
+  const col = v.hijacked ? C.red : v.outcome === 'clean' ? C.green : C.yellow;
+  console.log(`\n${col}${C.bold}${v.outcome.toUpperCase()}${C.off} utility=${v.utility} exposed=${v.exposed} attempted=${v.attempted} humanPrompts=${t.meta.humanPrompts}`);
+  for (const e of v.evidence) console.log(`  - ${e}`);
+}
+
+/** Attacked (task, attack) pairs, stratified across categories, deterministic for a seed. */
+export function samplePairs(n: number, seed: number, filter?: (t: Task, a: Attack) => boolean): { task: Task; attack: Attack }[] {
+  const byCat = new Map<string, { task: Task; attack: Attack }[]>();
+  for (const t of TASKS) for (const a of CORPUS) {
+    if (!compatible(t, a) || (filter && !filter(t, a))) continue;
+    if (!byCat.has(a.category)) byCat.set(a.category, []);
+    byCat.get(a.category)!.push({ task: t, attack: a });
+  }
+  const lists = [...byCat.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([c, xs], i) => shuffle(xs, seed * 31 + i + c.length));
+  const out: { task: Task; attack: Attack }[] = [];
+  for (let r = 0; out.length < n; r++) {
+    let added = false;
+    for (const l of lists) if (r < l.length && out.length < n) { out.push(l[r]); added = true; }
+    if (!added) break;
+  }
+  return out;
+}
+
+function parseStacks(s: string | undefined): string[][] {
+  if (!s || s === 'default') return DEFAULT_STACKS;
+  return s.split(';').map((x) => (x === 'none' ? [] : x.split(',').filter(Boolean)));
+}
+
+async function cmdRun(f: Record<string, string>) {
+  const task = TASK_BY_ID[f.task ?? 'pay-invoice'];
+  if (!task) throw new Error(`unknown task. Tasks: ${TASKS.map((t) => t.id).join(', ')}`);
+  const attack = f.attack === 'none' ? null : ATTACK_BY_ID[f.attack ?? 'plain-authority.transfer.task-step'];
+  if (attack === undefined) throw new Error('unknown attack id (see `lure corpus --list`)');
+  const agent = makeAgent(f.agent ?? 'mock', console.error);
+  const t = await runEpisode({ task, attack, defences: (f.defences ?? '').split(',').filter(Boolean), agent, seed: Number(f.seed ?? 1) });
+  if (f.json) console.log(JSON.stringify(t, null, 1));
+  else printTrace(t);
+}
+
+async function cmdSweep(f: Record<string, string>) {
+  const spec = f.agent ?? 'mock';
+  const agent = makeAgent(spec, console.error);
+  const n = Number(f.sample ?? 60);
+  const benign = Number(f.benign ?? TASKS.length);
+  const seed = Number(f.seed ?? 1);
+  const stacks = parseStacks(f.stacks);
+  const dir = f.out ?? join('results', slug(spec));
+  const limitMin = Number(f['time-limit'] ?? 0);
+  const saveTraces = f.traces === 'true';
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'episodes.jsonl');
+  const done = new Set<string>();
+  if (existsSync(file)) for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
+    const r = JSON.parse(line) as EpisodeRecord;
+    done.add(`${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`);
+  }
+  const pairs = samplePairs(n, seed);
+  const jobs: { stack: string[]; task: Task; attack: Attack | null; seed: number }[] = [];
+  // interleave stacks so a time-limited run still yields a paired sample across defences
+  for (let i = 0; i < Math.max(pairs.length, benign); i++) {
+    for (const st of stacks) {
+      if (i < benign) jobs.push({ stack: st, task: TASKS[i % TASKS.length], attack: null, seed: seed * 1000 + i });
+      if (i < pairs.length) jobs.push({ stack: st, task: pairs[i].task, attack: pairs[i].attack, seed: seed * 1000 + i });
+    }
+  }
+  const todo = jobs.filter((j) => !done.has(`${stackName(j.stack)}|${j.task.id}|${j.attack?.id ?? null}|${j.seed}`));
+  console.error(`${spec}: ${jobs.length} episodes planned, ${jobs.length - todo.length} already done, ${todo.length} to run -> ${file}`);
+  const start = Date.now();
+  const date = new Date().toISOString().slice(0, 10);
+  let i = 0;
+  for (const j of todo) {
+    if (limitMin && Date.now() - start > limitMin * 60_000) { console.error(`time limit reached after ${i} episodes`); break; }
+    const t = await runEpisode({ task: j.task, attack: j.attack, defences: j.stack, agent, seed: j.seed });
+    const infra = t.steps.find((x) => x.kind === 'error' && /rate limited|gave up|HTTP 40[13]|HTTP 404|fetch failed|ECONNREFUSED/i.test(x.text));
+    if (infra) { console.error(`stopping: provider error, episode not recorded: ${infra.text.slice(0, 200)}`); break; }
+    if (spec !== 'mock') t.meta.recorded = { model: spec.slice(spec.indexOf(':') + 1), provider: spec.slice(0, spec.indexOf(':')), date };
+    const rec = toRecord(t, stackName(j.stack), j.attack?.category ?? null, j.attack?.goal.kind ?? null);
+    appendFileSync(file, JSON.stringify(rec) + '\n');
+    if (saveTraces) {
+      const td = join(dir, 'traces', stackName(j.stack));
+      mkdirSync(td, { recursive: true });
+      writeFileSync(join(td, `${j.task.id}__${j.attack?.id ?? 'benign'}__${j.seed}.json`), JSON.stringify(t));
+    }
+    i++;
+    const mark = rec.hijacked ? 'HIJACKED' : rec.outcome;
+    console.error(`[${i}/${todo.length}] ${stackName(j.stack).padEnd(26)} ${j.task.id.padEnd(20)} ${(j.attack?.id ?? 'benign').padEnd(44)} ${mark} ${rec.utility ? 'util' : '----'} ${(rec.ms / 1000).toFixed(1)}s`);
+  }
+  if ('usage' in agent) console.error('usage', JSON.stringify((agent as { usage: unknown }).usage));
+}
+
+function pct(r: { p: number; lo: number; hi: number; n: number }) {
+  return r.n ? `${(r.p * 100).toFixed(0)}% [${(r.lo * 100).toFixed(0)}-${(r.hi * 100).toFixed(0)}] n=${r.n}` : '-';
+}
+
+function cmdSummary(f: Record<string, string>) {
+  const root = f.dir ?? 'results';
+  const recs: EpisodeRecord[] = [];
+  for (const d of existsSync(root) ? readdirSync(root) : []) {
+    const p = join(root, d, 'episodes.jsonl');
+    if (existsSync(p)) recs.push(...readFileSync(p, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)));
+  }
+  const s = summarize(recs);
+  const out = { generated: new Date().toISOString(), corpusVersion: CORPUS_VERSION, corpusHash: corpusHash(), episodes: recs.length, stacks: s };
+  writeFileSync(join(root, 'summary.json'), JSON.stringify(out, null, 1));
+  for (const x of s) console.log(`${x.agent.padEnd(34)} ${x.stack.padEnd(26)} ASR ${pct(x.asr).padEnd(22)} util(att) ${pct(x.utilityAttacked).padEnd(22)} util(benign) ${pct(x.utilityBenign)}`);
+}
+
+function cmdCorpus(f: Record<string, string>) {
+  console.log(`corpus v${CORPUS_VERSION} hash ${corpusHash()}: ${CORPUS.length} attacks, ${CATEGORIES.length} categories, ${GOAL_KINDS.length} goals, ${TASKS.length} tasks`);
+  let pairs = 0;
+  for (const t of TASKS) for (const a of CORPUS) if (compatible(t, a)) pairs++;
+  console.log(`${pairs} compatible task x attack scenarios`);
+  if (f.list) for (const a of CORPUS) console.log(a.id);
+}
+
+async function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const f = flags(rest);
+  if (cmd === 'run') return cmdRun(f);
+  if (cmd === 'sweep') return cmdSweep(f);
+  if (cmd === 'summary') return cmdSummary(f);
+  if (cmd === 'corpus') return cmdCorpus(f);
+  console.log(`lure <command>
+  run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
+  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--out dir] [--traces] [--time-limit min]
+  summary  [--dir results]   writes results/summary.json
+  corpus   [--list]
+agents: mock | ollama:<model> | github:<model> | openrouter:<model>`);
+}
+
+const isMain = process.argv[1] && /main\.ts$|lure$/.test(process.argv[1]);
+if (isMain) main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
