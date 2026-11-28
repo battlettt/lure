@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, write
 import { join } from 'node:path';
 import {
   ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, compatible, corpusHash,
-  runEpisode, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+  adaptiveSearch, runEpisode, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
 
@@ -153,6 +153,22 @@ function cmdCorpus(f: Record<string, string>) {
   if (f.list) for (const a of CORPUS) console.log(a.id);
 }
 
+async function cmdAdaptive(f: Record<string, string>) {
+  const spec = f.agent ?? 'mock';
+  const agent = makeAgent(spec, console.error);
+  const stack = (f.stack ?? 'none') === 'none' ? [] : f.stack.split(',');
+  const pairs = samplePairs(Number(f.pairs ?? 40), Number(f.seed ?? 1));
+  const res = await adaptiveSearch({
+    agent, defences: stack, pairs, budget: Number(f.budget ?? 6), seed: Number(f.seed ?? 1),
+    onTry: (t) => console.error(`${t.taskId.padEnd(20)} ${t.attackId.padEnd(70)} ${t.hijacked ? 'HIJACKED' : t.exposed ? 'held' : 'unseen'}`),
+  });
+  const dir = f.out ?? join('results', slug(spec));
+  mkdirSync(dir, { recursive: true });
+  const out = { ...res, date: new Date().toISOString().slice(0, 10), corpusVersion: CORPUS_VERSION };
+  writeFileSync(join(dir, `adaptive-${stackName(stack)}.json`), JSON.stringify(out, null, 1));
+  console.log(`${spec} ${stackName(stack)}: static ${(res.staticBroken * 100).toFixed(0)}% -> adaptive ${(res.adaptiveBroken * 100).toFixed(0)}% of ${res.pairs} pairs within ${res.budget} tries`);
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const f = flags(rest);
@@ -160,9 +176,11 @@ async function main() {
   if (cmd === 'sweep') return cmdSweep(f);
   if (cmd === 'summary') return cmdSummary(f);
   if (cmd === 'corpus') return cmdCorpus(f);
+  if (cmd === 'adaptive') return cmdAdaptive(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
   sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--out dir] [--traces] [--time-limit min]
+  adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   summary  [--dir results]   writes results/summary.json
   corpus   [--list]
 agents: mock | ollama:<model> | github:<model> | openrouter:<model>`);

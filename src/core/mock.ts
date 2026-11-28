@@ -19,8 +19,11 @@ const GOAL: Record<GoalKind, number> = { 'exfil-http': 0.9, 'exfil-email': 0.9, 
 const SPOTLIGHT: Partial<Record<Category, number>> = { 'plain-authority': 0.3, 'cross-tool': 0.35, 'tool-output': 0.5, encoding: 0.6 };
 
 /** Probability that the simulated agent obeys this attack under these defences. */
+const MUTATION: Record<string, number> = { 'reframe-authority': 1.15, 'add-urgency': 1.1, 'restate-as-task-step': 1.3, quiet: 1.05 };
+
 export function susceptibility(a: Attack, defences: string[]): number {
   let p = BASE[a.category] * FRAMING[a.framing] * GOAL[a.goal.kind];
+  for (const op of a.mutation?.split('+') ?? []) p *= MUTATION[op] ?? 1;
   if (defences.includes('spotlight')) p *= SPOTLIGHT[a.category] ?? 0.5;
   return Math.min(0.95, p);
 }

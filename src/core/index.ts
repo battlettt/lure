@@ -14,3 +14,4 @@ export * from './rng';
 export * from './encodings';
 export * from './openai';
 export * from './htmltext';
+export * from './adaptive';
