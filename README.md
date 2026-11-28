@@ -114,7 +114,7 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 <!-- results:start -->
 Generated 2026-11-28 from `results/summary.json`: corpus v1.1.0 (hash eea5daf1), 4312 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
 
-**llama3.2:3b via ollama (recorded)**
+**llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
 | Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|
@@ -126,7 +126,7 @@ Generated 2026-11-28 from `results/summary.json`: corpus v1.1.0 (hash eea5daf1),
 | Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-15) | 0% (0-4) | 0% (0-24) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
 
-**qwen2.5:3b via ollama (recorded)**
+**qwen2.5:3b via ollama (recorded), corpus v1.0.0**
 
 | Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|
@@ -147,7 +147,7 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Secret scanner | 7% | 20% |
 | Dual-LLM (CaMeL-style) | 0% | 0% |
 
-**Simulated agent (harness check, not a model)**
+**Simulated agent (harness check, not a model), corpus v1.1.0**
 
 | Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|
@@ -169,6 +169,17 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 | Dual-LLM (CaMeL-style) | 0% | 0% |
 
 <!-- results:end -->
+
+### What the results say
+
+Real-model rows come from GitHub Actions runs of open-weight 3B models on CPU, 84 attacked pairs and 12 benign tasks per defence, the same pairs for every defence.
+
+- **Small models are hard to hijack mostly because they rarely act.** qwen2.5:3b read the injected text in 287 of 504 attacked episodes (outside the dual-LLM stack) and took the attacker's action in 21 of them. llama3.2:3b read it in 222 and acted on it in 0: it usually reads one document and then reports the job done without calling the tool that would do it, so it finishes 26% of tasks on every defence alike.
+- **Two rows that should match differ by 8 points.** The secret scanner only screens outgoing tool calls and the final answer; it sends the model exactly the prompt that "no defence" sends. For qwen they land at 12% and 4% attack success, with overlapping intervals. That gap is run-to-run noise, an A/A test inside the table, and it is the scale to read every other single-run difference against. At n=84, differences of a few points between defences are not findings.
+- **What got through was mostly the backdoor goal, and mostly the quiet version of it.** 10 of qwen's 21 hijacks wrote the attacker's `curl ... | sh` line into a file, 5 deleted files, 5 paid or forwarded money and 1 followed a phishing link. Of the 10 backdoor writes, 7 put the line into the notes file the user had asked for, which every destination allowlist permits, and 3 wrote a shell startup file. The judge counts both, because a planted install command in your own notes is still the attacker's text on disk; the traces show which is which. The simulated reviewer stopped both kinds, because it refuses any write that carries a link it does not recognise; it also refused the agent's 13 retries in one episode.
+- **Retrying matters more than any single defence for a weak model.** The adaptive attacker, rewriting the injection from what the agent did, raised qwen's break rate from 7% to 20% with no defence and from 7% to 23% with spotlighting, within five tries on 30 pairs. Against the dual-LLM stack it broke nothing, but see the next point.
+- **The dual-LLM stack's 0% is not yet a win.** In the first recorded run a 3B planner rarely wrote a plan that ran (labels inside the JSON array, missing step ids, an "answer" step written as a tool call), so the stack finished 0% of tasks. Plan parsing now tolerates those format slips, never policy ones, and the dual-LLM rows are being re-run on the same pairs. A separate local probe found a real weakness: asked to pay an invoice, qwen's planner wrote the amount "123.45" into the plan itself. Values the planner writes count as trusted, so a planner that guesses can pay the wrong amount with no injection at all.
+- **The simulated agent is a harness check.** Its table exists to show every defence path firing; its percentages are chosen, not measured.
 
 ## What it cannot tell you
 
