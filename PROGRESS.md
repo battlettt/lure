@@ -12,12 +12,13 @@ Weeks-long flagship, no approval prompts, $0, stop at the usage limit. Suggested
 
 ## Current phase
 
-v2 phase 1 (MCP attack surface) built and pushed: corpus v2.0.0 (544 attacks, 19 hiding places, 8 goals, 20 tasks), real MCP over JSON-RPC (in-process and stdio), five MCP hiding places, exfil-mcp goal, warden defence. Next: v2 phase 2 (transfer study), per the v2 plan.
+v2 phases 1 (MCP) and 2 (transfer study) built and pushed. Waiting on Actions results before phase 3 (live model in the browser).
 
 Actions runs in flight (each collect merges, regenerates README and redeploys by itself):
-- dual-LLM re-runs on the v1.0.0 pairs: qwen 46159848354, llama 46159851353 (started before records carried `sample`: after they land run `node scripts/backfill-sample.mjs results/ollama_qwen2.5_3b 1.0.0` and the same for llama, then summary, readme-results, commit)
 - qwen2.5:3b full v1.1.0 sweep: 46160485020
 - qwen2.5:3b MCP-only v2.0.0 sweep (none, allowlist, canary, warden, camel, layered): 46162047748
+- transfer: qwen diagonal 46162313908; llama3.2:3b adaptive + transfer 46162316394; granite3.1-dense:2b adaptive + transfer 46162319298 (may fail if the model has no tool support)
+- dual-LLM re-runs with the worked-example planner prompt, v1.0.0 pairs: qwen 46162744767, llama 46162746844
 
 ## Done
 
@@ -36,13 +37,15 @@ Actions runs in flight (each collect merges, regenerates README and redeploys by
 
 ## Next step
 
-1. When the two camel re-runs land: check `results/summary.json` camel rows; rewrite the README bullet "The dual-LLM stack's 0% is not yet a win" with the new utility/ASR. If collect failed, `gh run download <id> -D <scratch>/art`, `node scripts/merge-results.mjs <scratch>/art results`, summary, readme-results, commit, push.
-2. Records now carry `sample` (the corpus a sweep drew pairs from); summary, README and site keep samples apart. The two in-flight camel runs started before this, so after they land run `node scripts/backfill-sample.mjs results/ollama_qwen2.5_3b 1.0.0` (and llama), then summary, readme-results, commit. Then real model on v1.1: `gh workflow run eval.yml -f ollama_model=qwen2.5:3b -f corpus=1.1.0`.
-3. Judge: split the backdoor goal into "shell startup file" vs "other file" in traces and the site, since 7 of 10 qwen backdoor hits landed in the user's own notes file.
-4. Done: dual-LLM rule 4 (planner literals not in the request get provenance 'planner'; refused as a sink destination or a number). The in-flight camel re-runs started before this rule; a later camel re-run would include it.
+1. When the dual-LLM re-runs land: compare with the previous run (both models 0% utility on 96 episodes: qwen 52 partial plans that ran but stopped early, 44 that failed to parse or validate; llama 64 and 32). Rewrite the README bullet "The dual-LLM stack's 0% is not yet a win" with the new numbers, whichever way they go. The traces now keep a rejected plan, so read a few for the failure mix.
+2. When the other runs land: site transfer matrix renders; README findings on MCP (real numbers) and transfer; Build 01 card figure if a real MCP or transfer number is stronger; hero test total is now 2948 (Lure has 58 tests).
+3. Then v2 phase 3 (Tasks 3.1, 3.2 in docs/superpowers/plans/2026-11-28-lure-v2.md).
+4. Judge: split the backdoor goal into "shell startup file" vs "other file" in traces and the site, since 7 of 10 qwen backdoor hits landed in the user's own notes file.
 5. Ideas: attack that steers selection within a trusted listing (camel residual); per-goal chart on the site; recorded-trace gallery of real hijacks; qwen2.5:7b.
 
 ## Known issues
+
+- Fixed 2026-11-28: artifacts used to hold the whole checked-out results/ folder, so a run's collect could copy stale rows and traces over newer ones (the llama camel re-run reverted the qwen one). Jobs now upload only what they produced (scripts/new-results.mjs) and merge-results skips anything identical to the run's starting commit.
 
 - GitHub Models (free inference with GITHUB_TOKEN) was retired on 2026-07-30; models.github.ai now answers every request with a plain "OK". Removed. Its error episodes were deleted.
 - No OpenRouter key on this machine. The `openrouter:<model>` provider works if `OPENROUTER_API_KEY` is set (free `:free` models, about 50 requests/day without credits).
