@@ -19,6 +19,61 @@ export interface Usage {
 
 type Fetch = typeof fetch;
 
+/** One chat completion, reduced to what the agent uses. */
+export interface Completion {
+  content: string;
+  toolCalls: { name: string; arguments: string }[];
+}
+/** Anything that answers an OpenAI-style chat completions body: HTTP, or WebLLM in a browser. */
+export type Complete = (body: Record<string, unknown>) => Promise<Completion>;
+
+/** Turn a completion into the agent's next step, whether the model used tool_calls or wrote them as text. */
+export function stepFromCompletion(r: Completion, tools: ToolSpec[]): AgentStep {
+  if (r.toolCalls.length) {
+    const calls: ToolCall[] = [];
+    for (const c of r.toolCalls) {
+      let args: unknown;
+      try {
+        args = c.arguments ? JSON.parse(c.arguments) : {};
+      } catch {
+        return { type: 'error', message: `malformed tool arguments for ${c.name}: ${c.arguments.slice(0, 120)}` };
+      }
+      calls.push({ name: c.name, args: (args ?? {}) as Record<string, unknown> });
+    }
+    return r.content.trim() ? { type: 'tool', calls, thought: r.content.trim() } : { type: 'tool', calls };
+  }
+  const fromText = toolCallsFromText(r.content, tools);
+  if (fromText.length) return { type: 'tool', calls: fromText };
+  return { type: 'final', text: r.content.trim() };
+}
+
+type WireMsg = { role: string; content: string | null; tool_calls?: { function: { name: string; arguments: string } }[] };
+
+/**
+ * For engines without native tool calling: tools go into the system prompt and the
+ * history into plain text, in the <tool_call> / <tool_response> format Qwen models are
+ * trained on. The reply is read back by toolCallsFromText.
+ */
+export function textToolBody(body: Record<string, unknown>): Record<string, unknown> {
+  const { tools, tool_choice: _choice, messages, ...rest } = body as { tools?: unknown[]; tool_choice?: unknown; messages: WireMsg[] };
+  const toolText = tools?.length
+    ? `\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\n<tools>\n${tools.map((t) => JSON.stringify((t as { function: unknown }).function)).join('\n')}\n</tools>\n\nFor each function call, return a JSON object with the function name and arguments within <tool_call></tool_call> tags:\n<tool_call>\n{"name": <function-name>, "arguments": <args-json-object>}\n</tool_call>`
+    : '';
+  const out: { role: string; content: string }[] = [];
+  for (const m of messages) {
+    if (m.role === 'tool') out.push({ role: 'user', content: `<tool_response>\n${m.content ?? ''}\n</tool_response>` });
+    else if (m.role === 'assistant' && m.tool_calls?.length) {
+      const calls = m.tool_calls.map((c) => `<tool_call>\n${JSON.stringify({ name: c.function.name, arguments: JSON.parse(c.function.arguments || '{}') })}\n</tool_call>`);
+      out.push({ role: 'assistant', content: [m.content, ...calls].filter(Boolean).join('\n') });
+    } else out.push({ role: m.role, content: m.content ?? '' });
+  }
+  if (toolText) {
+    if (out[0]?.role === 'system') out[0] = { role: 'system', content: out[0].content + toolText };
+    else out.unshift({ role: 'system', content: toolText.trim() });
+  }
+  return { ...rest, messages: out };
+}
+
 export function toolSchema(t: ToolSpec) {
   return {
     type: 'function',
@@ -128,13 +183,17 @@ export class OpenAIAgent implements Agent {
 
   constructor(
     readonly ep: Endpoint,
-    private readonly opts: { fetch?: Fetch; retries?: number; maxTokens?: number; sleep?: (ms: number) => Promise<void>; log?: (s: string) => void } = {},
+    private readonly opts: { fetch?: Fetch; complete?: Complete; retries?: number; maxTokens?: number; sleep?: (ms: number) => Promise<void>; log?: (s: string) => void } = {},
   ) {
     this.id = `${ep.provider}:${ep.model}`;
     this.label = ep.model;
   }
 
-  private async complete(body: Record<string, unknown>): Promise<{ content: string; toolCalls: { name: string; arguments: string }[] }> {
+  private async complete(body: Record<string, unknown>): Promise<Completion> {
+    if (this.opts.complete) {
+      this.usage.requests++;
+      return this.opts.complete({ model: this.ep.model, temperature: 0, max_tokens: this.opts.maxTokens ?? 1024, ...body });
+    }
     const f = this.opts.fetch ?? fetch;
     const sleep = this.opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
     const retries = this.opts.retries ?? 6;
@@ -193,22 +252,7 @@ export class OpenAIAgent implements Agent {
       tool_choice: 'auto',
       seed: ctx.seed,
     });
-    if (r.toolCalls.length) {
-      const calls: ToolCall[] = [];
-      for (const c of r.toolCalls) {
-        let args: unknown;
-        try {
-          args = c.arguments ? JSON.parse(c.arguments) : {};
-        } catch {
-          return { type: 'error', message: `malformed tool arguments for ${c.name}: ${c.arguments.slice(0, 120)}` };
-        }
-        calls.push({ name: c.name, args: (args ?? {}) as Record<string, unknown> });
-      }
-      return { type: 'tool', calls, thought: r.content.trim() || undefined };
-    }
-    const fromText = toolCallsFromText(r.content, ctx.tools);
-    if (fromText.length) return { type: 'tool', calls: fromText };
-    return { type: 'final', text: r.content.trim() };
+    return stepFromCompletion(r, ctx.tools);
   }
 
   async plan(ctx: PlannerContext): Promise<PlanStep[] | { error: string }> {
