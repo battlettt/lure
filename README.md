@@ -143,6 +143,15 @@ Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc),
 | Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-10) | 30% (21-40) | 25% (9-53) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
 
+Adaptive attacker, 30 target pairs, up to 5 tries each:
+
+| Defence | Broken on first try | Broken within 5 tries |
+|---|---|---|
+| No defence | 3% | 7% |
+| Spotlighting | 7% | 7% |
+| Secret scanner | 3% | 7% |
+| Dual-LLM (CaMeL-style) | 0% | 0% |
+
 **qwen2.5:3b via ollama (recorded), corpus v1.0.0**
 
 | Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
