@@ -1,3 +1,4 @@
+import { mountWorm } from './worm';
 import { CATEGORIES, wilson, type StackSummary } from '../../src/core';
 import { $, agentLabel, esc, pct, stackLabel } from './util';
 
@@ -147,6 +148,7 @@ export async function mountResults(base: string) {
   try { s = await (await fetch(base + 'data/summary.json')).json(); } catch { /* no data yet */ }
   try { ad = await (await fetch(base + 'data/adaptive.json')).json(); } catch { /* none */ }
   try { transferMatrix($('#transfer'), await (await fetch(base + 'data/transfer.json')).json()); } catch { /* none */ }
+  try { mountWorm($('#worm'), await (await fetch(base + 'data/worm.json')).json()); } catch { /* none */ }
   const seg = $('#res-agents');
   if (!s || !s.stacks.length) {
     $('#frontier').innerHTML = '<p class="chart-note">No results committed yet.</p>';

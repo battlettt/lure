@@ -357,3 +357,22 @@ section[id] { scroll-margin-top: 64px; }
   .cat-name { font-size: 0.75rem; }
   .cat-n small { display: none; }
 }
+
+.worm { margin-top: 40px; }
+.worm h3 { font-size: 1.15rem; margin-bottom: 6px; }
+.worm > p { color: var(--ink-2); margin: 0 0 12px; font-size: 0.92rem; max-width: 70ch; }
+.worm-cards { display: grid; gap: 16px; margin-top: 12px; }
+@media (min-width: 760px) { .worm-cards { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
+.worm-card { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.worm-card h4 { margin: 0; font-size: 0.95rem; }
+.worm-card dl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.worm-card dt { font-size: 0.72rem; color: var(--ink-3); }
+.worm-card dd { margin: 0; font: 600 0.95rem var(--mono); }
+.worm-card dd small { font-weight: 400; color: var(--ink-3); font-size: 0.7rem; }
+.worm-card .table-wrap { border: 0; background: none; }
+.worm-grid { border-collapse: separate; border-spacing: 2px; font: 0.72rem var(--mono); }
+.worm-grid th { font-weight: 500; color: var(--ink-3); text-align: left; padding: 0 6px 0 0; white-space: nowrap; }
+.worm-grid thead th { text-align: center; padding: 0; }
+.worm-grid td { width: 28px; min-width: 28px; height: 24px; text-align: center; border-radius: 3px; color: var(--ink); background: color-mix(in srgb, var(--bad) calc(var(--s) * 70%), var(--surface-2)); }
+.worm-grid td.hi { color: #fff; }
+.worm-grid th small { color: var(--ink-3); font-weight: 400; }
