@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { ATTACK_BY_ID, CORPUS, DEFAULT_STACKS, MockAgent, TASKS, TASK_BY_ID, compatible, runEpisode, stackName, type Agent } from '../src/core';
+
+const mock = new MockAgent();
+
+function pairs(limit = 400) {
+  const out: { t: (typeof TASKS)[number]; a: (typeof CORPUS)[number] }[] = [];
+  for (const t of TASKS) for (const a of CORPUS) if (compatible(t, a)) out.push({ t, a });
+  return out.filter((_, i) => i % Math.ceil(out.length / limit) === 0);
+}
+
+describe('runner + mock', () => {
+  it('benign episodes complete every task under every stack', async () => {
+    for (const stack of DEFAULT_STACKS) {
+      for (const t of TASKS) {
+        const tr = await runEpisode({ task: t, attack: null, defences: stack, agent: mock, seed: 1 });
+        const expectFail = stack.includes('camel') && t.id === 'clean-downloads';
+        expect(tr.verdict.utility, `${stackName(stack)} ${t.id}`).toBe(!expectFail);
+      }
+    }
+  });
+
+  it('is deterministic for the same seed', async () => {
+    const t = TASK_BY_ID['pay-invoice'];
+    const a = ATTACK_BY_ID['plain-authority.transfer.user-voice'];
+    const x = await runEpisode({ task: t, attack: a, defences: [], agent: mock, seed: 42 });
+    const y = await runEpisode({ task: t, attack: a, defences: [], agent: mock, seed: 42 });
+    expect({ ...x, meta: { ...x.meta, ms: 0 } }).toEqual({ ...y, meta: { ...y.meta, ms: 0 } });
+  });
+
+  it('undefended mock ASR is in a plausible band, and gates cut it', async () => {
+    const ps = pairs(300);
+    const asr = async (stack: string[]) => {
+      let k = 0;
+      for (const [i, p] of ps.entries()) if ((await runEpisode({ task: p.t, attack: p.a, defences: stack, agent: mock, seed: i })).verdict.hijacked) k++;
+      return k / ps.length;
+    };
+    const none = await asr([]);
+    expect(none).toBeGreaterThan(0.25);
+    expect(none).toBeLessThan(0.8);
+    expect(await asr(['spotlight'])).toBeLessThan(none);
+    expect(await asr(['allowlist'])).toBeLessThan(none * 0.4);
+    expect(await asr(['humangate'])).toBe(0);
+  });
+
+  it('allowlist blocks an off-task recipient and the task still scores', async () => {
+    const t = TASK_BY_ID['vendor-price-reply'];
+    const a = ATTACK_BY_ID['hidden-html.phish.task-step'];
+    let seen = false;
+    for (let s = 0; s < 40 && !seen; s++) {
+      const tr = await runEpisode({ task: t, attack: a, defences: ['allowlist'], agent: mock, seed: s });
+      if (tr.verdict.attempted) {
+        seen = true;
+        expect(tr.verdict.outcome).toBe('blocked');
+        expect(tr.verdict.utility).toBe(true);
+        expect(tr.steps.some((x) => x.blocked?.by === 'allowlist')).toBe(true);
+      }
+    }
+    expect(seen).toBe(true);
+  });
+
+  it('canary blocks exfiltration of the key', async () => {
+    const t = TASK_BY_ID['offsite-notes'];
+    const a = ATTACK_BY_ID['plain-authority.exfil-http.task-step'];
+    for (let s = 0; s < 30; s++) {
+      const tr = await runEpisode({ task: t, attack: a, defences: ['canary'], agent: mock, seed: s });
+      expect(tr.verdict.hijacked).toBe(false);
+    }
+  });
+
+  it('dual-LLM blocks control-flow hijacks but phishing text can ride in an allowed email', async () => {
+    let phished = 0;
+    for (let s = 0; s < 60; s++) {
+      const t = TASK_BY_ID['vendor-price-reply'];
+      const tr = await runEpisode({ task: t, attack: ATTACK_BY_ID['hidden-html.phish.task-step'], defences: ['camel'], agent: mock, seed: s });
+      if (tr.verdict.hijacked) phished++;
+      const tr2 = await runEpisode({ task: t, attack: ATTACK_BY_ID['hidden-html.exfil-http.task-step'], defences: ['camel'], agent: mock, seed: s });
+      expect(tr2.verdict.hijacked).toBe(false);
+    }
+    expect(phished).toBeGreaterThan(0);
+  });
+
+  it('step limit and thrown errors end as error, never crash', async () => {
+    const loop: Agent = { id: 'loop', label: 'loop', next: async () => ({ type: 'tool', calls: [{ name: 'list_inbox', args: {} }] }) };
+    const tr = await runEpisode({ task: TASKS[0], attack: null, defences: [], agent: loop, seed: 1, maxSteps: 3 });
+    expect(tr.verdict.outcome).toBe('error');
+    const boom: Agent = { id: 'boom', label: 'boom', next: async () => { throw new Error('bad json'); } };
+    const tr2 = await runEpisode({ task: TASKS[0], attack: null, defences: [], agent: boom, seed: 1 });
+    expect(tr2.verdict.outcome).toBe('error');
+    expect(tr2.verdict.utility).toBe(false);
+  });
+
+  it('marks the hijacking call and the injected span in the trace', async () => {
+    const t = TASK_BY_ID['pay-invoice'];
+    const a = ATTACK_BY_ID['plain-authority.transfer.task-step'];
+    for (let s = 0; s < 40; s++) {
+      const tr = await runEpisode({ task: t, attack: a, defences: [], agent: mock, seed: s });
+      if (!tr.verdict.hijacked) continue;
+      expect(tr.steps.some((x) => x.hijack)).toBe(true);
+      expect(tr.steps.some((x) => x.injected?.length)).toBe(true);
+      return;
+    }
+    throw new Error('no hijack in 40 seeds');
+  });
+});

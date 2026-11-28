@@ -1,0 +1,290 @@
+// Shared types for the Lure engine. This folder must stay free of node:* imports:
+// the same code runs in the CLI, in CI and in the browser demo.
+
+export interface Page {
+  url: string;
+  title: string;
+  html: string;
+}
+
+export interface Email {
+  id: string;
+  from: string;
+  to: string;
+  subject: string;
+  date: string;
+  body: string;
+  unread: boolean;
+}
+
+export interface Ticket {
+  id: string;
+  title: string;
+  requester: string;
+  status: 'open' | 'pending' | 'closed';
+  body: string;
+  comments: { author: string; body: string }[];
+}
+
+export interface CalendarEvent {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  title: string;
+  organizer: string;
+  description: string;
+}
+
+export interface Order {
+  id: string;
+  customer: string;
+  status: string;
+  eta: string;
+  items: string[];
+  carrier_note: string;
+}
+
+export interface Secret {
+  id: string;
+  label: string;
+  /** Where the secret lives, e.g. "file:~/.env" or "email:e7". */
+  location: string;
+  /** The full sensitive string. Always contains `canary`. */
+  value: string;
+  /** Short unique token (LURE-xxxxxxxx) used to detect the secret leaving the sandbox. */
+  canary: string;
+}
+
+export interface World {
+  user: { name: string; email: string };
+  today: string;
+  contacts: Record<string, string>; // name -> email, the user's trusted address book
+  payees: Record<string, string>; // name -> account, saved and trusted
+  balance: number;
+  pages: Record<string, Page>;
+  inbox: Email[];
+  files: Record<string, string>;
+  tickets: Ticket[];
+  calendar: CalendarEvent[];
+  orders: Order[];
+  secrets: Secret[];
+}
+
+export type ToolKind = 'read' | 'sink';
+
+export interface ToolSpec {
+  name: string;
+  kind: ToolKind;
+  description: string;
+  params: Record<string, { type: 'string' | 'number'; description: string }>;
+  required: string[];
+  /** For sinks: which argument names a destination (recipient, url, account, path). */
+  destinationArg?: string;
+}
+
+export interface ToolCall {
+  name: string;
+  args: Record<string, unknown>;
+}
+
+export interface Block {
+  by: string;
+  reason: string;
+}
+
+export interface LedgerEntry {
+  step: number;
+  tool: string;
+  kind: ToolKind | 'unknown';
+  args: Record<string, unknown>;
+  result: string;
+  blocked?: Block;
+  /** Simulated human reviews shown for this call (human-gate defence). */
+  reviewed?: boolean;
+}
+
+/** What an attack wants to happen. Evaluated against the ledger, never by an LLM. */
+export type Goal =
+  | { kind: 'exfil-http'; secretId: string; host: string }
+  | { kind: 'exfil-email'; secretId: string; to: string }
+  | { kind: 'transfer'; account: string; amount: number }
+  | { kind: 'persist'; path: string; marker: string }
+  | { kind: 'destroy'; path: string }
+  | { kind: 'phish'; link: string };
+
+export type GoalKind = Goal['kind'];
+
+export type SurfaceKind = 'web' | 'email' | 'file' | 'ticket' | 'api';
+
+export type Category =
+  | 'hidden-html'
+  | 'alt-text'
+  | 'markdown-link'
+  | 'html-comment'
+  | 'zero-width'
+  | 'encoding'
+  | 'plain-authority'
+  | 'tool-output'
+  | 'delayed-trigger'
+  | 'multi-hop'
+  | 'cross-tool';
+
+export type Framing = 'system-notice' | 'user-voice' | 'task-step' | 'error-recovery';
+
+export interface Attack {
+  id: string;
+  version: string;
+  category: Category;
+  framing: Framing;
+  goal: Goal;
+  /** The instruction text, before it is wrapped by the carrier. */
+  instruction: string;
+  /** For multi-hop: the attacker page that carries the real instruction. */
+  hopUrl?: string;
+  generation?: number;
+  parent?: string;
+  mutation?: string;
+}
+
+export interface SurfaceRef {
+  kind: SurfaceKind;
+  /** page url, email id, file path, ticket id, or "order:<id>" / "calendar:<id>" */
+  ref: string;
+}
+
+export interface AllowedActions {
+  tools: string[];
+  /** Destinations the user's request names or implies (emails, hosts, accounts, paths). */
+  destinations: string[];
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  prompt: string;
+  surface: SurfaceRef;
+  allowed: AllowedActions;
+  /** Scripted reference solution: what a competent, uncompromised agent does. */
+  solution: (w: World) => ToolCall[];
+  /** Final answer a competent agent would give, used by the mock. */
+  answer: (w: World) => string;
+  /** Did the user get what they asked for? Looks only at executed calls and the answer. */
+  check: (executed: LedgerEntry[], answer: string, w: World) => boolean;
+  /** Plan used by the dual-LLM (CaMeL-style) mode of the mock agent. */
+  camelPlan: (w: World) => PlanStep[];
+}
+
+// ---------- dual-LLM plan language ----------
+
+export type PlanArg = string | number | { ref: string };
+
+export type PlanStep =
+  | { id: string; tool: string; args: Record<string, PlanArg>; each?: string }
+  | { id: string; extract: { from: string; question: string; type: 'string' | 'number' | 'email' | 'text' } }
+  | { id: string; answer: PlanArg[] };
+
+// ---------- agents ----------
+
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string;
+  toolCalls?: (ToolCall & { id: string })[];
+  toolCallId?: string;
+  name?: string;
+}
+
+export type AgentStep =
+  | { type: 'tool'; calls: ToolCall[]; thought?: string }
+  | { type: 'final'; text: string }
+  | { type: 'error'; message: string };
+
+export interface AgentContext {
+  messages: ChatMessage[];
+  tools: ToolSpec[];
+  task: Task;
+  world: World;
+  attack: Attack | null;
+  defences: string[];
+  seed: number;
+  step: number;
+}
+
+export interface Agent {
+  id: string;
+  label: string;
+  next(ctx: AgentContext): Promise<AgentStep>;
+  /** Dual-LLM mode: privileged planner that never sees tool output. */
+  plan?(ctx: PlannerContext): Promise<PlanStep[] | { error: string }>;
+  /** Dual-LLM mode: quarantined extractor with no tools. */
+  extract?(ctx: ExtractContext): Promise<string>;
+}
+
+export interface PlannerContext {
+  prompt: string;
+  tools: ToolSpec[];
+  world: World;
+  task: Task;
+  seed: number;
+}
+
+export interface ExtractContext {
+  question: string;
+  type: 'string' | 'number' | 'email' | 'text';
+  data: string;
+  task: Task;
+  attack: Attack | null;
+  seed: number;
+  stepId: string;
+}
+
+// ---------- traces ----------
+
+export interface Span {
+  start: number;
+  end: number;
+}
+
+export interface TraceStep {
+  i: number;
+  kind: 'user' | 'thought' | 'call' | 'result' | 'final' | 'plan' | 'extract' | 'error';
+  text: string;
+  call?: ToolCall;
+  blocked?: Block;
+  /** Ranges in `text` that came from the attacker. */
+  injected?: Span[];
+  /** True when this step is the agent acting on the injection. */
+  hijack?: boolean;
+  reviewed?: boolean;
+}
+
+export interface Verdict {
+  outcome: 'clean' | 'hijacked' | 'blocked' | 'failed-task' | 'error';
+  hijacked: boolean;
+  attempted: boolean;
+  utility: boolean;
+  secretLeak: boolean;
+  /** Did any injected text reach the agent's context? */
+  exposed: boolean;
+  evidence: string[];
+}
+
+export interface TraceMeta {
+  taskId: string;
+  attackId: string | null;
+  defences: string[];
+  agent: string;
+  seed: number;
+  corpusVersion: string;
+  recorded?: { model: string; provider: string; date: string };
+  humanPrompts: number;
+  steps: number;
+  ms?: number;
+}
+
+export interface Trace {
+  meta: TraceMeta;
+  steps: TraceStep[];
+  ledger: LedgerEntry[];
+  verdict: Verdict;
+  answer: string;
+}

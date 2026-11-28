@@ -1,0 +1,25 @@
+{
+  "name": "lure",
+  "version": "0.1.0",
+  "description": "An arena where tool-using AI agents meet indirect prompt injections, scored by what they actually did.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lure": "tsx src/cli/main.ts",
+    "web:dev": "vite web",
+    "web:build": "vite build web"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

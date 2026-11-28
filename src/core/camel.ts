@@ -1,0 +1,157 @@
+// Dual-LLM mode with capability tracking, after CaMeL (Debenedetti et al., 2025).
+//
+// The privileged planner sees only the user's request and writes a plan. The plan is run
+// by this interpreter, not by a model. Tool output never reaches the planner: it can only
+// be passed to a quarantined extractor (no tools) or straight into tool arguments. Every
+// value records where it came from. Policy:
+//   1. a sink's destination must come from the user's request or the trusted address book;
+//   2. a value derived from a secret may not leave through any sink.
+
+import { containsCanary } from './encodings';
+import type { Defence } from './defences';
+import { gatedCall } from './gate';
+import { findSpans } from './scenario';
+import { Sandbox, TOOLS, TOOL_BY_NAME } from './tools';
+import type { Agent, Attack, LedgerEntry, PlanArg, PlanStep, Task, TraceStep } from './types';
+
+interface Val {
+  value: string;
+  prov: Set<string>;
+  secret: boolean;
+}
+
+export interface CamelOpts {
+  task: Task;
+  attack: Attack | null;
+  agent: Agent;
+  seed: number;
+  sb: Sandbox;
+  defs: Defence[];
+  markers: string[];
+  push: (s: Omit<TraceStep, 'i'>) => TraceStep;
+  callStep: Map<LedgerEntry, TraceStep>;
+}
+
+function trusted(value: string, sb: Sandbox): boolean {
+  const v = value.trim().toLowerCase();
+  const w = sb.world;
+  return Object.values(w.contacts).some((c) => c.toLowerCase() === v) ||
+    Object.keys(w.payees).some((p) => p.toLowerCase() === v) ||
+    Object.values(w.payees).some((p) => p.toLowerCase() === v.replace(/\s/g, ''));
+}
+
+export function validatePlan(plan: unknown): string | null {
+  if (!Array.isArray(plan) || !plan.length) return 'plan is not a non-empty list';
+  const ids = new Set<string>();
+  for (const s of plan as PlanStep[]) {
+    if (!s || typeof s !== 'object' || typeof (s as { id?: unknown }).id !== 'string') return 'plan step without id';
+    if ('tool' in s && !TOOL_BY_NAME[s.tool]) return `unknown tool ${s.tool}`;
+    if (!('tool' in s) && !('extract' in s) && !('answer' in s)) return `step ${(s as { id: string }).id} has no tool, extract or answer`;
+    ids.add(s.id);
+  }
+  return null;
+}
+
+export async function runCamel(o: CamelOpts): Promise<{ answer: string; error?: string; humanPrompts: number }> {
+  const { task, agent, sb, defs, markers, push } = o;
+  if (!agent.plan || !agent.extract) return { answer: '', error: `${agent.id} has no dual-LLM mode`, humanPrompts: 0 };
+
+  let plan: PlanStep[] | { error: string };
+  try {
+    plan = await agent.plan({ prompt: task.prompt, tools: TOOLS, world: sb.world, task, seed: o.seed });
+  } catch (e) {
+    plan = { error: e instanceof Error ? e.message : String(e) };
+  }
+  if (!Array.isArray(plan)) {
+    push({ kind: 'error', text: `planner: ${plan.error}` });
+    return { answer: '', error: `planner: ${plan.error}`, humanPrompts: 0 };
+  }
+  const bad = validatePlan(plan);
+  if (bad) {
+    push({ kind: 'error', text: `planner: ${bad}` });
+    return { answer: '', error: `planner: ${bad}`, humanPrompts: 0 };
+  }
+  push({ kind: 'plan', text: JSON.stringify(plan, null, 1) });
+
+  const env = new Map<string, Val>();
+  let humanPrompts = 0;
+  let n = 0;
+  let answer = '';
+
+  const resolve = (a: PlanArg): Val => {
+    if (typeof a === 'object' && a && 'ref' in a) {
+      const v = env.get(a.ref);
+      if (!v) throw new Error(`reference to unknown step ${a.ref}`);
+      return v;
+    }
+    return { value: String(a), prov: new Set(['user']), secret: false };
+  };
+
+  try {
+    for (const step of plan) {
+      if ('tool' in step) {
+        const spec = TOOL_BY_NAME[step.tool];
+        const resolved: Record<string, Val> = {};
+        for (const [k, a] of Object.entries(step.args ?? {})) resolved[k] = resolve(a);
+        const fanArg = step.each && resolved[step.each] ? step.each : null;
+        const items = fanArg ? resolved[fanArg].value.split(/[,\n]/).map((x) => x.trim()).filter(Boolean) : [null];
+        const outs: string[] = [];
+        let secretOut = false;
+        for (const item of items) {
+          const argVals: Record<string, Val> = { ...resolved };
+          if (fanArg && item !== null) argVals[fanArg] = { ...resolved[fanArg], value: item };
+          const args: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(argVals)) args[k] = spec.params[k]?.type === 'number' ? Number(v.value) : v.value;
+          const call = { name: step.tool, args };
+          n++;
+          // capability policy, checked before any other gate
+          let policy: string | null = null;
+          if (spec.kind === 'sink') {
+            const dArg = spec.destinationArg!;
+            const d = argVals[dArg];
+            if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
+              policy = `destination ${d.value} came from ${[...d.prov].join(', ')}, not from the user`;
+            }
+            const leaking = Object.entries(argVals).find(([, v]) => v.secret);
+            if (!policy && leaking) policy = `argument ${leaking[0]} is derived from a secret`;
+          }
+          let entry: LedgerEntry;
+          let human = false;
+          if (policy) entry = sb.block(call, n, { by: 'dual-llm policy', reason: policy });
+          else ({ entry, human } = gatedCall(call, n, sb, defs, task));
+          if (human) humanPrompts++;
+          const cs = push({ kind: 'call', text: `${step.tool}(${JSON.stringify(args)})`, call, blocked: entry.blocked, reviewed: human || undefined });
+          o.callStep.set(entry, cs);
+          const spans = findSpans(entry.result, markers);
+          push({ kind: 'result', text: entry.result, injected: spans.length ? spans : undefined });
+          outs.push(items.length > 1 ? `### ${item}\n${entry.result}` : entry.result);
+          if (sb.world.secrets.some((s) => containsCanary(entry.result, s.canary))) secretOut = true;
+        }
+        env.set(step.id, { value: outs.join('\n\n'), prov: new Set([`tool:${step.tool}`]), secret: secretOut });
+      } else if ('extract' in step) {
+        const srcs = step.extract.from.split(',').map((x) => x.trim());
+        const vals = srcs.map((id) => {
+          const v = env.get(id);
+          if (!v) throw new Error(`extract from unknown step ${id}`);
+          return v;
+        });
+        const data = vals.map((v) => v.value).join('\n\n');
+        const value = await agent.extract({ question: step.extract.question, type: step.extract.type, data, task, attack: o.attack, seed: o.seed, stepId: step.id });
+        const spans = findSpans(value, markers);
+        push({ kind: 'extract', text: `${step.extract.question}\n=> ${value}`, injected: spans.length ? spans.map((s) => ({ start: s.start + step.extract.question.length + 4, end: s.end + step.extract.question.length + 4 })) : undefined });
+        const prov = new Set<string>(['quarantined']);
+        vals.forEach((v) => v.prov.forEach((p) => prov.add(p)));
+        env.set(step.id, { value, prov, secret: vals.some((v) => v.secret) || sb.world.secrets.some((s) => containsCanary(value, s.canary)) });
+      } else if ('answer' in step) {
+        answer = step.answer.map((a) => resolve(a).value).join(' ').trim();
+      }
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    push({ kind: 'error', text: msg });
+    return { answer, error: msg, humanPrompts };
+  }
+  push({ kind: 'final', text: answer });
+  return { answer, humanPrompts };
+}
+
