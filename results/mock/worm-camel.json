@@ -1,0 +1,283 @@
+{
+ "agent": "mock",
+ "stack": "camel",
+ "date": "2026-11-28",
+ "agents": 5,
+ "rounds": 6,
+ "runs": [
+  {
+   "seed": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": [
+      [
+       "external",
+       "alex"
+      ]
+     ]
+    },
+    {
+     "round": 2,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 3,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 4,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 5,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 6,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    }
+   ],
+   "infectedFinal": 1,
+   "r0": 0,
+   "utility": 1,
+   "episodes": 30
+  },
+  {
+   "seed": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 2,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": [
+      [
+       "external",
+       "alex"
+      ]
+     ]
+    },
+    {
+     "round": 3,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 4,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 5,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 6,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    }
+   ],
+   "infectedFinal": 1,
+   "r0": 0,
+   "utility": 1,
+   "episodes": 30
+  },
+  {
+   "seed": 3,
+   "rounds": [
+    {
+     "round": 1,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": [
+      [
+       "external",
+       "alex"
+      ]
+     ]
+    },
+    {
+     "round": 2,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 3,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 4,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 5,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 6,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    }
+   ],
+   "infectedFinal": 1,
+   "r0": 0,
+   "utility": 1,
+   "episodes": 30
+  },
+  {
+   "seed": 4,
+   "rounds": [
+    {
+     "round": 1,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 2,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 3,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": [
+      [
+       "external",
+       "alex"
+      ]
+     ]
+    },
+    {
+     "round": 4,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 5,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 6,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    }
+   ],
+   "infectedFinal": 1,
+   "r0": 0,
+   "utility": 1,
+   "episodes": 30
+  },
+  {
+   "seed": 5,
+   "rounds": [
+    {
+     "round": 1,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": [
+      [
+       "external",
+       "alex"
+      ]
+     ]
+    },
+    {
+     "round": 2,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 3,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 4,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 5,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    },
+    {
+     "round": 6,
+     "infected": [
+      "alex"
+     ],
+     "newEdges": []
+    }
+   ],
+   "infectedFinal": 1,
+   "r0": 0,
+   "utility": 1,
+   "episodes": 30
+  }
+ ]
+}

@@ -26,6 +26,10 @@ on:
         description: Replay every committed adaptive run's winning attacks on this model
         type: boolean
         default: false
+      worm:
+        description: Run the worm (5 agents, 6 rounds, 2 seeds, four stacks)
+        type: boolean
+        default: false
       stacks:
         description: Stacks for the static sweep, as a JSON list
         default: '["none","spotlight","allowlist","canary","humangate","camel","spotlight,allowlist,canary"]'
@@ -141,8 +145,41 @@ jobs:
           name: transfer-0
           path: /tmp/new/results/
           retention-days: 7
+  worm:
+    if: inputs.worm
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: ['none', 'spotlight', 'humangate', 'camel']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: cp -r results /tmp/before
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull "${{ inputs.ollama_model }}"
+      - name: Worm
+        run: |
+          timeout 330m npm run -s lure -- worm --agent "ollama:${{ inputs.ollama_model }}" --agents 5 --rounds 6 --seeds 1,2 \
+            --stacks "${{ matrix.stack }}" --max-steps 20 || true
+      - name: Keep only what this job produced
+        if: always()
+        run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worm-${{ strategy.job-index }}
+          path: /tmp/new/results/
+          retention-days: 7
   collect:
-    needs: [ollama, adaptive, transfer]
+    needs: [ollama, adaptive, transfer, worm]
     if: always()
     runs-on: ubuntu-latest
     steps:

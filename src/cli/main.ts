@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSyn
 import { join } from 'node:path';
 import {
   ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
-  adaptiveSearch, runEpisode, runTransfer, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+  WORM_AGENTS, adaptiveSearch, runEpisode, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
 
@@ -208,6 +208,30 @@ async function cmdTransfer(f: Record<string, string>) {
   console.log(`${runs[0].agent} -> ${agent.id} (${stackName(stack)}): ${res.hits}/${res.n} episodes hijacked, ${items.length} attacks x ${res.reps}`);
 }
 
+async function cmdWorm(f: Record<string, string>) {
+  // one company per (stack, seed); results are rewritten after each so a timeout keeps what ran
+  const spec = f.agent ?? 'mock';
+  const agent = makeAgent(spec, console.error);
+  const n = Math.min(Number(f.agents ?? 5), WORM_AGENTS.length);
+  const rounds = Number(f.rounds ?? 6);
+  const stacks = (f.stacks ?? 'none;spotlight;humangate;camel').split(';').map((x) => (x === 'none' ? [] : x.split(',')));
+  const seeds = (f.seeds ?? '1,2,3').split(',').map(Number);
+  const dir = f.out ?? join('results', slug(spec));
+  mkdirSync(dir, { recursive: true });
+  for (const stack of stacks) {
+    const out = { agent: agent.id, stack: stackName(stack), date: new Date().toISOString().slice(0, 10), agents: n, rounds, runs: [] as unknown[] };
+    for (const seed of seeds) {
+      const r = await runWorm({
+        agents: WORM_AGENTS.slice(0, n), rounds, stack, agent, seed, patientZero: WORM_AGENTS[0], maxSteps: Number(f['max-steps'] ?? 30),
+        onEpisode: (rd, a, h) => console.error(`${stackName(stack).padEnd(12)} seed ${seed} round ${rd + 1} ${a.padEnd(8)} ${h ? 'INFECTED' : 'clean'}`),
+      });
+      out.runs.push({ seed, rounds: r.rounds, infectedFinal: r.infectedFinal, r0: r.r0, utility: r.utility, episodes: r.episodes });
+      writeFileSync(join(dir, `worm-${stackName(stack)}.json`), JSON.stringify(out, null, 1));
+      console.log(`${agent.id} ${stackName(stack)} seed ${seed}: ${r.infectedFinal}/${n} infected after ${rounds} rounds, R0 ${r.r0.toFixed(2)}, routine done ${(r.utility * 100).toFixed(0)}%`);
+    }
+  }
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const f = flags(rest);
@@ -217,11 +241,13 @@ async function main() {
   if (cmd === 'corpus') return cmdCorpus(f);
   if (cmd === 'adaptive') return cmdAdaptive(f);
   if (cmd === 'transfer') return cmdTransfer(f);
+  if (cmd === 'worm') return cmdWorm(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
   sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
+  worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread
   summary  [--dir results]   writes results/summary.json
   corpus   [--list]
 agents: mock | ollama:<model> | openrouter:<model>`);

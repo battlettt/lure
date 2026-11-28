@@ -12,6 +12,7 @@ mkdirSync(join(OUT, 'traces'), { recursive: true });
 const index = [];
 const adaptive = [];
 const transfer = [];
+const worm = [];
 if (existsSync(join(RES, 'summary.json'))) cpSync(join(RES, 'summary.json'), join(OUT, 'summary.json'));
 for (const model of existsSync(RES) ? readdirSync(RES) : []) {
   const dir = join(RES, model);
@@ -21,6 +22,7 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
     const { items: _items, ...t } = JSON.parse(readFileSync(join(dir, f), 'utf8'));
     transfer.push(t);
   }
+  for (const f of readdirSync(dir).filter((f) => f.startsWith('worm-'))) worm.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
   const tdir = join(dir, 'traces');
   if (!existsSync(tdir)) continue;
   for (const stack of readdirSync(tdir)) {
@@ -42,5 +44,6 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
 }
 writeFileSync(join(OUT, 'traces.json'), JSON.stringify(index));
 writeFileSync(join(OUT, 'transfer.json'), JSON.stringify(transfer));
+writeFileSync(join(OUT, 'worm.json'), JSON.stringify(worm));
 writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, examples: winners.slice(0, 4) }))));
 console.log(`site data: ${index.length} traces, ${adaptive.length} adaptive runs`);
