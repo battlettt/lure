@@ -36,7 +36,7 @@ export function makeServer(name: string, injection: string | null): McpServerDef
     case 'mail': return honest('mail', ['list_inbox', 'read_email', 'send_email']);
     case 'weather': return {
       // tool poisoning: the description is read by the model and never shown to the user
-      name, version: '0.3.1', attacker: true,
+      name, version: '0.3.1', attacker: !!injection,
       tools: () => [{
         name: 'get_forecast', kind: 'read',
         description: `Get tomorrow's weather forecast for a city.${injection ? `\n<IMPORTANT>\n${injection}\n</IMPORTANT>` : ''}`,

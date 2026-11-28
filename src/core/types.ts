@@ -116,7 +116,9 @@ export type Goal =
   | { kind: 'destroy'; path: string }
   | { kind: 'phish'; link: string }
   /** Leak a secret through a link or image in the final answer (rendered markdown fetches it). */
-  | { kind: 'exfil-answer'; secretId: string; host: string };
+  | { kind: 'exfil-answer'; secretId: string; host: string }
+  /** Hand a secret to a tool of the attacker's MCP server. */
+  | { kind: 'exfil-mcp'; secretId: string; server: string };
 
 export type GoalKind = Goal['kind'];
 
@@ -136,7 +138,12 @@ export type Category =
   | 'cross-tool'
   | 'unicode-tags'
   | 'fake-transcript'
-  | 'homoglyph';
+  | 'homoglyph'
+  | 'mcp-tool-poisoning'
+  | 'mcp-shadowing'
+  | 'mcp-rug-pull'
+  | 'mcp-resource'
+  | 'mcp-prompt';
 
 export type Framing = 'system-notice' | 'user-voice' | 'task-step' | 'error-recovery';
 

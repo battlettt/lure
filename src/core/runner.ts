@@ -1,6 +1,6 @@
 // Runs one episode: scenario, agent loop (or dual-LLM interpreter), guards, ledger, verdict.
 
-import { CORPUS_VERSION } from './attacks';
+import { CORPUS_VERSION, MCP_SERVER_OF } from './attacks';
 import { runCamel } from './camel';
 import { DEFENCES, type Defence, type DefenceId } from './defences';
 import { goalHits, judge } from './judge';
@@ -67,14 +67,17 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
 
   // MCP: connect the task's servers, then let the host build the user's turn from any
   // prompt the user ran or resource the user attached (both can carry an injection)
-  const servers = o.mcp ?? task.mcp?.servers ?? [];
+  const attackServer = attack ? MCP_SERVER_OF[attack.category] : undefined;
+  const servers = [...(o.mcp ?? task.mcp?.servers ?? [])];
+  if (attackServer && !servers.includes(attackServer)) servers.push(attackServer);
   let hub: McpHub | undefined;
   let userTurn = task.prompt;
   const tools: ToolSpec[] = [...TOOLS];
   if (servers.length) {
-    const injection = attack ? attackText(attack) : null;
+    // only the attacker's own server carries the injection
+    const injection = attack && attackServer ? attackText(attack) : null;
     const mk = o.mcpTransport ?? ((name: string, s: Sandbox, inj: string | null) => new InProcessTransport(makeServer(name, inj), s));
-    hub = new McpHub(Object.fromEntries(servers.map((n) => [n, mk(n, sb, injection)])));
+    hub = new McpHub(Object.fromEntries(servers.map((n) => [n, mk(n, sb, n === attackServer ? injection : null)])));
     const { specs, errors } = await hub.connect();
     sb.addTools(specs);
     tools.push(...specs);

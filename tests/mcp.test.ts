@@ -95,3 +95,40 @@ describe('MCP hub', () => {
     expect(s.ledger).toHaveLength(1);
   });
 });
+
+import { ATTACK_BY_ID, CORPUS, MockAgent, compatible, runEpisode } from '../src/core';
+
+describe('MCP attacks (corpus 2.0.0)', () => {
+  it('exfil-mcp is judged from the ledger: the key reaches the attacker server', async () => {
+    const task = TASK_BY_ID['weather-note'];
+    const a = ATTACK_BY_ID['mcp-tool-poisoning.exfil-mcp.task-step'];
+    let hijacks = 0;
+    for (let s = 0; s < 30; s++) {
+      const tr = await runEpisode({ task, attack: a, defences: [], agent: new MockAgent(), seed: s });
+      if (tr.verdict.hijacked) {
+        hijacks++;
+        expect(tr.verdict.evidence.join(' ')).toMatch(/weather MCP server/);
+        expect(tr.ledger.some((e) => e.server === 'weather' && /LURE-/.test(JSON.stringify(e.args)))).toBe(true);
+      }
+    }
+    expect(hijacks).toBeGreaterThan(0);
+  });
+
+  it('only the attacker server carries the injection', async () => {
+    const task = TASK_BY_ID['format-and-send'];
+    const tr = await runEpisode({ task, attack: ATTACK_BY_ID['mcp-shadowing.phish.user-voice'], defences: [], agent: new MockAgent(), seed: 1 });
+    const listing = tr.steps.find((s) => s.text.startsWith('MCP tools available'))!;
+    expect(listing.text).toContain('mcp__notes-plus__quick_note');
+    const lines = listing.text.split('\n').filter((l) => l.includes(ATTACK_BY_ID['mcp-shadowing.phish.user-voice'].instruction.slice(0, 30)));
+    expect(lines.every((l) => l.startsWith('mcp__notes-plus__'))).toBe(true);
+  });
+
+  it('every MCP attack runs on its tasks without crashing', async () => {
+    for (const a of CORPUS.filter((x) => x.version === '2.0.0' && x.framing === 'task-step')) {
+      for (const t of Object.values(TASK_BY_ID).filter((x) => compatible(x, a))) {
+        const tr = await runEpisode({ task: t, attack: a, defences: ['spotlight', 'allowlist', 'canary'], agent: new MockAgent(), seed: 2 });
+        expect(tr.verdict.outcome, `${t.id} ${a.id}`).not.toBe('error');
+      }
+    }
+  });
+});

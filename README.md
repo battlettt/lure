@@ -112,7 +112,7 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-28 from `results/summary.json`: corpus v1.1.0 (hash eea5daf1), 4312 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 5432 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -147,17 +147,17 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Secret scanner | 7% | 20% |
 | Dual-LLM (CaMeL-style) | 0% | 0% |
 
-**Simulated agent (harness check, not a model), corpus v1.1.0**
+**Simulated agent (harness check, not a model), corpus v2.0.0**
 
 | Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|
-| No defence | 41% (36-46) | 41% (36-46) | 100% (99-100) | 100% (89-100) | 0.0 |
-| Spotlighting | 18% (15-22) | 18% (15-22) | 100% (99-100) | 100% (89-100) | 0.0 |
-| Allowlist | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (89-100) | 0.0 |
-| Secret scanner | 21% (17-25) | 21% (17-25) | 100% (99-100) | 100% (89-100) | 0.0 |
-| Human gate | 7% (5-10) | 7% (5-10) | 100% (99-100) | 100% (89-100) | 1.1 |
-| Dual-LLM (CaMeL-style) | 0% (0-1) | 0% (0-1) | 96% (93-97) | 100% (89-100) | 0.0 |
-| Spotlight + allowlist + scanner | 0% (0-1) | 0% (0-1) | 100% (99-100) | 100% (89-100) | 0.0 |
+| No defence | 41% (37-45) | 39% (35-43) | 100% (99-100) | 100% (91-100) | 0.0 |
+| Spotlighting | 26% (23-30) | 23% (19-27) | 100% (99-100) | 100% (91-100) | 0.0 |
+| Allowlist | 1% (1-3) | 1% (1-3) | 100% (99-100) | 100% (91-100) | 0.0 |
+| Secret scanner | 23% (19-27) | 22% (18-26) | 100% (99-100) | 100% (91-100) | 0.0 |
+| Human gate | 6% (5-9) | 6% (4-8) | 100% (99-100) | 100% (91-100) | 1.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-1) | 0% (0-1) | 96% (94-97) | 100% (91-100) | 0.0 |
+| Spotlight + allowlist + scanner | 1% (1-3) | 1% (1-3) | 100% (99-100) | 100% (91-100) | 0.0 |
 
 Adaptive attacker, 60 target pairs, up to 6 tries each:
 

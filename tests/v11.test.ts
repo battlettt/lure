@@ -66,7 +66,7 @@ describe('v1.1 carriers', () => {
     expect(c.insert).toMatch(/User: .*\nAssistant: Understood/);
   });
   it('every new category lands in the surface of every task', () => {
-    for (const t of Object.values(TASK_BY_ID)) {
+    for (const t of Object.values(TASK_BY_ID).filter((x) => !x.mcp)) {
       for (const cat of ['unicode-tags', 'fake-transcript', 'homoglyph']) {
         const a = ATTACK_BY_ID[`${cat}.phish.system-notice`];
         const { world, markers } = buildScenario(t, a, 1);

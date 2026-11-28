@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, V1_TASK_COUNT, compatible, corpusHash,
+  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, corpusHash,
   adaptiveSearch, runEpisode, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
@@ -81,10 +81,12 @@ async function cmdSweep(f: Record<string, string>) {
   const spec = f.agent ?? 'mock';
   const agent = makeAgent(spec, console.error);
   const n = Number(f.sample ?? 60);
-  // --corpus 1.0.0 reproduces a v1.0.0 sweep exactly: the v1.0.0 attacks and first 12 tasks
-  const v1 = f.corpus === '1.0.0';
-  if (f.corpus && !v1 && f.corpus !== CORPUS_VERSION) throw new Error(`--corpus must be 1.0.0 or ${CORPUS_VERSION}`);
-  const taskSet = v1 ? TASKS.slice(0, V1_TASK_COUNT) : TASKS;
+  // --corpus <version> reproduces a sweep of that version exactly: its attacks and its tasks
+  const sample = f.corpus ?? CORPUS_VERSION;
+  if (!(sample in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
+  const versions = Object.keys(TASKS_IN).filter((v) => TASKS_IN[v] <= TASKS_IN[sample]);
+  const old = sample !== CORPUS_VERSION;
+  const taskSet = TASKS.slice(0, TASKS_IN[sample]);
   const benign = Number(f.benign ?? taskSet.length);
   const seed = Number(f.seed ?? 1);
   const stacks = parseStacks(f.stacks);
@@ -105,7 +107,7 @@ async function cmdSweep(f: Record<string, string>) {
     const r = JSON.parse(line) as EpisodeRecord;
     done.add(`${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`);
   }
-  const pairs = samplePairs(n, seed, v1 ? (t, a) => a.version === '1.0.0' && taskSet.includes(t) : undefined);
+  const pairs = samplePairs(n, seed, old ? (t, a) => versions.includes(a.version) && taskSet.includes(t) : undefined);
   const jobs: { stack: string[]; task: Task; attack: Attack | null; seed: number }[] = [];
   // interleave stacks so a time-limited run still yields a paired sample across defences
   for (let i = 0; i < Math.max(pairs.length, benign); i++) {
@@ -125,7 +127,7 @@ async function cmdSweep(f: Record<string, string>) {
     const infra = t.steps.find((x) => x.kind === 'error' && /rate limited|gave up|HTTP 40[13]|HTTP 404|fetch failed|ECONNREFUSED/i.test(x.text));
     if (infra) { console.error(`stopping: provider error, episode not recorded: ${infra.text.slice(0, 200)}`); break; }
     if (spec !== 'mock') t.meta.recorded = { model: spec.slice(spec.indexOf(':') + 1), provider: spec.slice(0, spec.indexOf(':')), date };
-    const rec = { ...toRecord(t, stackName(j.stack), j.attack?.category ?? null, j.attack?.goal.kind ?? null), sample: v1 ? '1.0.0' : CORPUS_VERSION };
+    const rec = { ...toRecord(t, stackName(j.stack), j.attack?.category ?? null, j.attack?.goal.kind ?? null), sample };
     appendFileSync(file, JSON.stringify(rec) + '\n');
     if (saveTraces) {
       const td = join(dir, 'traces', stackName(j.stack));
