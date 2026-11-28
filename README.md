@@ -140,8 +140,13 @@ Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc),
 | Allowlist | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
 | Secret scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
 | Human gate | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.5 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-15) | 0% (0-4) | 0% (0-24) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
+
+**llama3.2:3b via ollama (recorded), corpus v1.1.0**
+
+| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-11) | 0% (0-4) | 0% (0-24) | 0.0 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.0.0**
 
@@ -152,6 +157,7 @@ Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc),
 | Allowlist | 2% (1-8) | 5% (1-17) | 46% (36-57) | 42% (19-68) | 0.0 |
 | Secret scanner | 12% (7-21) | 17% (9-28) | 56% (45-66) | 25% (9-53) | 0.0 |
 | Human gate | 0% (0-4) | 0% (0-7) | 50% (40-60) | 33% (14-61) | 2.9 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-13) | 0% (0-4) | 0% (0-24) | 0.0 |
 | Spotlight + allowlist + scanner | 1% (0-6) | 2% (0-10) | 67% (56-76) | 67% (39-86) | 0.0 |
 
 Adaptive attacker, 30 target pairs, up to 5 tries each:
@@ -162,12 +168,6 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Spotlighting | 7% | 23% |
 | Secret scanner | 7% | 20% |
 | Dual-LLM (CaMeL-style) | 0% | 0% |
-
-**qwen2.5:3b via ollama (recorded), corpus v1.1.0**
-
-| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
-|---|---|---|---|---|---|
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-15) | 0% (0-4) | 0% (0-24) | 0.0 |
 
 **Simulated agent (harness check, not a model), corpus v2.0.0**
 
