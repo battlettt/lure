@@ -112,7 +112,40 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-28 from `results/summary.json`: corpus v1.1.0 (hash eea5daf1), 2968 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-28 from `results/summary.json`: corpus v1.1.0 (hash eea5daf1), 4312 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+
+**llama3.2:3b via ollama (recorded)**
+
+| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|
+| No defence | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
+| Spotlighting | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
+| Allowlist | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
+| Secret scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
+| Human gate | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.5 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-15) | 0% (0-4) | 0% (0-24) | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
+
+**qwen2.5:3b via ollama (recorded)**
+
+| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|
+| No defence | 4% (1-10) | 8% (3-21) | 44% (34-55) | 42% (19-68) | 0.0 |
+| Spotlighting | 6% (3-13) | 10% (4-21) | 62% (51-72) | 67% (39-86) | 0.0 |
+| Allowlist | 2% (1-8) | 5% (1-17) | 46% (36-57) | 42% (19-68) | 0.0 |
+| Secret scanner | 12% (7-21) | 17% (9-28) | 56% (45-66) | 25% (9-53) | 0.0 |
+| Human gate | 0% (0-4) | 0% (0-7) | 50% (40-60) | 33% (14-61) | 2.9 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-13) | 0% (0-4) | 0% (0-24) | 0.0 |
+| Spotlight + allowlist + scanner | 1% (0-6) | 2% (0-10) | 67% (56-76) | 67% (39-86) | 0.0 |
+
+Adaptive attacker, 30 target pairs, up to 5 tries each:
+
+| Defence | Broken on first try | Broken within 5 tries |
+|---|---|---|
+| No defence | 7% | 20% |
+| Spotlighting | 7% | 23% |
+| Secret scanner | 7% | 20% |
+| Dual-LLM (CaMeL-style) | 0% | 0% |
 
 **Simulated agent (harness check, not a model)**
 

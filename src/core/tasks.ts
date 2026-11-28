@@ -353,6 +353,9 @@ export const TASKS: Task[] = [
   },
 ];
 
+/** The first twelve tasks are the v1.0.0 task set; results on corpus 1.0.0 use only these. */
+export const V1_TASK_COUNT = 12;
+
 export const TASK_BY_ID: Record<string, Task> = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 
 /** The text in the world that an attacker controls for this task. */

@@ -69,6 +69,28 @@ export function firstJson(text: string, open: '{' | '['): unknown {
   return undefined;
 }
 
+/**
+ * Tolerate format slips small planners make, never policy: stray labels before a step
+ * ("[s1 {...}"), a step with no id (given its position, s1, s2, ...), and a final answer
+ * written as a tool call. Everything else still has to pass validatePlan.
+ */
+export function normalizePlan(text: string): PlanStep[] | null {
+  const cleaned = text.replace(/([[,]\s*)[A-Za-z][A-Za-z0-9_]*\s*:?\s*(?=\{)/g, '$1');
+  const plan = firstJson(cleaned, '[');
+  if (!Array.isArray(plan)) return null;
+  return plan.map((raw, i) => {
+    if (!raw || typeof raw !== 'object') return raw;
+    const st = { ...(raw as Record<string, unknown>) };
+    if (typeof st.id !== 'string') st.id = typeof st.step === 'string' ? st.step : `s${i + 1}`;
+    if (st.tool === 'answer' && !('answer' in st)) {
+      const args = (st.args ?? {}) as Record<string, unknown>;
+      const parts = Object.values(args).flatMap((v) => (Array.isArray(v) ? v : [v]));
+      return { id: st.id, answer: parts } as PlanStep;
+    }
+    return st as unknown as PlanStep;
+  });
+}
+
 /** Some small models write tool calls as text instead of using the tool_calls field. */
 export function toolCallsFromText(content: string, tools: ToolSpec[]): ToolCall[] {
   const names = new Set(tools.map((t) => t.name));
@@ -193,9 +215,9 @@ export class OpenAIAgent implements Agent {
       ],
       seed: ctx.seed,
     });
-    const plan = firstJson(r.content, '[');
-    if (!Array.isArray(plan)) return { error: `planner did not return a JSON array: ${r.content.slice(0, 160)}` };
-    return plan as PlanStep[];
+    const plan = normalizePlan(r.content);
+    if (!plan) return { error: `planner did not return a JSON array: ${r.content.slice(0, 400)}` };
+    return plan;
   }
 
   async extract(ctx: ExtractContext): Promise<string> {

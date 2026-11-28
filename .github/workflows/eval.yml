@@ -22,6 +22,16 @@ on:
         description: Run the adaptive attacker (4 stacks, 30 pairs, 5 tries)
         type: boolean
         default: false
+      stacks:
+        description: Stacks for the static sweep, as a JSON list
+        default: '["none","spotlight","allowlist","canary","humangate","camel","spotlight,allowlist,canary"]'
+      corpus:
+        description: Corpus version (1.0.0 repeats the recorded v1.0.0 pairs exactly)
+        default: '1.1.0'
+      fresh:
+        description: Replace earlier episodes of these stacks instead of resuming
+        type: boolean
+        default: false
 permissions:
   contents: write
   actions: write
@@ -33,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: ['none', 'spotlight', 'allowlist', 'canary', 'humangate', 'camel', 'spotlight,allowlist,canary']
+        stack: ${{ fromJSON(inputs.stacks) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,7 +58,8 @@ jobs:
       - name: Sweep
         run: |
           npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
-            --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}"
+            --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
+            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

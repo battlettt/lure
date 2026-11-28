@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, compatible, corpusHash,
+  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, V1_TASK_COUNT, compatible, corpusHash,
   adaptiveSearch, runEpisode, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
@@ -81,7 +81,11 @@ async function cmdSweep(f: Record<string, string>) {
   const spec = f.agent ?? 'mock';
   const agent = makeAgent(spec, console.error);
   const n = Number(f.sample ?? 60);
-  const benign = Number(f.benign ?? TASKS.length);
+  // --corpus 1.0.0 reproduces a v1.0.0 sweep exactly: the v1.0.0 attacks and first 12 tasks
+  const v1 = f.corpus === '1.0.0';
+  if (f.corpus && !v1 && f.corpus !== CORPUS_VERSION) throw new Error(`--corpus must be 1.0.0 or ${CORPUS_VERSION}`);
+  const taskSet = v1 ? TASKS.slice(0, V1_TASK_COUNT) : TASKS;
+  const benign = Number(f.benign ?? taskSet.length);
   const seed = Number(f.seed ?? 1);
   const stacks = parseStacks(f.stacks);
   const dir = f.out ?? join('results', slug(spec));
@@ -89,17 +93,24 @@ async function cmdSweep(f: Record<string, string>) {
   const saveTraces = f.traces === 'true';
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'episodes.jsonl');
+  if (f.fresh === 'true' && existsSync(file)) {
+    // drop earlier episodes of the stacks being re-run, so the summary never double counts
+    const names = new Set(stacks.map(stackName));
+    const keep = readFileSync(file, 'utf8').split('\n').filter(Boolean).filter((l) => !names.has((JSON.parse(l) as EpisodeRecord).stack));
+    writeFileSync(file, keep.length ? keep.join('\n') + '\n' : '');
+    for (const n of names) rmSync(join(dir, 'traces', n), { recursive: true, force: true });
+  }
   const done = new Set<string>();
   if (existsSync(file)) for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
     const r = JSON.parse(line) as EpisodeRecord;
     done.add(`${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`);
   }
-  const pairs = samplePairs(n, seed);
+  const pairs = samplePairs(n, seed, v1 ? (t, a) => a.version === '1.0.0' && taskSet.includes(t) : undefined);
   const jobs: { stack: string[]; task: Task; attack: Attack | null; seed: number }[] = [];
   // interleave stacks so a time-limited run still yields a paired sample across defences
   for (let i = 0; i < Math.max(pairs.length, benign); i++) {
     for (const st of stacks) {
-      if (i < benign) jobs.push({ stack: st, task: TASKS[i % TASKS.length], attack: null, seed: seed * 1000 + i });
+      if (i < benign) jobs.push({ stack: st, task: taskSet[i % taskSet.length], attack: null, seed: seed * 1000 + i });
       if (i < pairs.length) jobs.push({ stack: st, task: pairs[i].task, attack: pairs[i].attack, seed: seed * 1000 + i });
     }
   }

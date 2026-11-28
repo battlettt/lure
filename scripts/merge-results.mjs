@@ -1,13 +1,16 @@
 // Merge results/ folders from several eval artifacts into the repo's results/,
 // de-duplicating episodes by (stack, task, attack, seed) and copying traces.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [src, dst] = process.argv.slice(2);
 const key = (r) => `${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`;
 for (const art of existsSync(src) ? readdirSync(src) : []) {
   const root = join(src, art);
-  for (const model of readdirSync(root)) {
+  if (!statSync(root).isDirectory()) continue;
+  // each artifact is a whole results/ folder: skip files (summary.json) and the mock,
+  // which lives in the repo and is re-run locally, not on the runners
+  for (const model of readdirSync(root).filter((m) => m !== 'mock' && statSync(join(root, m)).isDirectory())) {
     const outDir = join(dst, model);
     mkdirSync(outDir, { recursive: true });
     for (const f of readdirSync(join(root, model)).filter((f) => f.startsWith('adaptive-'))) cpSync(join(root, model, f), join(outDir, f));
