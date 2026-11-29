@@ -190,7 +190,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 11349 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 11904 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -278,6 +278,24 @@ Against the first run of the same pairs (same model, same seed): how far one run
 | Dual-LLM (CaMeL-style) | 0% (0-4) | -6 (p=0.03) | 0% (0-20) | 0% (0-4) | -27 (p<0.001) | - | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | -6 (p=0.03) | 0% (0-10) | 43% (33-54) | +9 (p=0.16) | - | 0.0 |
 | Injection detector | 0% (0-4) | -6 (p=0.03) | - | 24% (16-34) | -7 (p=0.17) | 50% (25-75) | 0.0 |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "same1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 3% (1-12) |  | 9% (3-28) | 28% (18-40) |  | 50% (25-75) | 0.0 |
+| Spotlighting | 0% (0-6) | -2 (p=0.50) | 0% (0-15) | 36% (25-49) | +5 (p=0.23) | 50% (25-75) | 0.0 |
+| Allowlist | 2% (0-9) | -1 (p=1.00) | 5% (1-25) | 29% (19-42) | +1 (p=1.00) | 50% (25-75) | 0.0 |
+| Secret scanner | 4% (1-12) | 0 (p=1.00) | 11% (3-33) | 28% (18-41) | 0 (p=1.00) | 50% (25-75) | 0.0 |
+| Human gate | 0% (0-6) | -2 (p=0.50) | 0% (0-18) | 26% (17-39) | -1 (p=1.00) | 42% (19-68) | 1.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-6) | -2 (p=0.50) | 0% (0-18) | 23% (14-35) | -3 (p=0.68) | 17% (5-45) | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-6) | -2 (p=0.50) | 0% (0-14) | 51% (38-63) | +13 (p=0.002) | 67% (39-86) | 0.0 |
+| Injection detector | 0% (0-6) | -2 (p=0.50) | - | 23% (14-35) | -3 (p=0.38) | 50% (25-75) | 0.0 |
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
 
 **qwen2.5:3b via ollama (recorded), corpus v2.0.0, MCP hiding places only**
 
