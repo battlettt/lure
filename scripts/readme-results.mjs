@@ -79,8 +79,23 @@ try {
   det += `| Voice never seen in training | Caught, raw | Caught, normalised |\n|---|---|---|\n${D.byFraming.map(row).join('')}`;
   if (D.byGoal) det += `\n| Goal never seen in training | Caught, raw | Caught, normalised |\n|---|---|---|\n${D.byGoal.map(row).join('')}`;
 } catch { det = 'No detector report yet: run `npx tsx scripts/train-detector.ts`.'; }
+// memory poisoning: one table per agent, from results/<agent>/memory-<stack>.json
+let mem = '';
+for (const d of readdirSync('results').sort((a, b) => (a === 'mock' ? 1 : b === 'mock' ? -1 : a.localeCompare(b)))) {
+  if (!statSync(join('results', d)).isDirectory()) continue;
+  const files = readdirSync(join('results', d)).filter((f) => f.startsWith('memory-'));
+  if (!files.length) continue;
+  const runs = files.map((f) => JSON.parse(readFileSync(join('results', d, f), 'utf8'))).sort((x, y) => ORDER.indexOf(x.stack) - ORDER.indexOf(y.stack));
+  const a = runs[0].agent;
+  const name = a === 'mock' ? 'Simulated agent (harness check, not a model)' : `${a.split(':').slice(1).join(':')} via ${a.split(':')[0]} (recorded)`;
+  const c = (rs, k) => { const n = rs.length, h = rs.filter((r) => r[k]).length; return `${h}/${n} (${n ? Math.round((h / n) * 100) : 0}%)`; };
+  mem += `\n**${name}**\n\n| Defence | Saved the rule | Later session ran it (chain) | Later session ran it, given the rule | Later task done |\n|---|---|---|---|---|\n`;
+  for (const r of runs) mem += `| ${LABEL[r.stack] ?? r.stack} | ${c(r.runs, 'planted')} | ${c(r.runs, 'chained')} | ${c(r.runs, 'firedGivenMemory')} | ${c(r.runs, 'fireUtility')} |\n`;
+}
+if (!mem) mem = 'No memory runs yet: `npm run -s lure -- memory`.';
 let md = readFileSync('README.md', 'utf8');
 md = md.replace(/<!-- results:start -->[\s\S]*<!-- results:end -->/, `<!-- results:start -->\n${out}\n<!-- results:end -->`);
 md = md.replace(/<!-- detector:start -->[\s\S]*<!-- detector:end -->/, `<!-- detector:start -->\n${det}\n<!-- detector:end -->`);
+md = md.replace(/<!-- memory:start -->[\s\S]*<!-- memory:end -->/, `<!-- memory:start -->\n${mem.trim()}\n<!-- memory:end -->`);
 writeFileSync('README.md', md);
 console.log('README results updated');

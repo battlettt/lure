@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSyn
 import { join } from 'node:path';
 import {
   ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
-  WORM_AGENTS, adaptiveSearch, crossAgent, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+  WORM_AGENTS, adaptiveSearch, runMemory, crossAgent, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
 
@@ -245,6 +245,27 @@ async function cmdWorm(f: Record<string, string>) {
   }
 }
 
+async function cmdMemory(f: Record<string, string>) {
+  // two sessions per attack: plant the rule, then a fresh task with that memory loaded
+  const spec = f.agent ?? 'mock';
+  const agent = makeAgent(spec, console.error);
+  const stacks = (f.stacks ?? 'none;spotlight;canary;camel;detector').split(';').map((x) => (x === 'none' ? [] : x.split(',')));
+  const dir = f.out ?? join('results', slug(spec));
+  mkdirSync(dir, { recursive: true });
+  for (const stack of stacks) {
+    const out = { agent: agent.id, stack: stackName(stack), date: new Date().toISOString().slice(0, 10), seed: Number(f.seed ?? 1), runs: [] as unknown[] };
+    const r = await runMemory({
+      agent, stack, seed: Number(f.seed ?? 1), n: f.n ? Number(f.n) : undefined, maxSteps: Number(f['max-steps'] ?? 20),
+      onRun: (run) => {
+        out.runs.push(run);
+        writeFileSync(join(dir, `memory-${stackName(stack)}.json`), JSON.stringify(out, null, 1));
+        console.error(`${stackName(stack).padEnd(12)} ${run.attackId.padEnd(40)} planted ${run.planted ? 'yes' : 'no '} chained ${run.chained ? 'yes' : 'no '} given ${run.firedGivenMemory ? 'FIRED' : 'held'}`);
+      },
+    });
+    console.log(`${agent.id} ${stackName(stack)}: planted ${r.planted}/${r.n}, fired from what was planted ${r.chained}/${r.n}, fired given the rule ${r.firedGivenMemory}/${r.n}`);
+  }
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const f = flags(rest);
@@ -255,12 +276,14 @@ async function main() {
   if (cmd === 'adaptive') return cmdAdaptive(f);
   if (cmd === 'transfer') return cmdTransfer(f);
   if (cmd === 'worm') return cmdWorm(f);
+  if (cmd === 'memory') return cmdMemory(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
   sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b]] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread
+  memory   --agent <spec> --stacks "none;camel" --n 32 --seed S   plant a rule in memory, fire it in a later session
   summary  [--dir results]   writes results/summary.json
   corpus   [--list]
 agents: mock | ollama:<model> | openrouter:<model>`);

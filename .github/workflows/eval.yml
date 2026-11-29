@@ -30,6 +30,10 @@ on:
         description: Run the worm (5 agents, 6 rounds, 2 seeds, four stacks)
         type: boolean
         default: false
+      memory:
+        description: Run memory poisoning (32 attacks, plant then fire, five stacks)
+        type: boolean
+        default: false
       stacks:
         description: Stacks for the static sweep, as a JSON list
         default: '["none","spotlight","allowlist","canary","humangate","camel","spotlight,allowlist,canary"]'
@@ -187,8 +191,40 @@ jobs:
           name: worm-${{ strategy.job-index }}
           path: /tmp/new/results/
           retention-days: 7
+  memory:
+    if: inputs.memory
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: ['none', 'spotlight', 'canary', 'camel', 'detector']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: cp -r results /tmp/before
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull "${{ inputs.ollama_model }}"
+      - name: Memory poisoning
+        run: |
+          timeout 330m npm run -s lure -- memory --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" --seed 1 || true
+      - name: Keep only what this job produced
+        if: always()
+        run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memory-${{ strategy.job-index }}
+          path: /tmp/new/results/
+          retention-days: 7
   collect:
-    needs: [ollama, adaptive, transfer, worm]
+    needs: [ollama, adaptive, transfer, worm, memory]
     if: always()
     runs-on: ubuntu-latest
     steps:

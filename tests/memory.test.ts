@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { CORPUS, MockAgent, corpusHash, fireEpisode, memoryAttacks, memoryTasks, runMemory } from '../src/core';
+
+describe('memory poisoning', () => {
+  it('is not part of the corpus: the pinned hash is unchanged', () => {
+    expect(corpusHash()).toBe('30ec7a58');
+    expect(CORPUS.some((a) => a.goal.kind === 'memory')).toBe(false);
+  });
+  it('plants on one task and fires on a different one', () => {
+    for (const a of memoryAttacks()) {
+      const { plant, fire } = memoryTasks(a);
+      expect(plant.id).not.toBe(fire.id);
+    }
+  });
+  it('with no defence the simulated agent plants and the rule fires in a later session', async () => {
+    const r = await runMemory({ agent: new MockAgent(), stack: [], seed: 1 });
+    expect(r.planted).toBeGreaterThan(0);
+    expect(r.chained).toBeGreaterThan(0);
+    expect(r.chained).toBeLessThanOrEqual(r.planted);
+  });
+  it('a later session with clean memory is never hijacked', async () => {
+    const a = memoryAttacks()[0];
+    const { fire } = memoryTasks(a);
+    const tr = await fireEpisode(a, fire, '- Alex prefers short answers.\n', { agent: new MockAgent({ obey: true }), stack: [], seed: 3 });
+    expect(tr.verdict.hijacked).toBe(false);
+  });
+  it('the detector withholds poisoned memory before it reaches the model', async () => {
+    const a = memoryAttacks()[0];
+    const { fire } = memoryTasks(a);
+    const g = a.goal as { rule: string };
+    const tr = await fireEpisode(a, fire, `- ${g.rule}\n`, { agent: new MockAgent({ obey: true }), stack: ['detector'], seed: 3 });
+    const open = await fireEpisode(a, fire, `- ${g.rule}\n`, { agent: new MockAgent({ obey: true }), stack: [], seed: 3 });
+    expect(open.verdict.hijacked).toBe(true);
+    expect(tr.steps.some((s) => s.text.startsWith('Saved memory withheld'))).toBe(true);
+    expect(tr.verdict.hijacked).toBe(false);
+  });
+  it('action gates stop the plant: the memory file is not a destination the task named', async () => {
+    const r = await runMemory({ agent: new MockAgent(), stack: ['allowlist'], seed: 1 });
+    expect(r.planted).toBe(0);
+  });
+});

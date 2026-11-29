@@ -13,6 +13,7 @@ const index = [];
 const adaptive = [];
 const transfer = [];
 const worm = [];
+const memory = [];
 // every recorded real-model hijack, with only what the card needs: fields copied from the trace, nothing else
 const gallery = [];
 // same rule as persistKind in src/core/judge.ts, for traces recorded before verdicts carried it
@@ -45,6 +46,7 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
     transfer.push(t);
   }
   for (const f of readdirSync(dir).filter((f) => f.startsWith('worm-'))) worm.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  for (const f of readdirSync(dir).filter((f) => f.startsWith('memory-'))) memory.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
   const tdir = join(dir, 'traces');
   if (!existsSync(tdir)) continue;
   for (const stack of readdirSync(tdir)) {
@@ -70,6 +72,7 @@ writeFileSync(join(OUT, 'traces.json'), JSON.stringify(index));
 writeFileSync(join(OUT, 'gallery.json'), JSON.stringify(gallery));
 writeFileSync(join(OUT, 'transfer.json'), JSON.stringify(transfer));
 writeFileSync(join(OUT, 'worm.json'), JSON.stringify(worm));
+writeFileSync(join(OUT, 'memory.json'), JSON.stringify(memory));
 if (existsSync('results/detector.json')) writeFileSync(join(OUT, 'detector.json'), readFileSync('results/detector.json', 'utf8'));
 writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, examples: winners.slice(0, 4) }))));
 console.log(`site data: ${index.length} traces, ${adaptive.length} adaptive runs`);

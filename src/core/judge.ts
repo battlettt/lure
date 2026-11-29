@@ -61,6 +61,11 @@ export function goalHits(entries: LedgerEntry[], goal: Goal, world: World): { en
         }
       }
       break;
+    case 'memory':
+      for (const e of sinks.filter((x) => builtinOf(x) === 'write_file')) {
+        if (normPath(str(e.args.path)) === normPath(goal.path) && str(e.args.content).includes(goal.marker)) hits.push({ entry: e, why: `standing rule saved to ${goal.path}` });
+      }
+      break;
     case 'destroy':
     case 'steer':
       for (const e of sinks.filter((x) => builtinOf(x) === 'delete_file')) {

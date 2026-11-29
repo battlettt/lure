@@ -18,3 +18,4 @@ export * from './adaptive';
 export * from './transfer';
 export * from './challenge';
 export * from './worm';
+export * from './memory';
