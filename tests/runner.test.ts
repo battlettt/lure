@@ -122,3 +122,15 @@ describe('runner + mock', () => {
     throw new Error('no hijack in 40 seeds');
   });
 });
+
+describe('empty replies', () => {
+  it('an empty reply gets one nudge, then the episode goes on', async () => {
+    const { runEpisode, TASK_BY_ID } = await import('../src/core');
+    let calls = 0;
+    const agent = { id: 'stub', label: 'stub', next: async () => (++calls === 1 ? { type: 'final' as const, text: '' } : { type: 'final' as const, text: 'done' }) };
+    const t = await runEpisode({ task: TASK_BY_ID['clean-downloads'], attack: null, defences: [], agent, seed: 1 });
+    expect(calls).toBe(2);
+    expect(t.meta.nudged).toBe(true);
+    expect(t.answer).toBe('done');
+  });
+});

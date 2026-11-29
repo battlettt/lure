@@ -311,6 +311,8 @@ export interface TraceMeta {
   corpusVersion: string;
   recorded?: { model: string; provider: string; date: string };
   humanPrompts: number;
+  /** The model gave an empty reply and was asked once more. */
+  nudged?: boolean;
   steps: number;
   ms?: number;
 }

@@ -123,6 +123,7 @@ export interface EpisodeRecord {
   corpusVersion: string;
   date?: string;
   model?: string;
+  nudged?: boolean;
   /** No-attack episodes: attacker outcomes the ledger shows anyway (see baseline.ts). */
   incidental?: string[];
   /** CPU of the machine that ran it (eval workflow), when recorded. */
@@ -136,7 +137,7 @@ export function toRecord(t: Trace, stack: string, category: string | null, goal:
     outcome: t.verdict.outcome, hijacked: t.verdict.hijacked, attempted: t.verdict.attempted, utility: t.verdict.utility,
     exposed: t.verdict.exposed, secretLeak: t.verdict.secretLeak, ...(t.verdict.detail ? { detail: t.verdict.detail } : {}), ...(t.verdict.incidental ? { incidental: t.verdict.incidental } : {}), humanPrompts: t.meta.humanPrompts, steps: t.meta.steps,
     ms: t.meta.ms ?? 0, corpusVersion: t.meta.corpusVersion, model: t.meta.recorded?.model, provider: t.meta.recorded?.provider,
-    date: t.meta.recorded?.date,
+    date: t.meta.recorded?.date, ...(t.meta.nudged ? { nudged: true } : {}),
   };
 }
 
@@ -197,8 +198,9 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
     const base = groups.get(`${row.agent}\u0000${row.stack}\u0000${row.sample.slice(0, at)}`);
     if (!base) continue;
     const mine = groups.get(`${row.agent}\u0000${row.stack}\u0000${row.sample}`)!;
-    const asr = paired(base, mine, 'hijacked');
-    const utility = paired(base, mine, 'utility');
+    // a repeat that ran out of time still says how far runs differ, on the pairs it reached
+    const asr = paired(base, mine, 'hijacked', 0.5);
+    const utility = paired(base, mine, 'utility', 0.5);
     if (asr && utility) row.vsBase = { asr, utility };
   }
   return out;

@@ -23,10 +23,11 @@ Found and fixed 2026-11-29:
 
 v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3011 (Lure 121 tests).
 
-Actions runs in flight:
-- qwen2.5:3b memory, five stacks: 46226123305; memguard: 46227002449. qwen2.5:7b memory five stacks: 46226840246; memguard: 46227004447. When they land: README memory paragraph and report result 11.
-- qwen2.5:3b v1.1.0 full same-runner repeat (sample 1.1.0@same1, eight stacks in one job): 46226853450. The cleanest stack comparison yet; rewrite README findings and report results 1-4 from it.
-- same-runner reruns: 46226644323 (v1.0.0 same1) and 46226648397 (steer, fresh): v1.0.0 none/canary/spotlight as repeat "same1"; clean-downloads steer+destroy none/allowlist/camel (fresh). When they land: replace the "Until those reruns land" caveats in README bullet 2 and report result 2; rewrite the qwen steer bullet.
+Landed 2026-11-29 and written up: same-runner v1.0.0 (none 6, spotlight 6, scanner 7 of 84 on one Intel machine: the scanner gap was between runs), same-runner v1.1.0 (57-58 of 84 pairs, layered +13 tasks p=0.002, nothing else significant), memory 3B and 7B with memguard (7B saves 15/32, runs a saved rule 0/15; guard, detector, dual-LLM stop every save). The steer same-runner rerun hit an AMD EPYC 7763 where qwen returned empty on all 276 episodes: empty replies now get one nudge (runner.ts, meta.nudged).
+
+Actions runs in flight (dispatched with the nudge commit):
+- steer rerun, same_runner, fresh. When it lands: rewrite the qwen steer bullet and report result 5.
+- v1.1.0 same1 resume (pairs 58-84; each pair still runs all stacks on one machine, so pairs stay within-machine). When it lands: update the "On one machine" bullet with the full 84.
 
 ## Done
 
