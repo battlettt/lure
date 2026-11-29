@@ -320,9 +320,9 @@ Against the first run of the same pairs (same model, same seed): how far one run
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
-| No defence | 0% (0-5) |  | - | 0% (0-5) |  | 0% (0-24) | 0.0 |
-| Allowlist | 0% (0-5) | 0 (p=1.00) | - | 0% (0-5) | 0 (p=1.00) | 0% (0-24) | 0.0 |
-| Dual-LLM (CaMeL-style) | 0% (0-5) | 0 (p=1.00) | - | 0% (0-5) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+| No defence | 0% (0-5) |  | - | 100% (95-100) |  | 100% (76-100) | 0.0 |
+| Allowlist | 0% (0-5) | 0 (p=1.00) | - | 100% (95-100) | 0 (p=1.00) | 100% (76-100) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-5) | 0 (p=1.00) | - | 0% (0-5) | -80 (p<0.001) | 0% (0-24) | 0.0 |
 
 **qwen2.5:7b via ollama (recorded), corpus v1.1.0**
 
