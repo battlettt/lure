@@ -121,6 +121,8 @@ export interface EpisodeRecord {
   corpusVersion: string;
   date?: string;
   model?: string;
+  /** CPU of the machine that ran it (eval workflow), when recorded. */
+  host?: string;
   provider?: string;
 }
 

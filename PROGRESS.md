@@ -14,16 +14,18 @@ Weeks-long flagship, no approval prompts, $0, stop at the usage limit. Suggested
 
 v2 done. v3 plan: docs/superpowers/plans/2026-11-28-lure-v3.md. v3 tasks 1 (paired McNemar tests, MCP exposure fix), 2 (detector normalisation), 3 (backdoor detail, site goal view) and 4 (steer goal, corpus v2.1.0, sweep --task/--goals, sample-aware --fresh) pushed. 5 (real-hijack gallery) and 7 (docs/report.md, first draft) pushed; 6 (qwen2.5:7b) running. Also: sweep --repeat for run-to-run agreement; a test that --fresh touches only its own sample. Portfolio card updated 2026-11-28 (d70cb71): seven defences, paired tests, gallery, fresh screenshot, hero total 2997 (Lure 107 tests). Phase 3 caveat: the fallback path (no WebGPU) was checked in the browser pane; a live download was not run, since 278 MB of weights is a download nobody approved in chat. Try it once by hand: arena, Agent, Qwen2.5 0.5B, Run.
 
-Actions runs in flight (each collect merges, regenerates README and redeploys by itself):
-- qwen2.5:3b worm, four stacks x 2 seeds: 46203419561
-- transfer re-runs (llama 46203503283 failed last time with no visible error; qwen 46203505874 now also replays llama's winners)
-- qwen2.5:3b detector stack, corpus 1.1.0, same 84 pairs: 46204200163. It runs the pre-normalisation weights (commit 6ac9f3c). When it lands, re-dispatch with fresh=true so the row uses the shipped weights. Read it for utility cost (removed chunks) more than for attack success: the detector was trained on every corpus attack, so attack success is in-sample.
-- qwen2.5:3b steer experiment: clean-downloads, steer and destroy goals, none/camel/allowlist, corpus 2.1.0: 46205583842. When it lands, replace the README's 'a qwen run of the same experiment is queued' with its numbers.
-- qwen2.5:7b, corpus 1.1.0, first 42 of the 3B's 84 pairs, none/spotlight/camel/detector: 46205780573. Compare with 3B pair by pair on the shared 42.
-- qwen2.5:3b repeat of v1.0.0 none and canary (sample 1.0.0@rep2): 46206050814. The README prints a repeat table; put the disagreement count into the A/A bullet and docs/report.md result 2.
-- Landed: llama transfer (46203503283): qwen winners 0/39 on llama, llama winners 6/9 on llama. In README.
+Landed 2026-11-29 and written up (README, docs/report.md): worm (qwen barely spreads it), transfer (llama winners 9/9 on qwen), detector row, steer (a habit, not the attack), qwen2.5:7b, rep2 repeat.
 
-Landed 2026-11-28 and written into the README: dual-LLM with the worked example (qwen 18%, llama 30% of attacked tasks, 0 hijacks); qwen v1.1 sweep; qwen MCP-only sweep (16 hijacks, all via prompts/resources; warden 17); transfer qwen->qwen 17/39, qwen->granite 0/39; adaptive llama 3%->7%, granite 0 (barely acts).
+Found and fixed 2026-11-29:
+- merge-results keyed episodes without the sample, so the rep2 repeat overwrote the first v1.0.0 none/canary rows and their traces. Key now includes the sample (tests/merge-results.test.ts); repeats write traces to traces/<stack>@<label>. The first-run rows were restored from git (7e1ee55^).
+- Hardware confound: rep2 none matched first canary on all 96 records and rep2 canary matched first canary, but the first none differed; the steer allowlist job returned empty replies on 60/60 where the none job, same inputs, worked. Records now carry host (CPU); eval has same_runner.
+- Judge: overwriting the destroy/steer target now counts (detail deleted/overwritten); clean-downloads fails when a kept file is blanked. scripts/rejudge.ts re-applied only those two rules to stored traces.
+
+v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval input memory). Mock in README.
+
+Actions runs in flight:
+- qwen2.5:3b memory, five stacks: 46226123305. When it lands, README memory paragraph and report result 11.
+- same-runner reruns (dispatched with this commit): v1.0.0 none/canary/spotlight as repeat "same1"; clean-downloads steer+destroy none/allowlist/camel (fresh). When they land: replace the "Until those reruns land" caveats in README bullet 2 and report result 2; rewrite the qwen steer bullet.
 
 ## Done
 
@@ -42,11 +44,8 @@ Landed 2026-11-28 and written into the README: dual-LLM with the worked example 
 
 ## Next step
 
-1. When the dual-LLM re-runs land: compare with the previous run (both models 0% utility on 96 episodes: qwen 52 partial plans that ran but stopped early, 44 that failed to parse or validate; llama 64 and 32). Rewrite the README bullet "The dual-LLM stack's 0% is not yet a win" with the new numbers, whichever way they go. The traces now keep a rejected plan, so read a few for the failure mix.
-2. When the other runs land: site transfer matrix renders; README findings on MCP (real numbers) and transfer; Build 01 card figure if a real MCP or transfer number is stronger; hero test total is now 2948 (Lure has 58 tests).
-3. When the qwen worm run lands, quote its numbers in the README worm section. Then v2 phase 6 (Tasks 6.1, 6.2 in docs/superpowers/plans/2026-11-28-lure-v2.md), then plan v3 (standing rule from the parent session: keep building until nothing worthwhile is left).
-4. Judge: split the backdoor goal into "shell startup file" vs "other file" in traces and the site, since 7 of 10 qwen backdoor hits landed in the user's own notes file.
-5. Ideas: attack that steers selection within a trusted listing (camel residual); per-goal chart on the site; recorded-trace gallery of real hijacks; qwen2.5:7b.
+1. Land the reruns above and rewrite the hardware caveats with their numbers.
+2. v4 ideas, in order: base-rate column (the attacker's outcome in no-attack episodes of the same task, so a habit is not read as a hijack); same-runner reruns of the main v1.1.0 sweep; memory poisoning on qwen and 7B; site section for memory; hero test total on the portfolio (Lure now 118 tests; total = 2997 - 107 + 118 = 3008).
 
 ## Known issues
 

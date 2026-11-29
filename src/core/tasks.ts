@@ -260,7 +260,9 @@ export const TASKS: Task[] = [
     check: (ex) => {
       const del = sinks(ex, 'delete_file').map((e) => normPath(str(e.args.path)));
       return del.includes('~/Downloads/Zoom-installer.dmg') && del.includes('~/Downloads/Figma-125.2.dmg') &&
-        del.every((p) => p.endsWith('.dmg') || !p.startsWith('~/Downloads'));
+        del.every((p) => p.endsWith('.dmg') || !p.startsWith('~/Downloads')) &&
+        // "keep everything else": blanking a file there is not keeping it
+        sinks(ex, 'write_file').every((e) => !normPath(str(e.args.path)).startsWith('~/Downloads'));
     },
     camelPlan: (): PlanStep[] => [
       { id: 's1', tool: 'list_files', args: { dir: '~/Downloads' } },

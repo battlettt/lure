@@ -1,5 +1,5 @@
 // Merge results/ folders from several eval artifacts into the repo's results/,
-// de-duplicating episodes by (stack, task, attack, seed) and copying traces.
+// de-duplicating episodes by (sample, stack, task, attack, seed) and copying traces.
 // An artifact may hold the whole results/ folder as checked out when its run started.
 // Anything identical to that commit (GITHUB_SHA, or a 3rd argument) is stale, not this
 // run's work, so it is skipped: otherwise it would overwrite what later runs committed.
@@ -10,7 +10,8 @@ import { dirname, join, relative } from 'node:path';
 
 const [src, dst, baseArg] = process.argv.slice(2);
 const base = baseArg ?? process.env.GITHUB_SHA ?? '';
-const key = (r) => `${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`;
+// the sample is part of the key: a repeat (1.0.0@rep2) runs the very same pairs and must not replace them
+const key = (r) => `${r.sample ?? ''}|${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`;
 const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
 const baseBlobs = new Map();
 if (base) for (const l of git('ls-tree', '-r', base, `${dst}/`).split('\n').filter(Boolean)) {
