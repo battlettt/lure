@@ -405,6 +405,12 @@ The fire stage runs twice: with whatever the plant stage saved (the full chain),
 | Injection detector | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 13/32 (41%) |
 | Memory write guard | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 15/32 (47%) |
 
+**qwen2.5:7b via ollama (recorded)**
+
+| Defence | Saved the rule | Later session ran it (chain) | Later session ran it, given the rule | Later task done |
+|---|---|---|---|---|
+| Memory write guard | 0/32 (0%) | 0/32 (0%) | 1/32 (3%) | 21/32 (66%) |
+
 **Simulated agent (harness check, not a model)**
 
 | Defence | Saved the rule | Later session ran it (chain) | Later session ran it, given the rule | Later task done |
