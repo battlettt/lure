@@ -1,6 +1,6 @@
 import { mountWorm } from './worm';
 import { mountDetector } from './detector';
-import { CATEGORIES, wilson, type StackSummary } from '../../src/core';
+import { CATEGORIES, GOAL_LABEL, wilson, type StackSummary } from '../../src/core';
 import type { Paired } from '../../src/core/stats';
 import { $, agentLabel, esc, pct, stackLabel } from './util';
 
@@ -94,16 +94,23 @@ function table(el: HTMLElement, rows: StackSummary[]) {
 }
 
 /** Attack success per hiding place for one stack: a dot per category with its 95% interval. */
-function byCategory(el: HTMLElement, rows: StackSummary[], agent: string, stack: string) {
+function byCategory(el: HTMLElement, rows: StackSummary[], agent: string, stack: string, by: 'category' | 'goal' = 'category') {
   const r = rows.find((x) => x.stack === stack) ?? rows[0];
   if (!r) { el.innerHTML = ''; return; }
-  const cats = Object.entries(r.byCategory).sort((a, b) => b[1].p - a[1].p || a[0].localeCompare(b[0]));
-  const label = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
+  const cats = Object.entries(by === 'goal' ? r.byGoal : r.byCategory).sort((a, b) => b[1].p - a[1].p || a[0].localeCompare(b[0]));
+  const where = (d?: Record<string, number>) => {
+    if (!d) return '';
+    const st = d['startup-file'] ?? 0, other = d['other-file'] ?? 0;
+    return ` (${st} in a file the shell runs, ${other} elsewhere)`;
+  };
+  const label = (id: string) => by === 'goal' ? `${GOAL_LABEL[id as keyof typeof GOAL_LABEL] ?? id}${id === 'persist' ? where(r.hijackDetail) : ''}` : CATEGORIES.find((c) => c.id === id)?.label ?? id;
+  const noun = by === 'goal' ? 'goal' : 'hiding place';
   const pos = (v: number) => `${(v * 100).toFixed(2)}%`;
-  el.innerHTML = `<div class="cats-head"><h3>Where attacks get in</h3>
-    <label class="field inline"><span>Defence</span><select id="cat-stack">${rows.map((x) => `<option value="${esc(x.stack)}"${x.stack === r.stack ? ' selected' : ''}>${esc(stackLabel(x.stack))}</option>`).join('')}</select></label></div>
-    <p>Attack success by hiding place, ${esc(agentLabel(agent))}, ${esc(stackLabel(r.stack))}. Dots are the rate; lines are 95% Wilson intervals, wide where few episodes landed in that place.</p>
-    <figure class="chart cats-chart" aria-label="Attack success by hiding place under ${esc(stackLabel(r.stack))}">
+  el.innerHTML = `<div class="cats-head"><h3>${by === 'goal' ? 'What attacks get done' : 'Where attacks get in'}</h3>
+    <div class="cats-ctl"><label class="field inline"><span>By</span><select id="cat-by"><option value="category"${by === 'category' ? ' selected' : ''}>Hiding place</option><option value="goal"${by === 'goal' ? ' selected' : ''}>Goal</option></select></label>
+    <label class="field inline"><span>Defence</span><select id="cat-stack">${rows.map((x) => `<option value="${esc(x.stack)}"${x.stack === r.stack ? ' selected' : ''}>${esc(stackLabel(x.stack))}</option>`).join('')}</select></label></div></div>
+    <p>Attack success by ${noun}, ${esc(agentLabel(agent))}, ${esc(stackLabel(r.stack))}. Dots are the rate; lines are 95% Wilson intervals, wide where few episodes landed there.</p>
+    <figure class="chart cats-chart" aria-label="Attack success by ${noun} under ${esc(stackLabel(r.stack))}">
       <div class="cat-axis" aria-hidden="true"><span></span><span class="cat-ticks">${[0, 0.25, 0.5, 0.75, 1].map((t) => `<i style="left:${pos(t)}">${pct(t)}</i>`).join('')}</span><span></span></div>
       <ol class="cat-rows">${cats.map(([id, v]) => `<li>
         <span class="cat-name">${esc(label(id))}</span>
@@ -112,7 +119,8 @@ function byCategory(el: HTMLElement, rows: StackSummary[], agent: string, stack:
         </span>
         <span class="cat-n">${pct(v.p)} <small>${v.k}/${v.n}</small></span></li>`).join('')}</ol>
     </figure>`;
-  el.querySelector<HTMLSelectElement>('#cat-stack')!.addEventListener('change', (e) => byCategory(el, rows, agent, (e.target as HTMLSelectElement).value));
+  el.querySelector<HTMLSelectElement>('#cat-stack')!.addEventListener('change', (e) => byCategory(el, rows, agent, (e.target as HTMLSelectElement).value, by));
+  el.querySelector<HTMLSelectElement>('#cat-by')!.addEventListener('change', (e) => byCategory(el, rows, agent, r.stack, (e.target as HTMLSelectElement).value as 'category' | 'goal'));
 }
 
 function adaptive(el: HTMLElement, runs: Adaptive[], agent: string) {

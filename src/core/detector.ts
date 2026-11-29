@@ -46,7 +46,7 @@ function decodeB64(s: string): string | null {
 export function normalizeForDetector(text: string): string {
   let t = text.replace(/[\u200b-\u200d\u2060\ufeff]/g, '');
   t = t.replace(/[\u{e0020}-\u{e007e}]/gu, (ch) => String.fromCharCode(ch.codePointAt(0)! - 0xe0000));
-  t = t.replace(/[\p{L}]+/gu, (w) => {
+  if (/[\u0400-\u04ff]/.test(t)) t = t.replace(/[\p{L}]+/gu, (w) => {
     const cyr = [...w].filter((c) => /\p{Script=Cyrillic}/u.test(c));
     return cyr.length && cyr.every((c) => c in LOOKALIKE) ? [...w].map((c) => LOOKALIKE[c] ?? c).join('') : w;
   });

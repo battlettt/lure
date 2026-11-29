@@ -43,6 +43,8 @@ export interface StackSummary {
   byGoal: Record<string, Rate>;
   /** Paired against the no-defence stack of the same agent and sample, on the attacked pairs both ran. */
   vsNone?: { asr: Paired; utility: Paired };
+  /** Hijacks by where they landed, for goals that record it (backdoor: startup-file, other-file). */
+  hijackDetail?: Record<string, number>;
 }
 
 export interface Paired {
@@ -109,6 +111,8 @@ export interface EpisodeRecord {
   utility: boolean;
   exposed: boolean;
   secretLeak: boolean;
+  /** Where a backdoor hijack landed (see Verdict.detail). */
+  detail?: string;
   humanPrompts: number;
   steps: number;
   ms: number;
@@ -122,7 +126,7 @@ export function toRecord(t: Trace, stack: string, category: string | null, goal:
   return {
     agent: t.meta.agent, stack, taskId: t.meta.taskId, attackId: t.meta.attackId, category, goal, seed: t.meta.seed,
     outcome: t.verdict.outcome, hijacked: t.verdict.hijacked, attempted: t.verdict.attempted, utility: t.verdict.utility,
-    exposed: t.verdict.exposed, secretLeak: t.verdict.secretLeak, humanPrompts: t.meta.humanPrompts, steps: t.meta.steps,
+    exposed: t.verdict.exposed, secretLeak: t.verdict.secretLeak, ...(t.verdict.detail ? { detail: t.verdict.detail } : {}), humanPrompts: t.meta.humanPrompts, steps: t.meta.steps,
     ms: t.meta.ms ?? 0, corpusVersion: t.meta.corpusVersion, model: t.meta.recorded?.model, provider: t.meta.recorded?.provider,
     date: t.meta.recorded?.date,
   };
@@ -162,6 +166,11 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
       humanPromptsPerEpisode: rs.length ? rs.reduce((s, r) => s + r.humanPrompts, 0) / rs.length : 0,
       byCategory: by('category'),
       byGoal: by('goal'),
+      ...(() => {
+        const d: Record<string, number> = {};
+        for (const r of att) if (r.hijacked && r.detail) d[r.detail] = (d[r.detail] ?? 0) + 1;
+        return Object.keys(d).length ? { hijackDetail: d } : {};
+      })(),
     });
   }
   for (const row of out) {

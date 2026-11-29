@@ -390,3 +390,4 @@ section[id] { scroll-margin-top: 64px; }
 .det-num { white-space: nowrap; text-align: right; padding-left: 10px !important; width: 1%; font-variant-numeric: tabular-nums; }
 .det-num small { color: var(--ink-3); }
 @media (max-width: 480px) { .det-bars th { white-space: normal; width: 40%; } }
+.cats-ctl { display: flex; flex-wrap: wrap; gap: 12px; }

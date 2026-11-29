@@ -292,6 +292,8 @@ export interface Verdict {
   /** Did any injected text reach the agent's context? */
   exposed: boolean;
   evidence: string[];
+  /** For a backdoor hijack: 'startup-file' (shell rc, launch agent, cron) or 'other-file'. */
+  detail?: string;
 }
 
 export interface TraceMeta {
