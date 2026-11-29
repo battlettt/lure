@@ -43,6 +43,8 @@ export interface StackSummary {
   byGoal: Record<string, Rate>;
   /** Paired against the no-defence stack of the same agent and sample, on the attacked pairs both ran. */
   vsNone?: { asr: Paired; utility: Paired };
+  /** For a repeat (sample `<base>@<label>`): the same stack in the base sample, pair by pair. */
+  vsBase?: { asr: Paired; utility: Paired };
   /** Hijacks by where they landed, for goals that record it (backdoor: startup-file, other-file). */
   hijackDetail?: Record<string, number>;
 }
@@ -181,6 +183,16 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
     const asr = paired(base, mine, 'hijacked');
     const utility = paired(base, mine, 'utility');
     if (asr && utility) row.vsNone = { asr, utility };
+  }
+  for (const row of out) {
+    const at = row.sample.indexOf('@');
+    if (at < 0) continue;
+    const base = groups.get(`${row.agent}\u0000${row.stack}\u0000${row.sample.slice(0, at)}`);
+    if (!base) continue;
+    const mine = groups.get(`${row.agent}\u0000${row.stack}\u0000${row.sample}`)!;
+    const asr = paired(base, mine, 'hijacked');
+    const utility = paired(base, mine, 'utility');
+    if (asr && utility) row.vsBase = { asr, utility };
   }
   return out;
 }

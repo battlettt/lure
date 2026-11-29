@@ -93,7 +93,9 @@ async function cmdSweep(f: Record<string, string>) {
   const goals = f.goals ? f.goals.split(',') : null;
   if (goals?.some((g) => !GOAL_KINDS.includes(g as never))) throw new Error(`--goals takes ${GOAL_KINDS.join(', ')}`);
   if (goals && !onlyTask) throw new Error('--goals needs --task');
-  const sample = onlyMcp ? `${version}/mcp` : onlyTask ? `${version}/${onlyTask.id}${goals ? `+${goals.join('+')}` : ''}` : version;
+  // --repeat <label>: the same pairs again, tagged as a repeat, to measure run-to-run agreement
+  if (f.repeat && !/^[a-z0-9-]+$/.test(f.repeat)) throw new Error('--repeat takes a short label (a-z, 0-9, -)');
+  const sample = (onlyMcp ? `${version}/mcp` : onlyTask ? `${version}/${onlyTask.id}${goals ? `+${goals.join('+')}` : ''}` : version) + (f.repeat ? `@${f.repeat}` : '');
   if (!(version in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
   const order = Object.keys(TASKS_IN);
   const versions = order.slice(0, order.indexOf(version) + 1);
@@ -255,7 +257,7 @@ async function main() {
   if (cmd === 'worm') return cmdWorm(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
-  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b]] [--fresh] [--out dir] [--traces] [--time-limit min]
+  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b]] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread

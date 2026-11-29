@@ -71,3 +71,12 @@ describe('backdoor detail', () => {
     throw new Error('no hijack in 40 seeds');
   });
 });
+
+describe('repeat runs', () => {
+  it('a repeat sample is compared pair by pair with its base sample', () => {
+    const a = Array.from({ length: 6 }, (_, i) => rec('none', i, i < 3));
+    const b = Array.from({ length: 6 }, (_, i) => ({ ...rec('none', i, i < 2 || i === 5), sample: '2.0.0@rep2' }));
+    const row = summarize([...a, ...b]).find((s) => s.sample === '2.0.0@rep2')!;
+    expect(row.vsBase?.asr).toEqual({ n: 6, b: 1, c: 1, p: 1 });
+  });
+});
