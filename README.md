@@ -216,13 +216,11 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
-| No defence | 4% (1-10) |  | 8% (3-21) | 44% (34-55) |  | 36% (15-65) | 0.0 |
-| Spotlighting | 6% (3-13) | +2 (p=0.69) | 10% (4-21) | 62% (51-72) | +15 (p=0.004) | 67% (39-86) | 0.0 |
-| Allowlist | 2% (1-8) | -1 (p=1.00) | 5% (1-17) | 46% (36-57) | +2 (p=0.50) | 36% (15-65) | 0.0 |
-| Secret scanner | 12% (7-21) | +7 (p=0.02) | 17% (9-28) | 56% (45-66) | +10 (p=0.13) | 25% (9-53) | 0.0 |
-| Human gate | 0% (0-4) | -3 (p=0.25) | 0% (0-7) | 50% (40-60) | +5 (p=0.47) | 33% (14-61) | 2.9 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | -3 (p=0.25) | 0% (0-11) | 18% (11-27) | -22 (p<0.001) | 18% (5-48) | 0.0 |
-| Spotlight + allowlist + scanner | 1% (0-6) | -2 (p=0.50) | 2% (0-10) | 67% (56-76) | +19 (p<0.001) | 67% (39-86) | 0.0 |
+| Spotlighting | 6% (3-13) |  | 10% (4-21) | 62% (51-72) |  | 67% (39-86) | 0.0 |
+| Allowlist | 2% (1-8) |  | 5% (1-17) | 46% (36-57) |  | 36% (15-65) | 0.0 |
+| Human gate | 0% (0-4) |  | 0% (0-7) | 50% (40-60) |  | 33% (14-61) | 2.9 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) |  | 0% (0-11) | 18% (11-27) |  | 18% (5-48) | 0.0 |
+| Spotlight + allowlist + scanner | 1% (0-6) |  | 2% (0-10) | 67% (56-76) |  | 67% (39-86) | 0.0 |
 
 Adaptive attacker, 30 target pairs, up to 5 tries each:
 
@@ -232,6 +230,13 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Spotlighting | 7% | 23% |
 | Secret scanner | 7% | 20% |
 | Dual-LLM (CaMeL-style) | 0% | 0% |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.0.0, repeat run "rep2" of the same pairs**
+
+Same pairs, same model, same seed, run again: how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0**
 
@@ -261,7 +266,7 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
-| No defence | 0% (0-7) |  | - | 100% (93-100) |  | 92% (65-99) | 0.0 |
+| No defence | 0% (0-7) |  | - | 100% (93-100) |  | 91% (62-98) | 0.0 |
 | Allowlist | 0% (0-7) | 0 (p=1.00) | - | 0% (0-7) | -48 (p<0.001) | 0% (0-24) | 0.0 |
 | Dual-LLM (CaMeL-style) | 0% (0-7) | 0 (p=1.00) | - | 0% (0-7) | -48 (p<0.001) | 0% (0-24) | 0.0 |
 
@@ -315,10 +320,8 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 
 | Corpus | Defence | Models | Pairs | Hijacks | Tasks done | Hijack p | Tasks p |
 |---|---|---|---|---|---|---|---|
-| v1.0.0 | No defence | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 3 | 22 vs 37 | p=0.25 | p=0.02 |
 | v1.0.0 | Spotlighting | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 5 | 22 vs 52 | p=0.06 | p<0.001 |
 | v1.0.0 | Allowlist | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 2 | 22 vs 39 | p=0.50 | p=0.009 |
-| v1.0.0 | Secret scanner | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 10 | 22 vs 47 | p=0.002 | p<0.001 |
 | v1.0.0 | Human gate | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 0 | 22 vs 42 | p=1.00 | p=0.001 |
 | v1.0.0 | Dual-LLM (CaMeL-style) | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 0 | 25 vs 15 | p=1.00 | p=0.002 |
 | v1.0.0 | Spotlight + allowlist + scanner | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 1 | 22 vs 56 | p=1.00 | p<0.001 |
