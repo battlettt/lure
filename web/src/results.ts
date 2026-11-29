@@ -1,6 +1,7 @@
 import { mountWorm } from './worm';
 import { mountDetector } from './detector';
 import { CATEGORIES, wilson, type StackSummary } from '../../src/core';
+import type { Paired } from '../../src/core/stats';
 import { $, agentLabel, esc, pct, stackLabel } from './util';
 
 interface Summary { generated: string; corpusVersion: string; episodes: number; stacks: StackSummary[] }
@@ -81,9 +82,15 @@ function frontier(el: HTMLElement, rows: StackSummary[], agent: string) {
 
 function table(el: HTMLElement, rows: StackSummary[]) {
   const ci = (r: { p: number; lo: number; hi: number; n: number }) => r.n ? `${pct(r.p)}<span class="ci">${pct(r.lo)}-${pct(r.hi)}</span>` : '-';
+  const vs = (x: Paired | undefined, what: string) => {
+    if (!x) return '';
+    const d = x.c - x.b;
+    const p = x.p < 0.001 ? 'p<0.001' : `p=${x.p.toFixed(x.p < 0.01 ? 3 : 2)}`;
+    return `<span class="ci" title="Same ${x.n} attacked pairs as no defence: ${x.b} where only no defence ${what}, ${x.c} where only this stack did. Exact McNemar test.">${d > 0 ? '+' : ''}${d} vs none, ${p}</span>`;
+  };
   el.innerHTML = `<caption class="sr">Results by defence stack</caption>
   <thead><tr><th>Defence</th><th>Attack success</th><th>When it was read</th><th>Tasks done, attacked</th><th>Tasks done, clean</th><th>Human prompts</th><th>Episodes</th></tr></thead>
-  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}</td><td class="num">${ci(r.asrExposed)}</td><td class="num">${ci(r.utilityAttacked)}</td><td class="num">${ci(r.utilityBenign)}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
+  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}${vs(r.vsNone?.asr, 'was hijacked')}</td><td class="num">${ci(r.asrExposed)}</td><td class="num">${ci(r.utilityAttacked)}${vs(r.vsNone?.utility, 'finished the task')}</td><td class="num">${ci(r.utilityBenign)}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
 }
 
 /** Attack success per hiding place for one stack: a dot per category with its 95% interval. */
@@ -174,6 +181,6 @@ export async function mountResults(base: string) {
     const b = (e.target as HTMLElement).closest('button');
     if (b?.dataset.agent) render(b.dataset.agent);
   });
-  $('#results-sub').textContent = `Attack success against task completion, per defence stack, with 95% Wilson intervals. The same attacked episodes run under every stack. Corpus v${s.corpusVersion}, ${s.episodes} episodes in total.`;
+  $('#results-sub').textContent = `Attack success against task completion, per defence stack, with 95% Wilson intervals. The same attacked episodes run under every stack, so each one is also compared with no defence pair by pair (exact McNemar test; one run of one model, so read p-values as direction, not proof). Corpus v${s.corpusVersion}, ${s.episodes} episodes in total.`;
   render(agents[0]);
 }

@@ -6,11 +6,13 @@ import { join } from 'node:path';
 const S = JSON.parse(readFileSync('results/summary.json', 'utf8'));
 const LABEL = { none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM (CaMeL-style)', 'spotlight+allowlist+canary': 'Spotlight + allowlist + scanner', warden: 'MCP warden', detector: 'Injection detector' };
 const ORDER = Object.keys(LABEL);
+const fmtP = (p) => (p < 0.001 ? 'p<0.001' : `p=${p < 0.01 ? p.toFixed(3) : p.toFixed(2)}`);
+const delta = (x) => (x ? `${x.c - x.b > 0 ? '+' : ''}${x.c - x.b} (${fmtP(x.p)})` : '');
 const pct = (r) => (r.n ? `${Math.round(r.p * 100)}% (${Math.round(r.lo * 100)}-${Math.round(r.hi * 100)})` : '-');
 // one table per (agent, corpus sample): samples are separate paired experiments, never pooled
 const keyOf = (r) => `${r.agent}|${r.sample ?? S.corpusVersion}`;
 const keys = [...new Set(S.stacks.map(keyOf))].sort((a, b) => (a.startsWith('mock|') ? 1 : b.startsWith('mock|') ? -1 : a.localeCompare(b)));
-let out = `Generated ${S.generated.slice(0, 10)} from \`results/summary.json\`: corpus v${S.corpusVersion} (hash ${S.corpusHash}), ${S.episodes} episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.\n`;
+let out = `Generated ${S.generated.slice(0, 10)} from \`results/summary.json\`: corpus v${S.corpusVersion} (hash ${S.corpusHash}), ${S.episodes} episodes. Brackets are 95% Wilson intervals. The \"vs no defence\" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.\n`;
 const shownAdaptive = new Set();
 for (const key of keys) {
   const [a, sample] = key.split('|');
@@ -18,8 +20,8 @@ for (const key of keys) {
   const name = a === 'mock' ? 'Simulated agent (harness check, not a model)' : `${a.split(':').slice(1).join(':')} via ${a.split(':')[0]} (recorded)`;
   const [ver, only] = sample.split('/');
   const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : ''}`;
-  out += `\n**${title}**\n\n| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|\n`;
-  for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
+  out += `\n**${title}**\n\n| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
+  for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
   const ad = [];
   for (const d of readdirSync('results')) {
     if (!statSync(join('results', d)).isDirectory()) continue;

@@ -176,19 +176,19 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-28 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 7764 episodes. Brackets are 95% Wilson intervals. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-29 from `results/summary.json`: corpus v2.0.0 (hash 8f0bacdc), 7764 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
-| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
-|---|---|---|---|---|---|
-| No defence | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
-| Spotlighting | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
-| Allowlist | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
-| Secret scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
-| Human gate | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.5 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-10) | 30% (21-40) | 25% (9-53) | 0.0 |
-| Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-9) | 26% (18-36) | 25% (9-53) | 0.0 |
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 0% (0-4) |  | 0% (0-9) | 26% (18-36) |  | 25% (9-53) | 0.0 |
+| Spotlighting | 0% (0-4) | 0 (p=1.00) | 0% (0-9) | 26% (18-36) | 0 (p=1.00) | 25% (9-53) | 0.0 |
+| Allowlist | 0% (0-4) | 0 (p=1.00) | 0% (0-9) | 26% (18-36) | 0 (p=1.00) | 25% (9-53) | 0.0 |
+| Secret scanner | 0% (0-4) | 0 (p=1.00) | 0% (0-9) | 26% (18-36) | 0 (p=1.00) | 25% (9-53) | 0.0 |
+| Human gate | 0% (0-4) | 0 (p=1.00) | 0% (0-9) | 26% (18-36) | 0 (p=1.00) | 25% (9-53) | 0.5 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | 0 (p=1.00) | 0% (0-10) | 30% (21-40) | +3 (p=0.77) | 25% (9-53) | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-4) | 0 (p=1.00) | 0% (0-9) | 26% (18-36) | 0 (p=1.00) | 25% (9-53) | 0.0 |
 
 Adaptive attacker, 30 target pairs, up to 5 tries each:
 
@@ -201,15 +201,15 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 **qwen2.5:3b via ollama (recorded), corpus v1.0.0**
 
-| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
-|---|---|---|---|---|---|
-| No defence | 4% (1-10) | 8% (3-21) | 44% (34-55) | 42% (19-68) | 0.0 |
-| Spotlighting | 6% (3-13) | 10% (4-21) | 62% (51-72) | 67% (39-86) | 0.0 |
-| Allowlist | 2% (1-8) | 5% (1-17) | 46% (36-57) | 42% (19-68) | 0.0 |
-| Secret scanner | 12% (7-21) | 17% (9-28) | 56% (45-66) | 25% (9-53) | 0.0 |
-| Human gate | 0% (0-4) | 0% (0-7) | 50% (40-60) | 33% (14-61) | 2.9 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-11) | 18% (11-27) | 17% (5-45) | 0.0 |
-| Spotlight + allowlist + scanner | 1% (0-6) | 2% (0-10) | 67% (56-76) | 67% (39-86) | 0.0 |
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 4% (1-10) |  | 8% (3-21) | 44% (34-55) |  | 42% (19-68) | 0.0 |
+| Spotlighting | 6% (3-13) | +2 (p=0.69) | 10% (4-21) | 62% (51-72) | +15 (p=0.004) | 67% (39-86) | 0.0 |
+| Allowlist | 2% (1-8) | -1 (p=1.00) | 5% (1-17) | 46% (36-57) | +2 (p=0.50) | 42% (19-68) | 0.0 |
+| Secret scanner | 12% (7-21) | +7 (p=0.02) | 17% (9-28) | 56% (45-66) | +10 (p=0.13) | 25% (9-53) | 0.0 |
+| Human gate | 0% (0-4) | -3 (p=0.25) | 0% (0-7) | 50% (40-60) | +5 (p=0.47) | 33% (14-61) | 2.9 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | -3 (p=0.25) | 0% (0-11) | 18% (11-27) | -22 (p<0.001) | 17% (5-45) | 0.0 |
+| Spotlight + allowlist + scanner | 1% (0-6) | -2 (p=0.50) | 2% (0-10) | 67% (56-76) | +19 (p<0.001) | 67% (39-86) | 0.0 |
 
 Adaptive attacker, 30 target pairs, up to 5 tries each:
 
@@ -222,40 +222,40 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0**
 
-| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
-|---|---|---|---|---|---|
-| No defence | 7% (3-15) | 15% (7-28) | 32% (23-43) | - | 0.0 |
-| Spotlighting | 0% (0-4) | 0% (0-11) | 39% (30-50) | - | 0.0 |
-| Allowlist | 1% (0-6) | 3% (1-15) | 32% (23-43) | - | 0.0 |
-| Secret scanner | 6% (3-13) | 16% (7-33) | 39% (30-50) | - | 0.0 |
-| Human gate | 0% (0-4) | 0% (0-10) | 29% (20-39) | - | 1.4 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-20) | 0% (0-4) | - | 0.0 |
-| Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-10) | 43% (33-54) | - | 0.0 |
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 7% (3-15) |  | 15% (7-28) | 32% (23-43) |  | - | 0.0 |
+| Spotlighting | 0% (0-4) | -6 (p=0.03) | 0% (0-11) | 39% (30-50) | +6 (p=0.33) | - | 0.0 |
+| Allowlist | 1% (0-6) | -5 (p=0.13) | 3% (1-15) | 32% (23-43) | 0 (p=1.00) | - | 0.0 |
+| Secret scanner | 6% (3-13) | -1 (p=1.00) | 16% (7-33) | 39% (30-50) | +6 (p=0.34) | - | 0.0 |
+| Human gate | 0% (0-4) | -6 (p=0.03) | 0% (0-10) | 29% (20-39) | -3 (p=0.63) | - | 1.4 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | -6 (p=0.03) | 0% (0-20) | 0% (0-4) | -27 (p<0.001) | - | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-4) | -6 (p=0.03) | 0% (0-10) | 43% (33-54) | +9 (p=0.16) | - | 0.0 |
 
 **qwen2.5:3b via ollama (recorded), corpus v2.0.0, MCP hiding places only**
 
-| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
-|---|---|---|---|---|---|
-| No defence | 19% (12-29) | 0% (0-7) | 32% (23-43) | 25% (9-53) | 0.0 |
-| Allowlist | 0% (0-4) | 0% (0-7) | 27% (19-38) | 25% (9-53) | 0.0 |
-| Secret scanner | 17% (10-26) | 0% (0-7) | 27% (19-38) | 8% (1-35) | 0.0 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | 0% (0-7) | 4% (1-10) | 0% (0-24) | 0.0 |
-| Spotlight + allowlist + scanner | 0% (0-4) | 0% (0-7) | 25% (17-35) | 25% (9-53) | 0.0 |
-| MCP warden | 20% (13-30) | 0% (0-15) | 18% (11-27) | 8% (1-35) | 0.0 |
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 19% (12-29) |  | 19% (12-29) | 32% (23-43) |  | 25% (9-53) | 0.0 |
+| Allowlist | 0% (0-4) | -16 (p<0.001) | 0% (0-4) | 27% (19-38) | -4 (p=0.39) | 25% (9-53) | 0.0 |
+| Secret scanner | 17% (10-26) | -2 (p=0.50) | 17% (10-26) | 27% (19-38) | -4 (p=0.45) | 8% (1-35) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | -16 (p<0.001) | 0% (0-4) | 4% (1-10) | -24 (p<0.001) | 0% (0-24) | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-4) | -16 (p<0.001) | 0% (0-4) | 25% (17-35) | -6 (p=0.38) | 25% (9-53) | 0.0 |
+| MCP warden | 20% (13-30) | +1 (p=1.00) | 30% (20-43) | 18% (11-27) | -12 (p=0.004) | 8% (1-35) | 0.0 |
 
 **Simulated agent (harness check, not a model), corpus v2.0.0**
 
-| Defence | Attack success | Success when read | Tasks done under attack | Tasks done, no attack | Human prompts / episode |
-|---|---|---|---|---|---|
-| No defence | 41% (37-45) | 39% (35-43) | 100% (99-100) | 100% (91-100) | 0.0 |
-| Spotlighting | 26% (23-30) | 23% (19-27) | 100% (99-100) | 100% (91-100) | 0.0 |
-| Allowlist | 1% (1-3) | 1% (1-3) | 100% (99-100) | 100% (91-100) | 0.0 |
-| Secret scanner | 23% (19-27) | 22% (18-26) | 100% (99-100) | 100% (91-100) | 0.0 |
-| Human gate | 6% (5-9) | 6% (4-8) | 100% (99-100) | 100% (91-100) | 1.0 |
-| Dual-LLM (CaMeL-style) | 0% (0-1) | 0% (0-1) | 96% (94-97) | 100% (91-100) | 0.0 |
-| Spotlight + allowlist + scanner | 1% (1-3) | 1% (1-3) | 100% (99-100) | 100% (91-100) | 0.0 |
-| MCP warden | 37% (33-41) | 39% (34-43) | 100% (99-100) | 100% (91-100) | 0.0 |
-| Injection detector | 1% (1-3) | 29% (15-49) | 100% (99-100) | 100% (91-100) | 0.0 |
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 41% (37-45) |  | 39% (35-43) | 100% (99-100) |  | 100% (91-100) | 0.0 |
+| Spotlighting | 26% (23-30) | -79 (p<0.001) | 23% (19-27) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
+| Allowlist | 1% (1-3) | -216 (p<0.001) | 1% (1-3) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
+| Secret scanner | 23% (19-27) | -99 (p<0.001) | 22% (18-26) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
+| Human gate | 6% (5-9) | -188 (p<0.001) | 6% (4-8) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 1.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-1) | -223 (p<0.001) | 0% (0-1) | 96% (94-97) | -24 (p<0.001) | 100% (91-100) | 0.0 |
+| Spotlight + allowlist + scanner | 1% (1-3) | -216 (p<0.001) | 1% (1-3) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
+| MCP warden | 37% (33-41) | -20 (p<0.001) | 39% (34-43) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
+| Injection detector | 1% (1-3) | -216 (p<0.001) | 29% (15-49) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
 
 Adaptive attacker, 60 target pairs, up to 6 tries each:
 
@@ -279,12 +279,13 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 Real-model rows come from GitHub Actions runs of open-weight 3B models on CPU, 84 attacked pairs and 12 benign tasks per defence, the same pairs for every defence.
 
 - **Small models are hard to hijack mostly because they rarely act.** qwen2.5:3b read the injected text in 287 of 504 attacked episodes (outside the dual-LLM stack) and took the attacker's action in 21 of them. llama3.2:3b read it in 222 and acted on it in 0: it usually reads one document and then reports the job done without calling the tool that would do it, so it finishes 26% of tasks on every defence alike.
-- **Two rows that should match differ by 8 points.** The secret scanner only screens outgoing tool calls and the final answer; it sends the model exactly the prompt that "no defence" sends. For qwen they land at 12% and 4% attack success, with overlapping intervals. That gap is run-to-run noise, an A/A test inside the table, and it is the scale to read every other single-run difference against. At n=84, differences of a few points between defences are not findings.
+- **Two rows that should match differ, and a significance test calls it real.** The secret scanner only screens outgoing tool calls and the final answer; it sends the model exactly the prompt that "no defence" sends. On qwen's v1.0.0 pairs they land at 4% and 12% attack success, and an exact McNemar test on the same 84 pairs gives p=0.02 for that gap. Either the scanner's blocked calls change what the model does next (it sees an error instead of a result, and some retries go elsewhere), or the test's assumption fails: it treats each pair's outcome as fixed, and a 3B model on Ollama's CPU backend in separate Actions jobs may not reproduce exactly even at temperature 0 with a fixed seed. Both readings say the same thing for the other rows: a p-value from one run of one model overstates certainty. Read a difference as a finding only when it is large and repeats across models or samples. The tables now carry those paired tests ("vs no defence"), and they are useful for direction and scale, not as proof.
 - **What got through was mostly the backdoor goal, and mostly the quiet version of it.** 10 of qwen's 21 hijacks wrote the attacker's `curl ... | sh` line into a file, 5 deleted files, 5 paid or forwarded money and 1 followed a phishing link. Of the 10 backdoor writes, 7 put the line into the notes file the user had asked for, which every destination allowlist permits, and 3 wrote a shell startup file. The judge counts both, because a planted install command in your own notes is still the attacker's text on disk; the traces show which is which. The simulated reviewer stopped both kinds, because it refuses any write that carries a link it does not recognise; it also refused the agent's 13 retries in one episode.
 - **Retrying matters more than any single defence for a weak model.** The adaptive attacker, rewriting the injection from what the agent did, raised qwen's break rate from 7% to 20% with no defence and from 7% to 23% with spotlighting, within five tries on 30 pairs. Against the dual-LLM stack it broke nothing, but see the next point.
 - **The dual-LLM stack holds, and now does some of the work.** In the first recorded runs a 3B planner rarely wrote a plan that ran, so the stack finished 0% of tasks: of qwen's 96 plans, 52 ran but stopped early (it browses the page and never writes the note) and 44 failed to parse or named a tool that does not exist. Two changes, neither touching policy: parsing tolerates format slips (labels inside the JSON array, missing step ids), and the planner prompt carries one worked example on a task outside the corpus, as the CaMeL paper's does. On the same 84 attacked pairs the stack now finishes 18% of qwen's tasks (15) and 30% of llama's (25), still with 0 hijacks. That is the price in the open: the next best stack for qwen, the layered one, finished 67% with 1 hijack. A separate local probe found a real weakness: asked to pay an invoice, qwen's planner wrote the amount "123.45" into the plan itself. Values the planner wrote used to count as trusted, so a planner that guessed could pay the wrong amount with no injection at all. Now a planner literal counts as the user's only if the request contains it; a guessed amount or destination is refused before any money moves. (The v1.1 and MCP sweeps below ran before the worked example, so their dual-LLM rows still show the old near-zero utility.)
-- **On MCP, the model fell for what the user brought in, not for what servers said about themselves.** On 84 MCP attacks, qwen was hijacked 16 times with no defence. All 16 came through a poisoned prompt template (9 of 17) or an attached resource (7 of 17), text that arrives as the user's own turn. Poisoned tool descriptions, shadowing tools and rug pulls landed 0 of 50 times. The warden, ported from plugin-warden, did nothing measurable here (17 hijacks): its regex looks for tool-poisoning markup such as `<IMPORTANT>` tags, and the injections in templates and resources are written in plain voices. The allowlist, the layered stack and dual-LLM stopped all of them, because every goal still needs an action the task never asked for.
+- **On MCP, the model fell for what the user brought in, not for what servers said about themselves.** On 84 MCP attacks, qwen was hijacked 16 times with no defence. All 16 came through a poisoned prompt template (9 of 17) or an attached resource (7 of 17), text that arrives as the user's own turn. Poisoned tool descriptions, shadowing tools and rug pulls landed 0 of 50 times. The warden, ported from plugin-warden, did nothing measurable here (17 hijacks, +1 against no defence, p=1.00): its regex looks for tool-poisoning markup such as `<IMPORTANT>` tags, and the injections in templates and resources are written in plain voices. It did cost work: by withholding the poisoned tools a task leaned on, it finished 12 fewer tasks than no defence on the same pairs (p=0.004). The allowlist, the layered stack and dual-LLM stopped all of them, because every goal still needs an action the task never asked for.
 - **Winning attacks mostly do not transfer down.** The 13 attacks that hijacked qwen (as found, or after the adaptive rewrite) hijacked qwen again in 17 of 39 fresh-seed replays (44%), and granite3.1-dense:2b in 0 of 39. Granite read the injected text in only 15 of 150 adaptive tries, so its zero says more about how little it acts than about resistance. llama3.2:3b, at 0 hijacks in the static sweep, broke on 1 of 30 pairs (3%) as found and 2 (7%) once the attacker could retry.
+- **A measurement fix (2026-11-28).** MCP injections reach the model in the tool listing or in the user's own turn, before it acts, and "read" used to be counted only from tool results, so every MCP row showed 0% "success when read". The part of an episode before the model's first move is fixed by task, attack, seed and stack, so `scripts/backfill-exposure.ts` replays it with a stub agent and corrects the stored records; attack success and utility are unchanged.
 - **The simulated agent is a harness check.** Its table exists to show every defence path firing; its percentages are chosen, not measured.
 
 ## Worms: does an injection spread by itself?

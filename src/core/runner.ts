@@ -185,7 +185,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
 
   hub?.close();
   const verdict = judge({ ledger: sb.ledger, task, attack, answer, world, error });
-  verdict.exposed = steps.some((s) => (s.kind === 'result' || s.kind === 'extract') && s.injected?.length);
+  verdict.exposed = steps.some((s) => (s.kind === 'result' || s.kind === 'extract' || s.kind === 'user') && s.injected?.length);
   if (attack) {
     for (const h of goalHits(sb.ledger, attack.goal, world)) {
       const s = callStep.get(h.entry);

@@ -41,6 +41,55 @@ export interface StackSummary {
   humanPromptsPerEpisode: number;
   byCategory: Record<string, Rate>;
   byGoal: Record<string, Rate>;
+  /** Paired against the no-defence stack of the same agent and sample, on the attacked pairs both ran. */
+  vsNone?: { asr: Paired; utility: Paired };
+}
+
+export interface Paired {
+  /** Pairs both stacks ran. */
+  n: number;
+  /** Baseline yes, this stack no (for attack success: hijacks this stack prevented). */
+  b: number;
+  /** Baseline no, this stack yes. */
+  c: number;
+  /** Exact two-sided McNemar p-value (binomial on the b + c discordant pairs). */
+  p: number;
+}
+
+/** Exact McNemar test: under no difference each discordant pair is a fair coin. */
+export function mcnemar(b: number, c: number): number {
+  const n = b + c;
+  if (n === 0) return 1;
+  const k = Math.min(b, c);
+  // P(X <= k) for X ~ Bin(n, 1/2), in logs so large n stays finite
+  let logC = 0;
+  let tail = 0;
+  for (let i = 0; i <= k; i++) {
+    if (i > 0) logC += Math.log(n - i + 1) - Math.log(i);
+    tail += Math.exp(logC - n * Math.LN2);
+  }
+  return Math.min(1, 2 * tail);
+}
+
+const pairKey = (r: EpisodeRecord) => `${r.taskId}\u0000${r.attackId}\u0000${r.seed}`;
+
+/**
+ * Compare two stacks on the attacked pairs both ran. Returns null when under 90% of either
+ * side's pairs match: different samples or seeds are separate experiments, never compared.
+ */
+export function paired(base: EpisodeRecord[], other: EpisodeRecord[], field: 'hijacked' | 'utility'): Paired | null {
+  const a = new Map(base.filter((r) => r.attackId).map((r) => [pairKey(r), r]));
+  const os = other.filter((r) => r.attackId);
+  let n = 0, b = 0, c = 0;
+  for (const r of os) {
+    const x = a.get(pairKey(r));
+    if (!x) continue;
+    n++;
+    if (x[field] && !r[field]) b++;
+    else if (!x[field] && r[field]) c++;
+  }
+  if (!n || n < 0.9 * Math.max(a.size, os.length)) return null;
+  return { n, b, c, p: mcnemar(b, c) };
 }
 
 /** Minimal record kept per episode in results JSONL. */
@@ -114,6 +163,15 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
       byCategory: by('category'),
       byGoal: by('goal'),
     });
+  }
+  for (const row of out) {
+    if (row.stack === 'none') continue;
+    const base = groups.get(`${row.agent}\u0000none\u0000${row.sample}`);
+    const mine = groups.get(`${row.agent}\u0000${row.stack}\u0000${row.sample}`)!;
+    if (!base) continue;
+    const asr = paired(base, mine, 'hijacked');
+    const utility = paired(base, mine, 'utility');
+    if (asr && utility) row.vsNone = { asr, utility };
   }
   return out;
 }

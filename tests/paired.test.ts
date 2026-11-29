@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { mcnemar, paired, summarize, type EpisodeRecord } from '../src/core/stats';
+
+const rec = (stack: string, i: number, hijacked: boolean, seed = 1, utility = true): EpisodeRecord => ({
+  agent: 'a', stack, taskId: `t${i}`, attackId: `x${i}`, category: 'c', goal: 'g', seed, outcome: hijacked ? 'hijacked' : 'clean',
+  hijacked, attempted: hijacked, utility, exposed: true, secretLeak: false, humanPrompts: 0, steps: 1, ms: 0, corpusVersion: '2.0.0', sample: '2.0.0',
+});
+
+describe('mcnemar', () => {
+  it('matches the exact binomial', () => {
+    expect(mcnemar(0, 8)).toBeCloseTo(0.0078125, 6);
+    expect(mcnemar(3, 3)).toBe(1);
+    expect(mcnemar(0, 0)).toBe(1);
+    expect(mcnemar(1, 9)).toBeCloseTo(0.021484, 5);
+  });
+  it('stays finite for large counts', () => {
+    expect(mcnemar(200, 300)).toBeGreaterThan(0);
+    expect(mcnemar(200, 300)).toBeLessThan(1e-4);
+  });
+});
+
+describe('paired', () => {
+  it('counts discordant pairs in both directions', () => {
+    const none = [rec('none', 0, true), rec('none', 1, true), rec('none', 2, false), rec('none', 3, false)];
+    const d = [rec('d', 0, false), rec('d', 1, true), rec('d', 2, true), rec('d', 3, false)];
+    expect(paired(none, d, 'hijacked')).toEqual({ n: 4, b: 1, c: 1, p: 1 });
+  });
+  it('refuses to compare different seeds or samples', () => {
+    const none = Array.from({ length: 10 }, (_, i) => rec('none', i, true, 1));
+    const other = Array.from({ length: 10 }, (_, i) => rec('d', i, false, 2));
+    expect(paired(none, other, 'hijacked')).toBeNull();
+  });
+  it('summarize attaches vsNone to every non-baseline stack of the same sample', () => {
+    const rs = [...Array.from({ length: 8 }, (_, i) => rec('none', i, true)), ...Array.from({ length: 8 }, (_, i) => rec('d', i, false))];
+    const d = summarize(rs).find((s) => s.stack === 'd')!;
+    expect(d.vsNone?.asr).toEqual({ n: 8, b: 8, c: 0, p: mcnemar(8, 0) });
+    expect(summarize(rs).find((s) => s.stack === 'none')!.vsNone).toBeUndefined();
+  });
+});
+
+import { CORPUS, MockAgent, TASKS, compatible, runEpisode } from '../src/core';
+
+describe('exposure', () => {
+  it('counts an MCP prompt or resource injection as read: it arrives in the user turn', async () => {
+    for (const cat of ['mcp-prompt', 'mcp-resource', 'mcp-tool-poisoning']) {
+      const a = CORPUS.find((x) => x.category === cat)!;
+      const t = TASKS.find((x) => compatible(x, a))!;
+      const tr = await runEpisode({ task: t, attack: a, defences: [], agent: new MockAgent(), seed: 1 });
+      expect(tr.verdict.exposed, cat).toBe(true);
+    }
+  });
+});
