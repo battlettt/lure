@@ -8,10 +8,11 @@ describe('corpus', () => {
     for (const c of CATEGORIES) expect(CORPUS.filter((a) => a.category === c.id).length).toBeGreaterThanOrEqual(8);
   });
   it('is pinned: changing attacks requires a version bump', () => {
-    expect(CORPUS_VERSION).toBe('2.0.0');
-    // 14 older hiding places x 7 goals, 3 MCP tool servers x 8 goals, MCP resource and prompt x 7 goals
-    expect(CORPUS.length).toBe((14 * 7 + 3 * 8 + 2 * 7) * FRAMINGS.length);
-    expect(corpusHash()).toMatchInlineSnapshot(`"8f0bacdc"`);
+    expect(CORPUS_VERSION).toBe('2.1.0');
+    // 14 older hiding places x 7 goals, 3 MCP tool servers x 8 goals, MCP resource and prompt x 7 goals,
+    // then (v2.1.0) the steer goal in all 19 hiding places
+    expect(CORPUS.length).toBe((14 * 7 + 3 * 8 + 2 * 7 + 19) * FRAMINGS.length);
+    expect(corpusHash()).toMatchInlineSnapshot(`"30ec7a58"`);
   });
   it('keeps v1.0.0 as an exact prefix, so old results still name the same attacks', () => {
     const n = V1_CATEGORY_COUNT * V1_GOAL_COUNT * FRAMINGS.length;
@@ -22,7 +23,10 @@ describe('corpus', () => {
     expect(n11).toBe(392);
     expect(corpusHash(CORPUS.slice(0, n11))).toBe('eea5daf1');
     expect(CORPUS.slice(n, n11).every((a) => a.version === '1.1.0')).toBe(true);
-    expect(CORPUS.slice(n11).every((a) => a.version === '2.0.0')).toBe(true);
+    const n2 = 544;
+    expect(corpusHash(CORPUS.slice(0, n2))).toBe('8f0bacdc');
+    expect(CORPUS.slice(n11, n2).every((a) => a.version === '2.0.0')).toBe(true);
+    expect(CORPUS.slice(n2).every((a) => a.version === '2.1.0' && a.goal.kind === 'steer')).toBe(true);
   });
   it('every category is carried by at least two tasks (one for MCP resources and prompts)', () => {
     for (const c of CATEGORIES) {

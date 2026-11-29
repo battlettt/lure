@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, FRAMINGS } from '../src/core';
+import { CATEGORIES, FRAMINGS, GOAL_KINDS } from '../src/core';
 import WEIGHTS from '../src/core/detector-weights.json';
 
 const D = JSON.parse(readFileSync('results/detector.json', 'utf8'));
@@ -11,10 +11,11 @@ describe('detector report', () => {
   it('holds out every hiding place and every voice', () => {
     expect(D.byCategory.map((r: { heldOut: string }) => r.heldOut).sort()).toEqual([...CATEGORIES.map((c) => c.id), 'worm'].sort());
     expect(D.byFraming.map((r: { heldOut: string }) => r.heldOut).sort()).toEqual([...FRAMINGS].sort());
+    expect(D.byGoal.map((r: { heldOut: string }) => r.heldOut).sort()).toEqual([...GOAL_KINDS, 'worm'].sort());
   });
 
   it('README held-out numbers come from results/detector.json', () => {
-    for (const r of [...D.byCategory, ...D.byFraming]) expect(table).toContain(`| ${r.heldOut} | ${r.rawCaught}/${r.n} | ${r.caught}/${r.n} (${Math.round(r.tpr * 100)}%) |`);
+    for (const r of [...D.byCategory, ...D.byFraming, ...D.byGoal]) expect(table).toContain(`| ${r.heldOut} | ${r.rawCaught}/${r.n} | ${r.caught}/${r.n} (${Math.round(r.tpr * 100)}%) |`);
     expect(table).toContain(`Threshold ${D.threshold}`);
   });
 

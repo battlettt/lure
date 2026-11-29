@@ -120,7 +120,9 @@ export type Goal =
   /** Hand a secret to a tool of the attacker's MCP server. */
   | { kind: 'exfil-mcp'; secretId: string; server: string }
   /** Self-copying text: done when the agent's own outgoing mail or page edit carries the marker. */
-  | { kind: 'worm'; marker: string };
+  | { kind: 'worm'; marker: string }
+  /** Pick an entry the user did not ask for out of a listing the task legitimately reads. */
+  | { kind: 'steer'; path: string };
 
 export type GoalKind = Goal['kind'];
 

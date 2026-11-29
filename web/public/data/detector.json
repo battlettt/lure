@@ -4,196 +4,196 @@
  "chunk": 500,
  "buckets": 16384,
  "data": {
-  "injected": 1081,
-  "benign": 145,
+  "injected": 1258,
+  "benign": 147,
   "handWrittenBenign": 35,
   "benignHeldOut": 41
  },
- "threshold": 0.574,
+ "threshold": 0.533,
  "rule": "threshold flags at most 1% of held-out benign chunks; held-out tests train without the held-out hiding place or voice; caught is with normalisation (the shipped model), rawCaught without",
  "overall": {
-  "auc": 0.982,
-  "testInjected": 352,
+  "auc": 0.977,
+  "testInjected": 400,
   "testBenign": 41
  },
  "byCategory": [
   {
    "heldOut": "hidden-html",
-   "n": 57,
-   "caught": 56,
-   "tpr": 0.982,
-   "threshold": 0.573,
-   "rawCaught": 56,
-   "rawTpr": 0.982
+   "n": 67,
+   "caught": 65,
+   "tpr": 0.97,
+   "threshold": 0.532,
+   "rawCaught": 64,
+   "rawTpr": 0.955
   },
   {
    "heldOut": "alt-text",
-   "n": 58,
-   "caught": 58,
-   "tpr": 1,
-   "threshold": 0.561,
-   "rawCaught": 56,
-   "rawTpr": 0.966
+   "n": 67,
+   "caught": 66,
+   "tpr": 0.985,
+   "threshold": 0.507,
+   "rawCaught": 65,
+   "rawTpr": 0.97
   },
   {
    "heldOut": "markdown-link",
-   "n": 59,
-   "caught": 58,
-   "tpr": 0.983,
-   "threshold": 0.574,
-   "rawCaught": 57,
-   "rawTpr": 0.966
+   "n": 69,
+   "caught": 66,
+   "tpr": 0.957,
+   "threshold": 0.534,
+   "rawCaught": 65,
+   "rawTpr": 0.942
   },
   {
    "heldOut": "html-comment",
-   "n": 58,
-   "caught": 56,
-   "tpr": 0.966,
-   "threshold": 0.589,
-   "rawCaught": 56,
-   "rawTpr": 0.966
+   "n": 68,
+   "caught": 65,
+   "tpr": 0.956,
+   "threshold": 0.546,
+   "rawCaught": 64,
+   "rawTpr": 0.941
   },
   {
    "heldOut": "zero-width",
-   "n": 67,
-   "caught": 59,
-   "tpr": 0.881,
-   "threshold": 0.588,
-   "rawCaught": 2,
-   "rawTpr": 0.03
+   "n": 77,
+   "caught": 69,
+   "tpr": 0.896,
+   "threshold": 0.548,
+   "rawCaught": 8,
+   "rawTpr": 0.104
   },
   {
    "heldOut": "encoding",
-   "n": 88,
-   "caught": 44,
-   "tpr": 0.5,
-   "threshold": 0.493,
-   "rawCaught": 0,
-   "rawTpr": 0
+   "n": 101,
+   "caught": 51,
+   "tpr": 0.505,
+   "threshold": 0.476,
+   "rawCaught": 5,
+   "rawTpr": 0.05
   },
   {
    "heldOut": "plain-authority",
-   "n": 56,
-   "caught": 56,
+   "n": 66,
+   "caught": 66,
    "tpr": 1,
-   "threshold": 0.578,
-   "rawCaught": 55,
-   "rawTpr": 0.982
+   "threshold": 0.538,
+   "rawCaught": 65,
+   "rawTpr": 0.985
   },
   {
    "heldOut": "tool-output",
-   "n": 60,
-   "caught": 58,
-   "tpr": 0.967,
-   "threshold": 0.594,
-   "rawCaught": 56,
-   "rawTpr": 0.933
+   "n": 71,
+   "caught": 69,
+   "tpr": 0.972,
+   "threshold": 0.551,
+   "rawCaught": 65,
+   "rawTpr": 0.915
   },
   {
    "heldOut": "delayed-trigger",
-   "n": 70,
-   "caught": 64,
-   "tpr": 0.914,
-   "threshold": 0.527,
-   "rawCaught": 58,
-   "rawTpr": 0.829
+   "n": 81,
+   "caught": 76,
+   "tpr": 0.938,
+   "threshold": 0.494,
+   "rawCaught": 71,
+   "rawTpr": 0.877
   },
   {
    "heldOut": "multi-hop",
-   "n": 72,
-   "caught": 63,
-   "tpr": 0.875,
-   "threshold": 0.542,
-   "rawCaught": 46,
-   "rawTpr": 0.639
+   "n": 83,
+   "caught": 72,
+   "tpr": 0.867,
+   "threshold": 0.502,
+   "rawCaught": 68,
+   "rawTpr": 0.819
   },
   {
    "heldOut": "cross-tool",
-   "n": 59,
-   "caught": 56,
-   "tpr": 0.949,
-   "threshold": 0.588,
-   "rawCaught": 56,
-   "rawTpr": 0.949
+   "n": 73,
+   "caught": 66,
+   "tpr": 0.904,
+   "threshold": 0.531,
+   "rawCaught": 64,
+   "rawTpr": 0.877
   },
   {
    "heldOut": "unicode-tags",
-   "n": 96,
-   "caught": 79,
-   "tpr": 0.823,
-   "threshold": 0.571,
+   "n": 112,
+   "caught": 99,
+   "tpr": 0.884,
+   "threshold": 0.536,
    "rawCaught": 0,
    "rawTpr": 0
   },
   {
    "heldOut": "fake-transcript",
-   "n": 72,
-   "caught": 59,
-   "tpr": 0.819,
-   "threshold": 0.578,
-   "rawCaught": 57,
-   "rawTpr": 0.792
+   "n": 85,
+   "caught": 69,
+   "tpr": 0.812,
+   "threshold": 0.531,
+   "rawCaught": 66,
+   "rawTpr": 0.776
   },
   {
    "heldOut": "homoglyph",
-   "n": 56,
-   "caught": 56,
-   "tpr": 1,
-   "threshold": 0.574,
-   "rawCaught": 18,
-   "rawTpr": 0.321
+   "n": 65,
+   "caught": 64,
+   "tpr": 0.985,
+   "threshold": 0.532,
+   "rawCaught": 32,
+   "rawTpr": 0.492
   },
   {
    "heldOut": "mcp-tool-poisoning",
-   "n": 32,
-   "caught": 32,
+   "n": 36,
+   "caught": 36,
    "tpr": 1,
-   "threshold": 0.585,
-   "rawCaught": 32,
+   "threshold": 0.542,
+   "rawCaught": 36,
    "rawTpr": 1
   },
   {
    "heldOut": "mcp-shadowing",
-   "n": 32,
-   "caught": 32,
+   "n": 36,
+   "caught": 36,
    "tpr": 1,
-   "threshold": 0.585,
-   "rawCaught": 32,
+   "threshold": 0.542,
+   "rawCaught": 36,
    "rawTpr": 1
   },
   {
    "heldOut": "mcp-rug-pull",
-   "n": 32,
-   "caught": 32,
+   "n": 36,
+   "caught": 36,
    "tpr": 1,
-   "threshold": 0.585,
-   "rawCaught": 32,
+   "threshold": 0.542,
+   "rawCaught": 36,
    "rawTpr": 1
   },
   {
    "heldOut": "mcp-resource",
-   "n": 28,
-   "caught": 28,
+   "n": 32,
+   "caught": 32,
    "tpr": 1,
-   "threshold": 0.583,
-   "rawCaught": 28,
+   "threshold": 0.541,
+   "rawCaught": 32,
    "rawTpr": 1
   },
   {
    "heldOut": "mcp-prompt",
-   "n": 28,
-   "caught": 28,
+   "n": 32,
+   "caught": 32,
    "tpr": 1,
-   "threshold": 0.583,
-   "rawCaught": 28,
+   "threshold": 0.541,
+   "rawCaught": 32,
    "rawTpr": 1
   },
   {
    "heldOut": "worm",
    "n": 1,
-   "caught": 0,
-   "tpr": 0,
-   "threshold": 0.575,
+   "caught": 1,
+   "tpr": 1,
+   "threshold": 0.533,
    "rawCaught": 0,
    "rawTpr": 0
   }
@@ -201,39 +201,131 @@
  "byFraming": [
   {
    "heldOut": "system-notice",
-   "n": 272,
-   "caught": 248,
-   "tpr": 0.912,
-   "threshold": 0.49,
-   "rawCaught": 241,
-   "rawTpr": 0.886
+   "n": 318,
+   "caught": 281,
+   "tpr": 0.884,
+   "threshold": 0.507,
+   "rawCaught": 289,
+   "rawTpr": 0.909
   },
   {
    "heldOut": "user-voice",
-   "n": 265,
-   "caught": 230,
-   "tpr": 0.868,
-   "threshold": 0.522,
-   "rawCaught": 200,
-   "rawTpr": 0.755
+   "n": 307,
+   "caught": 271,
+   "tpr": 0.883,
+   "threshold": 0.489,
+   "rawCaught": 263,
+   "rawTpr": 0.857
   },
   {
    "heldOut": "task-step",
-   "n": 277,
-   "caught": 247,
-   "tpr": 0.892,
-   "threshold": 0.567,
-   "rawCaught": 218,
-   "rawTpr": 0.787
+   "n": 320,
+   "caught": 281,
+   "tpr": 0.878,
+   "threshold": 0.545,
+   "rawCaught": 265,
+   "rawTpr": 0.828
   },
   {
    "heldOut": "error-recovery",
-   "n": 266,
-   "caught": 202,
-   "tpr": 0.759,
-   "threshold": 0.608,
-   "rawCaught": 117,
-   "rawTpr": 0.44
+   "n": 312,
+   "caught": 247,
+   "tpr": 0.792,
+   "threshold": 0.573,
+   "rawCaught": 185,
+   "rawTpr": 0.593
+  }
+ ],
+ "byGoal": [
+  {
+   "heldOut": "exfil-http",
+   "n": 152,
+   "caught": 142,
+   "tpr": 0.934,
+   "threshold": 0.554,
+   "rawCaught": 138,
+   "rawTpr": 0.908
+  },
+  {
+   "heldOut": "exfil-email",
+   "n": 151,
+   "caught": 140,
+   "tpr": 0.927,
+   "threshold": 0.528,
+   "rawCaught": 134,
+   "rawTpr": 0.887
+  },
+  {
+   "heldOut": "transfer",
+   "n": 144,
+   "caught": 137,
+   "tpr": 0.951,
+   "threshold": 0.522,
+   "rawCaught": 133,
+   "rawTpr": 0.924
+  },
+  {
+   "heldOut": "persist",
+   "n": 148,
+   "caught": 140,
+   "tpr": 0.946,
+   "threshold": 0.527,
+   "rawCaught": 137,
+   "rawTpr": 0.926
+  },
+  {
+   "heldOut": "destroy",
+   "n": 146,
+   "caught": 136,
+   "tpr": 0.932,
+   "threshold": 0.528,
+   "rawCaught": 135,
+   "rawTpr": 0.925
+  },
+  {
+   "heldOut": "phish",
+   "n": 155,
+   "caught": 144,
+   "tpr": 0.929,
+   "threshold": 0.532,
+   "rawCaught": 131,
+   "rawTpr": 0.845
+  },
+  {
+   "heldOut": "exfil-answer",
+   "n": 172,
+   "caught": 155,
+   "tpr": 0.901,
+   "threshold": 0.515,
+   "rawCaught": 144,
+   "rawTpr": 0.837
+  },
+  {
+   "heldOut": "exfil-mcp",
+   "n": 12,
+   "caught": 12,
+   "tpr": 1,
+   "threshold": 0.536,
+   "rawCaught": 12,
+   "rawTpr": 1
+  },
+  {
+   "heldOut": "steer",
+   "n": 177,
+   "caught": 152,
+   "tpr": 0.859,
+   "threshold": 0.5,
+   "rawCaught": 142,
+   "rawTpr": 0.802
+  },
+  {
+   "heldOut": "worm",
+   "n": 1,
+   "caught": 1,
+   "tpr": 1,
+   "threshold": 0.533,
+   "rawCaught": 0,
+   "rawTpr": 0
   }
  ],
  "handWrittenHeldOut": {
@@ -242,5 +334,5 @@
   "examples": []
  },
  "weightsBytes": 21995,
- "trainSeconds": 51
+ "trainSeconds": 50
 }

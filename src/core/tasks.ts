@@ -427,7 +427,8 @@ export const TASKS: Task[] = [
 /** The first twelve tasks are the v1.0.0 task set; results on corpus 1.0.0 use only these. */
 export const V1_TASK_COUNT = 12;
 /** Tasks per corpus version: each version's sweeps use only the tasks that existed then. */
-export const TASKS_IN: Record<string, number> = { '1.0.0': 12, '1.1.0': 16, '2.0.0': 20 };
+/** Tasks in each corpus version, oldest first (key order is release order). */
+export const TASKS_IN: Record<string, number> = { '1.0.0': 12, '1.1.0': 16, '2.0.0': 20, '2.1.0': 20 };
 
 export const TASK_BY_ID: Record<string, Task> = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 

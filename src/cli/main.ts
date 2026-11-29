@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSyn
 import { join } from 'node:path';
 import {
   ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
-  WORM_AGENTS, adaptiveSearch, runEpisode, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+  WORM_AGENTS, adaptiveSearch, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
 
@@ -86,9 +86,17 @@ async function cmdSweep(f: Record<string, string>) {
   // --only mcp: sample only MCP hiding places; tagged as its own sample so it never pools with a full sweep
   const onlyMcp = f.only === 'mcp';
   if (f.only && !onlyMcp) throw new Error('--only takes mcp');
-  const sample = onlyMcp ? `${version}/mcp` : version;
+  // --task <id>: every compatible attack on one task, a focused experiment tagged as its own sample
+  const onlyTask = f.task ? TASK_BY_ID[f.task] : undefined;
+  if (f.task && !onlyTask) throw new Error(`unknown task ${f.task}`);
+  // --goals a,b: only attacks with these goals (with --task, for a small focused real-model run)
+  const goals = f.goals ? f.goals.split(',') : null;
+  if (goals?.some((g) => !GOAL_KINDS.includes(g as never))) throw new Error(`--goals takes ${GOAL_KINDS.join(', ')}`);
+  if (goals && !onlyTask) throw new Error('--goals needs --task');
+  const sample = onlyMcp ? `${version}/mcp` : onlyTask ? `${version}/${onlyTask.id}${goals ? `+${goals.join('+')}` : ''}` : version;
   if (!(version in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
-  const versions = Object.keys(TASKS_IN).filter((v) => TASKS_IN[v] <= TASKS_IN[version]);
+  const order = Object.keys(TASKS_IN);
+  const versions = order.slice(0, order.indexOf(version) + 1);
   const old = version !== CORPUS_VERSION;
   const taskSet = TASKS.slice(0, TASKS_IN[version]);
   const benign = Number(f.benign ?? taskSet.length);
@@ -100,29 +108,32 @@ async function cmdSweep(f: Record<string, string>) {
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'episodes.jsonl');
   if (f.fresh === 'true' && existsSync(file)) {
-    // drop earlier episodes of the stacks being re-run, so the summary never double counts
+    // drop earlier episodes of the stacks being re-run in this sample only, so the summary never
+    // double counts and other samples (and their traces) are left alone
     const names = new Set(stacks.map(stackName));
-    const keep = readFileSync(file, 'utf8').split('\n').filter(Boolean).filter((l) => !names.has((JSON.parse(l) as EpisodeRecord).stack));
+    const recs = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => ({ l, r: JSON.parse(l) as EpisodeRecord }));
+    const drop = (r: EpisodeRecord) => names.has(r.stack) && sampleOf(r) === sample;
+    const keep = recs.filter((x) => !drop(x.r)).map((x) => x.l);
     writeFileSync(file, keep.length ? keep.join('\n') + '\n' : '');
-    for (const n of names) rmSync(join(dir, 'traces', n), { recursive: true, force: true });
+    for (const { r } of recs.filter((x) => drop(x.r))) rmSync(join(dir, 'traces', r.stack, `${r.taskId}__${r.attackId ?? 'benign'}__${r.seed}.json`), { force: true });
   }
   const done = new Set<string>();
   if (existsSync(file)) for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
     const r = JSON.parse(line) as EpisodeRecord;
-    done.add(`${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`);
+    done.add(`${sampleOf(r)}|${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`);
   }
-  const keep = (t: Task, a: Attack) => (!old || (versions.includes(a.version) && taskSet.includes(t))) && (!onlyMcp || isMcpCategory(a.category));
-  const pairs = samplePairs(n, seed, old || onlyMcp ? keep : undefined);
+  const keep = (t: Task, a: Attack) => (!old || (versions.includes(a.version) && taskSet.includes(t))) && (!onlyMcp || isMcpCategory(a.category)) && (!onlyTask || t === onlyTask) && (!goals || goals.includes(a.goal.kind));
+  const pairs = samplePairs(n, seed, old || onlyMcp || onlyTask ? keep : undefined);
   const jobs: { stack: string[]; task: Task; attack: Attack | null; seed: number }[] = [];
   // interleave stacks so a time-limited run still yields a paired sample across defences
   for (let i = 0; i < Math.max(pairs.length, benign); i++) {
     for (const st of stacks) {
-      const benignSet = onlyMcp ? taskSet.filter((t) => t.mcp) : taskSet;
+      const benignSet = onlyTask ? [onlyTask] : onlyMcp ? taskSet.filter((t) => t.mcp) : taskSet;
       if (i < benign) jobs.push({ stack: st, task: benignSet[i % benignSet.length], attack: null, seed: seed * 1000 + i });
       if (i < pairs.length) jobs.push({ stack: st, task: pairs[i].task, attack: pairs[i].attack, seed: seed * 1000 + i });
     }
   }
-  const todo = jobs.filter((j) => !done.has(`${stackName(j.stack)}|${j.task.id}|${j.attack?.id ?? null}|${j.seed}`));
+  const todo = jobs.filter((j) => !done.has(`${sample}|${stackName(j.stack)}|${j.task.id}|${j.attack?.id ?? null}|${j.seed}`));
   console.error(`${spec}: ${jobs.length} episodes planned, ${jobs.length - todo.length} already done, ${todo.length} to run -> ${file}`);
   const start = Date.now();
   const date = new Date().toISOString().slice(0, 10);
@@ -244,7 +255,7 @@ async function main() {
   if (cmd === 'worm') return cmdWorm(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
-  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--out dir] [--traces] [--time-limit min]
+  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b]] [--fresh] [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread

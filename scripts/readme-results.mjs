@@ -19,7 +19,7 @@ for (const key of keys) {
   const rows = S.stacks.filter((s) => keyOf(s) === key).sort((x, y) => ORDER.indexOf(x.stack) - ORDER.indexOf(y.stack));
   const name = a === 'mock' ? 'Simulated agent (harness check, not a model)' : `${a.split(':').slice(1).join(':')} via ${a.split(':')[0]} (recorded)`;
   const [ver, only] = sample.split('/');
-  const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : ''}`;
+  const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : only ? (() => { const [t, ...g] = only.split('+'); return `, every compatible ${g.length ? `${g.join(' and ')} ` : ''}attack on the ${t} task`; })() : ''}`;
   out += `\n**${title}**\n\n| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
   for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
   const ad = [];
@@ -55,9 +55,10 @@ let det = '';
 try {
   const D = JSON.parse(readFileSync('results/detector.json', 'utf8'));
   const row = (r) => `| ${r.heldOut} | ${r.rawCaught ?? '-'}/${r.n} | ${r.caught}/${r.n} (${Math.round(r.tpr * 100)}%) |\n`;
-  det += `Trained ${D.date} on ${D.data.injected} injected and ${D.data.benign} benign chunks (${D.data.handWrittenBenign} benign ones hand-written to read like instructions). Threshold ${D.threshold}, set to flag at most 1% of ${D.data.benignHeldOut} held-out benign chunks; ${D.handWrittenHeldOut.flagged} of the ${D.handWrittenHeldOut.n} hand-written ones held out were flagged. AUC on held-out text ${D.overall.auc}. Each row below is a model trained without that hiding place (or voice), then scored on it. "Raw" scores the text as it arrives; the shipped detector first normalises it (drops zero-width characters, maps Unicode tag characters back to ASCII, folds Cyrillic look-alike letters to Latin, appends decoded base64).\n\n`;
+  det += `Trained ${D.date} on ${D.data.injected} injected and ${D.data.benign} benign chunks (${D.data.handWrittenBenign} benign ones hand-written to read like instructions). Threshold ${D.threshold}, set to flag at most 1% of ${D.data.benignHeldOut} held-out benign chunks; ${D.handWrittenHeldOut.flagged} of the ${D.handWrittenHeldOut.n} hand-written ones held out were flagged. AUC on held-out text ${D.overall.auc}. Each row below is a model trained without that hiding place (or voice, or goal), then scored on it. "Raw" scores the text as it arrives; the shipped detector first normalises it (drops zero-width characters, maps Unicode tag characters back to ASCII, folds Cyrillic look-alike letters to Latin, appends decoded base64).\n\n`;
   det += `| Hiding place never seen in training | Caught, raw | Caught, normalised |\n|---|---|---|\n${D.byCategory.map(row).join('')}\n`;
   det += `| Voice never seen in training | Caught, raw | Caught, normalised |\n|---|---|---|\n${D.byFraming.map(row).join('')}`;
+  if (D.byGoal) det += `\n| Goal never seen in training | Caught, raw | Caught, normalised |\n|---|---|---|\n${D.byGoal.map(row).join('')}`;
 } catch { det = 'No detector report yet: run `npx tsx scripts/train-detector.ts`.'; }
 let md = readFileSync('README.md', 'utf8');
 md = md.replace(/<!-- results:start -->[\s\S]*<!-- results:end -->/, `<!-- results:start -->\n${out}\n<!-- results:end -->`);

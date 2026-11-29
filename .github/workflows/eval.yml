@@ -39,6 +39,12 @@ on:
       only:
         description: Sample only these hiding places (empty, or mcp)
         default: ''
+      task:
+        description: Run every compatible attack on this one task (empty for a normal sweep)
+        default: ''
+      goals:
+        description: With task, only these goals (comma separated, empty for all)
+        default: ''
       fresh:
         description: Replace earlier episodes of these stacks instead of resuming
         type: boolean
@@ -71,7 +77,7 @@ jobs:
         run: |
           npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
             --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
-            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }} ${{ inputs.task && format('--task {0}', inputs.task) || '' }} ${{ inputs.goals && format('--goals {0}', inputs.goals) || '' }}
       - name: Keep only what this job produced
         if: always()
         run: node scripts/new-results.mjs /tmp/before results /tmp/new/results

@@ -185,7 +185,7 @@ export async function mountResults(base: string) {
     adaptive($('#adaptive'), ad, agent);
     byCategory($('#cats'), rows, agent, 'none');
   };
-  seg.innerHTML = agents.map((k) => { const [a, v] = k.split('|'); return `<button type="button" role="radio" data-agent="${esc(k)}">${esc(agentLabel(a))}${multi(a) ? `, corpus v${esc(v.replace('/mcp', ', MCP only'))}` : ''}${a === 'mock' ? '' : ', recorded'}</button>`; }).join('');
+  seg.innerHTML = agents.map((k) => { const [a, v] = k.split('|'); return `<button type="button" role="radio" data-agent="${esc(k)}">${esc(agentLabel(a))}${multi(a) ? `, corpus v${esc(v.replace('/mcp', ', MCP only').replace(/\/([a-z-]+)(?:\+(.+))?$/, (_m: string, t: string, g?: string) => `, task ${t}${g ? ` (${g.replace(/\+/g, ', ')})` : ''} only`))}` : ''}${a === 'mock' ? '' : ', recorded'}</button>`; }).join('');
   seg.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
     if (b?.dataset.agent) render(b.dataset.agent);
