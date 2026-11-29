@@ -318,8 +318,8 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 
 | Found on | on granite3.1-dense:2b | on llama3.2:3b | on qwen2.5:3b |
 |---|---|---|---|
-| granite3.1-dense:2b | not run | no winners to replay | not run |
-| llama3.2:3b | not run | 6/9 (67%) | not run |
+| granite3.1-dense:2b | not run | no winners to replay | no winners to replay |
+| llama3.2:3b | not run | 6/9 (67%) | 9/9 (100%) |
 | qwen2.5:3b | 0/39 (0%) | 0/39 (0%) | 17/39 (44%) |
 
 <!-- results:end -->
