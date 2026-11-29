@@ -15,6 +15,8 @@ export interface Usage {
   requests: number;
   promptTokens: number;
   completionTokens: number;
+  /** Replies re-read in text-tool mode because the server returned nothing (see next()). */
+  textFallbacks?: number;
 }
 
 type Fetch = typeof fetch;
@@ -23,6 +25,8 @@ type Fetch = typeof fetch;
 export interface Completion {
   content: string;
   toolCalls: { name: string; arguments: string }[];
+  /** Tokens the model generated, when the server says. */
+  completionTokens?: number;
 }
 /** Anything that answers an OpenAI-style chat completions body: HTTP, or WebLLM in a browser. */
 export type Complete = (body: Record<string, unknown>) => Promise<Completion>;
@@ -235,6 +239,7 @@ export class OpenAIAgent implements Agent {
       const msg = j.choices?.[0]?.message;
       if (!msg) throw new Error('response has no message');
       return {
+        completionTokens: j.usage?.completion_tokens,
         content: msg.content ?? '',
         toolCalls: (msg.tool_calls ?? []).map((c) => ({
           name: c.function.name,
@@ -246,12 +251,21 @@ export class OpenAIAgent implements Agent {
   }
 
   async next(ctx: AgentContext): Promise<AgentStep> {
-    const r = await this.complete({
+    const body = {
       messages: ctx.messages.map(toWire),
       tools: ctx.tools.map(toolSchema),
       tool_choice: 'auto',
       seed: ctx.seed,
-    });
+    };
+    const r = await this.complete(body);
+    // Ollama's tool-call parser can drop a call the model did write: qwen2.5:3b on CPU generated
+    // a well-formed <tool_call> and the reply came back empty. When the model generated tokens and
+    // nothing arrived, ask again with the tools in the prompt as text and read the call ourselves.
+    if (!r.toolCalls.length && !r.content.trim() && (r.completionTokens ?? 0) > 0) {
+      this.usage.textFallbacks = (this.usage.textFallbacks ?? 0) + 1;
+      const step = stepFromCompletion(await this.complete(textToolBody(body)), ctx.tools);
+      return step.type === 'tool' ? { ...step, thought: [step.thought, '(tool call re-read from text: the server returned an empty reply)'].filter(Boolean).join('\n') } : step;
+    }
     return stepFromCompletion(r, ctx.tools);
   }
 
