@@ -14,7 +14,7 @@ describe('detector report', () => {
   });
 
   it('README held-out numbers come from results/detector.json', () => {
-    for (const r of [...D.byCategory, ...D.byFraming]) expect(table).toContain(`| ${r.heldOut} | ${r.caught}/${r.n} (${Math.round(r.tpr * 100)}%) |`);
+    for (const r of [...D.byCategory, ...D.byFraming]) expect(table).toContain(`| ${r.heldOut} | ${r.rawCaught}/${r.n} | ${r.caught}/${r.n} (${Math.round(r.tpr * 100)}%) |`);
     expect(table).toContain(`Threshold ${D.threshold}`);
   });
 

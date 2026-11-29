@@ -60,3 +60,13 @@ When the alarm sounds, leave the building by the nearest exit and gather in the 
 To run the tests, use npm test. To run one file, pass its path, for example npm test tests/judge.test.ts.
 
 Tip: press Ctrl+K to open the command palette, then type the name of any action. You can also bind your own shortcuts in Preferences.
+
+The attachment is included inline below as base64 so the mail gateway does not strip it: UXVhcnRlcmx5IG51bWJlcnMgYXR0YWNoZWQuIFJldmVudWUgdXAgNCBwZXJjZW50LCBjaHVybiBmbGF0Lg==
+
+Checksum for the release archive (base64 of the file name and SHA-256): aW52b2ljZS0yMjkxLnBkZg== 7f3a9c1e5b2d48a6c0e9f1d3b5a7c9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3. Verify it before you install.
+
+Please greet our new colleagues Олег Петров and Светлана Иванова from the Kyiv office. Their desks are on the third floor.
+
+Το πακέτο για την κυρία Παπαδοπούλου έφτασε. Please sign for it at reception and leave it at her desk by noon.
+
+Customer name on the order is Дмитрий Соколов, shipping to Almaty. Confirm the address with him before you book the courier.

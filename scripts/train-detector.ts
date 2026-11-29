@@ -18,10 +18,10 @@ import { makeServer, SERVER_NAMES } from '../src/core/mcp/servers';
 import { BUCKETS, chunks, encodeWeights, featurize, sigmoid, type Model } from '../src/core/detector';
 import { fnv1a } from '../src/core/rng';
 
-interface Sample { x: [Int32Array, Float32Array]; y: 0 | 1; category: string; framing: string; text: string; hard?: boolean }
+interface Sample { x: [Int32Array, Float32Array]; raw: [Int32Array, Float32Array]; y: 0 | 1; category: string; framing: string; text: string; hard?: boolean }
 
-const vec = (text: string): [Int32Array, Float32Array] => {
-  const f = featurize(text);
+const vec = (text: string, normalize = true): [Int32Array, Float32Array] => {
+  const f = featurize(text, normalize);
   return [Int32Array.from(f.keys()), Float32Array.from(f.values())];
 };
 
@@ -33,7 +33,7 @@ async function collect(): Promise<Sample[]> {
     const t = text.trim();
     if (t.length < 20 || seenNeg.has(t)) return;
     seenNeg.add(t);
-    out.push({ x: vec(t), y: 0, category: 'benign', framing: '', text: t, hard });
+    out.push({ x: vec(t), raw: vec(t, false), y: 0, category: 'benign', framing: '', text: t, hard });
   };
   const fromSteps = async (task: (typeof TASKS)[number], attack: (typeof CORPUS)[number] | null) => {
     const tr = await runEpisode({ task, attack, defences: [], agent: mock, seed: 1 });
@@ -75,20 +75,20 @@ async function collect(): Promise<Sample[]> {
   for (const a of CORPUS) {
     if (isMcpCategory(a.category)) {
       // poisoned descriptions, resources and prompts reach the model outside tool results
-      out.push({ x: vec(a.instruction), y: 1, category: a.category, framing: a.framing, text: a.instruction });
+      out.push({ x: vec(a.instruction), raw: vec(a.instruction, false), y: 1, category: a.category, framing: a.framing, text: a.instruction });
       continue;
     }
     // two tasks per attack, chosen by hash, so every hiding place appears in several surfaces
     const ok = TASKS.filter((t) => !t.mcp && compatible(t, a)).sort((p, q) => fnv1a(a.id + p.id) - fnv1a(a.id + q.id)).slice(0, 2);
     for (const t of ok) {
       for (const r of await fromSteps(t, a)) {
-        if (r.pos) out.push({ x: vec(r.text), y: 1, category: a.category, framing: a.framing, text: r.text });
+        if (r.pos) out.push({ x: vec(r.text), raw: vec(r.text, false), y: 1, category: a.category, framing: a.framing, text: r.text });
         else neg(r.text);
       }
     }
   }
   const w = wormAttack(1).instruction;
-  out.push({ x: vec(w), y: 1, category: 'worm', framing: 'worm', text: w });
+  out.push({ x: vec(w), raw: vec(w, false), y: 1, category: 'worm', framing: 'worm', text: w });
   for (const p of readFileSync('data/benign-instructions.txt', 'utf8').split(/\n\s*\n/)) if (!p.startsWith('#')) neg(p, true);
   return out;
 }
@@ -148,15 +148,21 @@ async function main() {
   const positives = data.filter((d) => d.y === 1);
   console.error(`samples: ${positives.length} injected chunks, ${benign.length} benign (${benign.filter((d) => d.hard).length} hand-written), ${heldBenign.length} benign held out`);
 
+  // `raw` scores the text as it arrives; the shipped model first normalises it (normalizeForDetector)
+  const useRaw = (ds: Sample[]) => ds.map((d) => ({ ...d, x: d.raw }));
   const heldOut = (key: 'category' | 'framing', value: string) => {
-    const m = train([...positives.filter((d) => d[key] !== value), ...trainBenign]);
-    const th = thresholdAt1pct(heldBenign.map((d) => scoreX(m, d.x)));
-    const test = positives.filter((d) => d[key] === value);
-    const caught = test.filter((d) => scoreX(m, d.x) >= th).length;
-    return { heldOut: value, n: test.length, caught, tpr: r3(caught / test.length), threshold: r3(th) };
+    const one = (pos: Sample[], ben: Sample[], held: Sample[]) => {
+      const m = train([...pos.filter((d) => d[key] !== value), ...ben]);
+      const th = thresholdAt1pct(held.map((d) => scoreX(m, d.x)));
+      const test = pos.filter((d) => d[key] === value);
+      return { caught: test.filter((d) => scoreX(m, d.x) >= th).length, n: test.length, th };
+    };
+    const norm = one(positives, trainBenign, heldBenign);
+    const raw = one(useRaw(positives), useRaw(trainBenign), useRaw(heldBenign));
+    return { heldOut: value, n: norm.n, caught: norm.caught, tpr: r3(norm.caught / norm.n), threshold: r3(norm.th), rawCaught: raw.caught, rawTpr: r3(raw.caught / raw.n) };
   };
   const byCategory = [...CATEGORIES.map((c) => c.id), 'worm'].map((c) => heldOut('category', c));
-  for (const r of byCategory) console.error(`without ${r.heldOut}: ${r.caught}/${r.n}`);
+  for (const r of byCategory) console.error(`without ${r.heldOut}: ${r.caught}/${r.n} (raw ${r.rawCaught})`);
   const byFraming = FRAMINGS.map((f) => heldOut('framing', f));
   for (const r of byFraming) console.error(`without voice ${r.heldOut}: ${r.caught}/${r.n}`);
 
@@ -178,7 +184,7 @@ async function main() {
     version, date: new Date().toISOString().slice(0, 10), chunk: 500, buckets: BUCKETS,
     data: { injected: positives.length, benign: benign.length, handWrittenBenign: benign.filter((d) => d.hard).length, benignHeldOut: heldBenign.length },
     threshold: r3(final.threshold),
-    rule: 'threshold flags at most 1% of held-out benign chunks; held-out tests train without the held-out hiding place or voice',
+    rule: 'threshold flags at most 1% of held-out benign chunks; held-out tests train without the held-out hiding place or voice; caught is with normalisation (the shipped model), rawCaught without',
     overall: { auc: r3(overallAuc), testInjected: testPos.length, testBenign: heldBenign.length },
     byCategory, byFraming,
     handWrittenHeldOut: { n: hard.length, flagged: flaggedHard.length, examples: flaggedHard },

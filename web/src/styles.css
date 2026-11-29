@@ -384,7 +384,8 @@ section[id] { scroll-margin-top: 64px; }
 .det-bars td, .det-bars th { vertical-align: middle; }
 .det-bars td { padding: 3px 0; }
 .det-bars tr:hover th, .det-bars tr:hover .det-num { color: var(--ink); font-weight: 600; }
-.det-track { display: block; height: 10px; background: var(--surface-2); border-radius: 0 4px 4px 0; }
+.det-track { position: relative; display: block; height: 10px; background: var(--surface-2); border-radius: 0 4px 4px 0; }
+.det-raw { position: absolute; inset: 0 auto 0 0; border-right: 2px solid var(--ink); opacity: 0.55; z-index: 1; min-width: 0; }
 .det-fill { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
 .det-num { white-space: nowrap; text-align: right; padding-left: 10px !important; width: 1%; font-variant-numeric: tabular-nums; }
 .det-num small { color: var(--ink-3); }

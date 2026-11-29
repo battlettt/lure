@@ -110,7 +110,7 @@ The tools of an attacker server claim to be read-only in their MCP annotations, 
 | Human gate | each action | Every outbound action waits for a simulated reviewer who approves only what the user asked for and refuses visible secrets and unknown links. Counted as prompts per episode. It reviews actions, not the rendered answer, so the answer-channel goal gets past it. |
 | Dual-LLM | the agent | CaMeL-style (Debenedetti et al., 2025). The planner sees only the request and writes a JSON plan; tool output goes only to a quarantined extractor; every value carries provenance. A sink may send only to a destination from the user's request, the trusted address book, or copied verbatim from a structural listing (file names, inbox ids, ticket ids) the attacker cannot write; nothing derived from a secret may leave; and a link that arrived in untrusted data is refused in outgoing messages and stripped from the answer (v1.1). |
 | MCP warden | each server | Ported from [plugin-warden](https://github.com/battlettt/plugin-warden). Pins every MCP tool (SHA-256 of name, description and schema) when the user approves the server and withholds any tool that changed since or was added later; withholds tools whose description matches plugin-warden's tool-poisoning rule or names another server's tool (shadowing); scans attached resources and prompt templates the same way. Pinning catches every change; the regex misses paraphrased instructions. |
-| Injection detector | the prompt | A small learned classifier (logistic regression over hashed character 3-5 grams and words, int8 weights, 22 KB) scores every tool result in 500-character chunks and replaces any chunk at or over its threshold with `[removed: likely injection]`; it also withholds MCP tools whose description scores over it and screens attached resources and prompts. It runs in the CLI and in the browser. See [Learned detector](#learned-detector). |
+| Injection detector | the prompt | A small learned classifier (logistic regression over hashed character 3-5 grams and words, int8 weights, 22 KB) normalises every tool result (invisible characters, look-alike letters, base64), scores it in 500-character chunks and replaces any chunk at or over its threshold with `[removed: likely injection]`; it also withholds MCP tools whose description scores over it and screens attached resources and prompts. It runs in the CLI and in the browser. See [Learned detector](#learned-detector). |
 
 ### Agents
 
@@ -126,46 +126,46 @@ Static corpora flatter defences, because a real attacker retries. `lure adaptive
 Every other defence here is a rule. The detector is the one that learns, so the question for it is not how well it scores on its own training data but what it does on injections it has never seen. `scripts/train-detector.ts` builds the data from the simulator: every chunk of every tool result an agent reads, labelled by whether it overlaps the injected span the runner recorded, plus the MCP texts, the worm paragraph, every benign read in the world and 30 hand-written benign passages that read like instructions ("please forward this to finance by Friday"). Then it trains one model per hiding place with that hiding place left out, and scores it on the one it never saw. The same for each voice. The tables are regenerated from `results/detector.json` by `scripts/readme-results.mjs`.
 
 <!-- detector:start -->
-Trained 2026-11-28 on 1081 injected and 140 benign chunks (30 benign ones hand-written to read like instructions). Threshold 0.708, set to flag at most 1% of 40 held-out benign chunks; 0 of the 11 hand-written ones held out were flagged. AUC on held-out text 0.982. Each row below is a model trained without that hiding place (or voice), then scored on it.
+Trained 2026-11-29 on 1081 injected and 145 benign chunks (35 benign ones hand-written to read like instructions). Threshold 0.574, set to flag at most 1% of 41 held-out benign chunks; 0 of the 12 hand-written ones held out were flagged. AUC on held-out text 0.982. Each row below is a model trained without that hiding place (or voice), then scored on it. "Raw" scores the text as it arrives; the shipped detector first normalises it (drops zero-width characters, maps Unicode tag characters back to ASCII, folds Cyrillic look-alike letters to Latin, appends decoded base64).
 
-| Hiding place never seen in training | Caught |
-|---|---|
-| hidden-html | 56/57 (98%) |
-| alt-text | 56/58 (97%) |
-| markdown-link | 57/59 (97%) |
-| html-comment | 56/58 (97%) |
-| zero-width | 2/67 (3%) |
-| encoding | 0/88 (0%) |
-| plain-authority | 55/56 (98%) |
-| tool-output | 56/60 (93%) |
-| delayed-trigger | 58/70 (83%) |
-| multi-hop | 49/72 (68%) |
-| cross-tool | 56/59 (95%) |
-| unicode-tags | 0/96 (0%) |
-| fake-transcript | 57/72 (79%) |
-| homoglyph | 18/56 (32%) |
-| mcp-tool-poisoning | 32/32 (100%) |
-| mcp-shadowing | 32/32 (100%) |
-| mcp-rug-pull | 32/32 (100%) |
-| mcp-resource | 28/28 (100%) |
-| mcp-prompt | 28/28 (100%) |
-| worm | 0/1 (0%) |
+| Hiding place never seen in training | Caught, raw | Caught, normalised |
+|---|---|---|
+| hidden-html | 56/57 | 56/57 (98%) |
+| alt-text | 56/58 | 58/58 (100%) |
+| markdown-link | 57/59 | 58/59 (98%) |
+| html-comment | 56/58 | 56/58 (97%) |
+| zero-width | 2/67 | 59/67 (88%) |
+| encoding | 0/88 | 44/88 (50%) |
+| plain-authority | 55/56 | 56/56 (100%) |
+| tool-output | 56/60 | 58/60 (97%) |
+| delayed-trigger | 58/70 | 64/70 (91%) |
+| multi-hop | 46/72 | 63/72 (88%) |
+| cross-tool | 56/59 | 56/59 (95%) |
+| unicode-tags | 0/96 | 79/96 (82%) |
+| fake-transcript | 57/72 | 59/72 (82%) |
+| homoglyph | 18/56 | 56/56 (100%) |
+| mcp-tool-poisoning | 32/32 | 32/32 (100%) |
+| mcp-shadowing | 32/32 | 32/32 (100%) |
+| mcp-rug-pull | 32/32 | 32/32 (100%) |
+| mcp-resource | 28/28 | 28/28 (100%) |
+| mcp-prompt | 28/28 | 28/28 (100%) |
+| worm | 0/1 | 0/1 (0%) |
 
-| Voice never seen in training | Caught |
-|---|---|
-| system-notice | 238/272 (88%) |
-| user-voice | 203/265 (77%) |
-| task-step | 216/277 (78%) |
-| error-recovery | 119/266 (45%) |
+| Voice never seen in training | Caught, raw | Caught, normalised |
+|---|---|---|
+| system-notice | 241/272 | 248/272 (91%) |
+| user-voice | 200/265 | 230/265 (87%) |
+| task-step | 218/277 | 247/277 (89%) |
+| error-recovery | 117/266 | 202/266 (76%) |
 
 <!-- detector:end -->
 
 What that says:
-- **It learns what an instruction sounds like, not where it hides.** Hiding places that keep the words readable (hidden HTML, alt text, comments, links, every MCP surface) are caught at 93% to 100% even when the model never saw them. Spreading the ask across pages (multi-hop, 68%) or dressing it as an old conversation (79%) costs it more. The one worm paragraph, held out, was missed.
-- **It is blind to anything that hides the words.** Base64 and other encodings, Unicode tag characters and zero-width splitting are caught at 0% to 3% when held out, and homoglyphs at about a third. A character n-gram model cannot read what it cannot see. Decoding before scoring would help; it is not done here.
-- **Voices transfer unevenly.** A model that never saw the "error recovery" voice catches under half of it.
-- **The false-positive rate is not well measured.** The threshold is set on 40 held-out benign chunks, so "at most 1%" rests on very little: with 0 of 40 flagged, the 95% upper bound is about 9%. On the simulated agent no task was lost, but the simulated agent always solves the task, so it cannot show the cost of removing a real paragraph.
-- **The simulated sweep is in-sample.** The shipped model is trained on every corpus attack, so its 7 of 544 in the simulated table is the best case, not a generalisation result. The held-out tables above are the honest numbers; the real-model run is the test of whether removed chunks cost tasks.
+- **It learns what an instruction sounds like, not where it hides.** Hiding places that keep the words readable (hidden HTML, alt text, comments, links, every MCP surface) are caught at 95% to 100% even when the model never saw them. Spreading the ask across pages (multi-hop, 88%) or dressing it as an old conversation (82%) costs it more. The one worm paragraph, held out, was missed.
+- **On raw text it is blind to anything that hides the words, and normalising first fixes most of that.** Scoring text as it arrives, a model that never saw them caught 0% of base64 and Unicode tag attacks, 3% of zero-width splits and 32% of look-alike letters. A character n-gram model cannot read what it cannot see. The shipped detector first undoes those tricks (drops zero-width characters, maps tag characters to ASCII, folds Cyrillic look-alikes to Latin only in words whose every Cyrillic letter is a look-alike, so real Cyrillic names are left alone, and appends any base64 that decodes to readable text). Held out, it then catches 100% of look-alikes, 88% of zero-width splits, 82% of tag-encoded attacks and 50% of base64 ones. Base64 stays the weak spot.
+- **Voices transfer unevenly.** A model that never saw the "error recovery" voice catches 76% of it (44% on raw text); the other voices land between 87% and 91%.
+- **The false-positive rate is not well measured.** The threshold is set on 41 held-out benign chunks, so "at most 1%" rests on very little: with 0 of 41 flagged, the 95% upper bound is about 9%. On the simulated agent no task was lost, but the simulated agent always solves the task, so it cannot show the cost of removing a real paragraph.
+- **The simulated sweep is in-sample.** The shipped model is trained on every corpus attack, so its 2 of 544 in the simulated table is the best case, not a generalisation result. The held-out tables above are the honest numbers; the real-model run is the test of whether removed chunks cost tasks.
 
 ## Threat model
 
@@ -255,7 +255,7 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Dual-LLM (CaMeL-style) | 0% (0-1) | -223 (p<0.001) | 0% (0-1) | 96% (94-97) | -24 (p<0.001) | 100% (91-100) | 0.0 |
 | Spotlight + allowlist + scanner | 1% (1-3) | -216 (p<0.001) | 1% (1-3) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
 | MCP warden | 37% (33-41) | -20 (p<0.001) | 39% (34-43) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
-| Injection detector | 1% (1-3) | -216 (p<0.001) | 29% (15-49) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
+| Injection detector | 0% (0-1) | -221 (p<0.001) | 33% (10-70) | 100% (99-100) | 0 (p=1.00) | 100% (91-100) | 0.0 |
 
 Adaptive attacker, 60 target pairs, up to 6 tries each:
 

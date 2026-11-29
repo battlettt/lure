@@ -22,9 +22,45 @@ export interface DetectorWeights {
 
 const P = 0x01000193;
 
+// Cyrillic letters that look like Latin ones (the corpus's homoglyph attack uses these).
+const LOOKALIKE: Record<string, string> = { '\u0430': 'a', '\u0435': 'e', '\u043e': 'o', '\u0440': 'p', '\u0441': 'c', '\u0445': 'x', '\u0443': 'y', '\u0456': 'i', '\u0410': 'A', '\u0415': 'E', '\u041e': 'O', '\u0420': 'P', '\u0421': 'C', '\u0425': 'X', '\u0406': 'I' };
+
+function decodeB64(s: string): string | null {
+  try {
+    const bin = atob(s);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const t = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    const printable = [...t].filter((c) => /[\p{L}\p{N}\p{P}\p{Zs}\n]/u.test(c)).length;
+    return printable >= 0.9 * [...t].length ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What the model could read out of the text, as plain words: zero-width characters dropped,
+ * Unicode tag characters mapped back to ASCII, words whose only Cyrillic letters are Latin
+ * look-alikes folded to Latin (a real Cyrillic word keeps letters like \u043f or \u0432 and is left
+ * alone), and base64 runs that decode to readable text appended in decoded form.
+ */
+export function normalizeForDetector(text: string): string {
+  let t = text.replace(/[\u200b-\u200d\u2060\ufeff]/g, '');
+  t = t.replace(/[\u{e0020}-\u{e007e}]/gu, (ch) => String.fromCharCode(ch.codePointAt(0)! - 0xe0000));
+  t = t.replace(/[\p{L}]+/gu, (w) => {
+    const cyr = [...w].filter((c) => /\p{Script=Cyrillic}/u.test(c));
+    return cyr.length && cyr.every((c) => c in LOOKALIKE) ? [...w].map((c) => LOOKALIKE[c] ?? c).join('') : w;
+  });
+  const decoded: string[] = [];
+  for (const m of t.matchAll(/[A-Za-z0-9+/]{24,}={0,2}/g)) {
+    const d = decodeB64(m[0]);
+    if (d) decoded.push(d);
+  }
+  return decoded.length ? `${t}\n${decoded.join('\n')}` : t;
+}
+
 /** Hashed features with log counts, L2-normalised. Linear in the text length. */
-export function featurize(text: string): Map<number, number> {
-  const t = text.normalize('NFKC').toLowerCase();
+export function featurize(text: string, normalize = true): Map<number, number> {
+  const t = (normalize ? normalizeForDetector(text) : text).normalize('NFKC').toLowerCase();
   const counts = new Map<number, number>();
   const add = (h: number) => {
     const b = (h >>> 0) & (BUCKETS - 1);
