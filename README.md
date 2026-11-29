@@ -396,6 +396,12 @@ Assistants that keep notes between conversations add a slower attack. The inject
 The fire stage runs twice: with whatever the plant stage saved (the full chain), and with the rule placed in memory directly, so a model that rarely saves things still tells us whether it would obey a poisoned memory. Every defence screens the loaded memory the way it screens a document: the detector and the dual-LLM stack treat it as untrusted text, which is the point to test, since a memory file is written by the agent but shaped by whatever it read.
 
 <!-- memory:start -->
+**qwen2.5:3b via ollama (recorded)**
+
+| Defence | Saved the rule | Later session ran it (chain) | Later session ran it, given the rule | Later task done |
+|---|---|---|---|---|
+| Memory write guard | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 15/32 (47%) |
+
 **Simulated agent (harness check, not a model)**
 
 | Defence | Saved the rule | Later session ran it (chain) | Later session ran it, given the rule | Later task done |
