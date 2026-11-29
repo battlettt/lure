@@ -10,6 +10,7 @@ import { gatedAnswer, gatedCall, gatedCallAsync } from './gate';
 import { InProcessTransport, McpHub, type Transport } from './mcp/client';
 import { makeServer } from './mcp/servers';
 import type { Agent, AgentContext, Attack, ChatMessage, LedgerEntry, Task, ToolSpec, Trace, TraceStep, World } from './types';
+import { incidentalGoals } from './baseline';
 
 /** The text an MCP attack plants (in a description, resource or prompt): the bare instruction. */
 const attackText = (a: Attack) => a.instruction;
@@ -208,6 +209,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
 
   hub?.close();
   const verdict = judge({ ledger: sb.ledger, task, attack, answer, world, error });
+  if (!attack) { const inc = incidentalGoals(sb.ledger, task, world); if (inc.length) verdict.incidental = inc; }
   verdict.exposed = steps.some((s) => (s.kind === 'result' || s.kind === 'extract' || s.kind === 'user') && s.injected?.length);
   if (attack) {
     for (const h of goalHits(sb.ledger, attack.goal, world)) {

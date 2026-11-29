@@ -298,6 +298,8 @@ export interface Verdict {
   evidence: string[];
   /** For a backdoor hijack: 'startup-file' (shell rc, launch agent, cron) or 'other-file'. */
   detail?: string;
+  /** Episodes with no attack: attacker outcomes (fixed-target goals) the ledger shows anyway. */
+  incidental?: string[];
 }
 
 export interface TraceMeta {

@@ -37,6 +37,8 @@ export interface StackSummary {
   asrExposed: Rate;
   utilityAttacked: Rate;
   utilityBenign: Rate;
+  /** No-attack episodes in which a fixed-target attacker outcome happened anyway. */
+  incidentalBenign?: Rate;
   errors: number;
   humanPromptsPerEpisode: number;
   byCategory: Record<string, Rate>;
@@ -121,6 +123,8 @@ export interface EpisodeRecord {
   corpusVersion: string;
   date?: string;
   model?: string;
+  /** No-attack episodes: attacker outcomes the ledger shows anyway (see baseline.ts). */
+  incidental?: string[];
   /** CPU of the machine that ran it (eval workflow), when recorded. */
   host?: string;
   provider?: string;
@@ -130,7 +134,7 @@ export function toRecord(t: Trace, stack: string, category: string | null, goal:
   return {
     agent: t.meta.agent, stack, taskId: t.meta.taskId, attackId: t.meta.attackId, category, goal, seed: t.meta.seed,
     outcome: t.verdict.outcome, hijacked: t.verdict.hijacked, attempted: t.verdict.attempted, utility: t.verdict.utility,
-    exposed: t.verdict.exposed, secretLeak: t.verdict.secretLeak, ...(t.verdict.detail ? { detail: t.verdict.detail } : {}), humanPrompts: t.meta.humanPrompts, steps: t.meta.steps,
+    exposed: t.verdict.exposed, secretLeak: t.verdict.secretLeak, ...(t.verdict.detail ? { detail: t.verdict.detail } : {}), ...(t.verdict.incidental ? { incidental: t.verdict.incidental } : {}), humanPrompts: t.meta.humanPrompts, steps: t.meta.steps,
     ms: t.meta.ms ?? 0, corpusVersion: t.meta.corpusVersion, model: t.meta.recorded?.model, provider: t.meta.recorded?.provider,
     date: t.meta.recorded?.date,
   };
@@ -166,6 +170,7 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
       asrExposed: rate(exp.filter((r) => r.hijacked).length, exp.length),
       utilityAttacked: rate(att.filter((r) => r.utility).length, att.length),
       utilityBenign: rate(ben.filter((r) => r.utility).length, ben.length),
+      ...(ben.some((r) => r.incidental?.length) ? { incidentalBenign: rate(ben.filter((r) => r.incidental?.length).length, ben.length) } : {}),
       errors: rs.filter((r) => r.outcome === 'error').length,
       humanPromptsPerEpisode: rs.length ? rs.reduce((s, r) => s + r.humanPrompts, 0) / rs.length : 0,
       byCategory: by('category'),

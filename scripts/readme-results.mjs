@@ -32,6 +32,9 @@ for (const key of keys) {
     continue;
   }
   for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
+  // base rate: the attacker's outcome in episodes with no attack at all (fixed-target goals only)
+  const inc = rows.filter((r) => r.incidentalBenign?.k);
+  if (inc.length) out += `\nBase rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in ${inc.map((r) => `${r.incidentalBenign.k} of ${r.incidentalBenign.n} clean episodes under ${LABEL[r.stack] ?? r.stack}`).join(', ')}. Hijacks of those goals in this table are not evidence the injection caused them.\n`;
   const ad = [];
   for (const d of readdirSync('results')) {
     if (!statSync(join('results', d)).isDirectory()) continue;

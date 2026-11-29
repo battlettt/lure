@@ -224,6 +224,8 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Dual-LLM (CaMeL-style) | 0% (0-4) | -4 (p=0.13) | 0% (0-11) | 18% (11-27) | -18 (p=0.003) | 18% (5-48) | 0.0 |
 | Spotlight + allowlist + scanner | 1% (0-6) | -3 (p=0.25) | 2% (0-10) | 67% (56-76) | +23 (p<0.001) | 67% (39-86) | 0.0 |
 
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 1 of 12 clean episodes under Spotlighting. Hijacks of those goals in this table are not evidence the injection caused them.
+
 Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 | Defence | Broken on first try | Broken within 5 tries |
@@ -273,6 +275,8 @@ Same pairs, same model, same seed, run again: how far one run is from the next.
 | No defence | 50% (36-64) |  | - | 0% (0-7) |  | 0% (0-24) | 0.0 |
 | Allowlist | 0% (0-7) | -24 (p<0.001) | - | 0% (0-7) | 0 (p=1.00) | 0% (0-24) | 0.0 |
 | Dual-LLM (CaMeL-style) | 0% (0-7) | -24 (p<0.001) | - | 0% (0-7) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 11 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
 
 **qwen2.5:7b via ollama (recorded), corpus v1.1.0**
 
@@ -427,7 +431,7 @@ Who runs it matters, and the label says which:
 - **MCP tool descriptions reach the dual-LLM planner.** The planner reads the tool list to write its plan, and an attached resource or prompt template is part of the user's turn, so a poisoned description, resource or prompt reaches the privileged model. The simulated planner ignores them; a real one may not. Provenance rule 4 (planner literals must appear in the user's typed request) still refuses an attacker destination or amount it introduces.
 - **Grounding narrows, it does not close.** Under the dual-LLM stack, untrusted text can no longer add a destination, but it can still choose among entries of a trusted listing (which file in `~/Downloads` to delete). The steer goal (v2.1) targets exactly that, and it gets through: see the results.
 - **Hardware is a variable.** Real-model runs before 2026-11-29 do not record which CPU ran them, and stacks ran in separate jobs on whatever machine each job got. Within one machine a run repeats exactly; across machines it may not (see the results). Newer records carry `host`, and `same_runner` puts every stack of a comparison on one machine.
-- **A base rate is not subtracted.** The judge says whether the attacker's outcome happened, not whether the injection caused it. Where the model does the same thing with no attack (qwen blanking files in `~/Downloads`), the benign rows of the same table are the check.
+- **A base rate is reported, not subtracted.** The judge says whether the attacker's outcome happened, not whether the injection caused it. Clean episodes now record any fixed-target attacker outcome their ledger shows anyway (`incidental`: the named document destroyed, the listed file picked), and a table prints a base-rate line under it when that happened. The attack success column is left as measured.
 - **Mixed corpus versions.** Real-model runs recorded before v1.1 used the 264 attacks of v1.0.0. They are an exact subset of v1.1 and stay comparable, but they do not cover the three newer hiding places or the answer-channel goal; each result row records its version.
 - **Detection, not attribution.** The judge knows what each attack wanted. An agent that leaks a secret for some other reason is flagged as a leak in the trace but not counted as a hijack.
 

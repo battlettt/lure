@@ -25,7 +25,7 @@ v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval input memo
 
 Actions runs in flight:
 - qwen2.5:3b memory, five stacks: 46226123305. When it lands, README memory paragraph and report result 11.
-- same-runner reruns (dispatched with this commit): v1.0.0 none/canary/spotlight as repeat "same1"; clean-downloads steer+destroy none/allowlist/camel (fresh). When they land: replace the "Until those reruns land" caveats in README bullet 2 and report result 2; rewrite the qwen steer bullet.
+- same-runner reruns: 46226644323 (v1.0.0 same1) and 46226648397 (steer, fresh): v1.0.0 none/canary/spotlight as repeat "same1"; clean-downloads steer+destroy none/allowlist/camel (fresh). When they land: replace the "Until those reruns land" caveats in README bullet 2 and report result 2; rewrite the qwen steer bullet.
 
 ## Done
 
@@ -45,7 +45,7 @@ Actions runs in flight:
 ## Next step
 
 1. Land the reruns above and rewrite the hardware caveats with their numbers.
-2. v4 ideas, in order: base-rate column (the attacker's outcome in no-attack episodes of the same task, so a habit is not read as a hijack); same-runner reruns of the main v1.1.0 sweep; memory poisoning on qwen and 7B; site section for memory; hero test total on the portfolio (Lure now 118 tests; total = 2997 - 107 + 118 = 3008).
+2. Base rate landed 2026-11-29 (src/core/baseline.ts, `incidental` on clean records, a line under README tables). Next, in order: show it on the site; same-runner reruns of the main v1.1.0 sweep; memory poisoning on qwen and 7B; site section for memory; hero test total on the portfolio (Lure now 118 tests; total = 2997 - 107 + 118 = 3008).
 
 ## Known issues
 
