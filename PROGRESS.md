@@ -28,8 +28,8 @@ Landed 2026-11-29 and written up: same-runner v1.0.0 (none 6, spotlight 6, scann
 Resumed 2026-11-29. Both reruns landed: v1.1.0 same1 complete (84 pairs, Intel + AMD halves); the steer rerun was empty again on Intel. Root cause found: Ollama's native tool-call parser drops a well-formed qwen <tool_call> on CPU (22 tokens generated, empty content); reproduced locally with num_gpu 0. Fix: OpenAIAgent.next re-asks in text-tool mode when a reply is empty after generated tokens (usage.textFallbacks, a thought step marks it). Verified locally on CPU.
 
 Actions runs in flight (dispatched with the fallback commit):
-- 46293819450: steer rerun (2.1.0 clean-downloads, same_runner, fresh). When it lands: rewrite the qwen steer bullet and report result 5, with the no-attack base rate next to it.
-- 46293822094: v1.1.0 repeat "fix1", same_runner, all eight stacks: the first sweep with the fallback. It will hit the time limit around pair 58; re-dispatch the same inputs once to finish (each pair runs every stack on one machine). Then it is the headline table: rewrite README findings 1-4 and report results 1-4 from it.
+- Landed: steer rerun 46293819450 (0/40 steer, 92/92 done no defence and allowlist; dual-LLM planner stops after listing). Written up.
+- 46293822094 landed (60 pairs, AMD); resume 46325474544 dispatched for pairs 61-84. v1.1.0 repeat "fix1", same_runner, all eight stacks: the first sweep with the fallback (each pair runs every stack on one machine). Then it is the headline table: rewrite README findings 1-4 and report results 1-4 from it.
 
 ## Done
 
