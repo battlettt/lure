@@ -237,7 +237,12 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 **qwen2.5:3b via ollama (recorded), corpus v1.0.0, repeat run "rep2" of the same pairs**
 
-Same pairs, same model, same seed, run again: how far one run is from the next.
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 12% (7-21) |  | 17% (9-28) | 56% (45-66) |  | 25% (9-53) | 0.0 |
+| Secret scanner | 12% (7-21) | 0 (p=1.00) | 17% (9-28) | 56% (45-66) | 0 (p=1.00) | 25% (9-53) | 0.0 |
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
 
 | Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
 |---|---|---|---|---|---|---|

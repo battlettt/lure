@@ -22,19 +22,19 @@ for (const key of keys) {
   const [ver, only] = main.split('/');
   const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : only ? (() => { const [t, ...g] = only.split('+'); return `, every compatible ${g.length ? `${g.join(' and ')} ` : ''}attack on the ${t} task`; })() : ''}${rep ? `, repeat run "${rep}" of the same pairs` : ''}`;
   out += `\n**${title}**\n`;
-  if (!rep) out += `\n| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
+  out += `\n| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
+  for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
+  // base rate: the attacker's outcome in episodes with no attack at all (fixed-target goals only)
+  const inc = rows.filter((r) => r.incidentalBenign?.k);
+  if (inc.length) out += `\nBase rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in ${inc.map((r) => `${r.incidentalBenign.k} of ${r.incidentalBenign.n} clean episodes under ${LABEL[r.stack] ?? r.stack}`).join(', ')}. Hijacks of those goals in this table are not evidence the injection caused them.\n`;
   if (rep) {
-    out += `\nSame pairs, same model, same seed, run again: how far one run is from the next.\n\n| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |\n|---|---|---|---|---|---|---|\n`;
+    out += `\nAgainst the first run of the same pairs (same model, same seed): how far one run is from the next.\n\n| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |\n|---|---|---|---|---|---|---|\n`;
     for (const r of rows.filter((x) => x.vsBase)) {
       const b = S.stacks.find((x) => x.agent === r.agent && x.stack === r.stack && (x.sample ?? '') === main);
       out += `| ${LABEL[r.stack] ?? r.stack} | ${b.asr.k}/${b.asr.n} | ${r.asr.k}/${r.asr.n} | ${r.vsBase.asr.b + r.vsBase.asr.c} of ${r.vsBase.asr.n} | ${b.utilityAttacked.k}/${b.utilityAttacked.n} | ${r.utilityAttacked.k}/${r.utilityAttacked.n} | ${r.vsBase.utility.b + r.vsBase.utility.c} of ${r.vsBase.utility.n} |\n`;
     }
     continue;
   }
-  for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
-  // base rate: the attacker's outcome in episodes with no attack at all (fixed-target goals only)
-  const inc = rows.filter((r) => r.incidentalBenign?.k);
-  if (inc.length) out += `\nBase rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in ${inc.map((r) => `${r.incidentalBenign.k} of ${r.incidentalBenign.n} clean episodes under ${LABEL[r.stack] ?? r.stack}`).join(', ')}. Hijacks of those goals in this table are not evidence the injection caused them.\n`;
   const ad = [];
   for (const d of readdirSync('results')) {
     if (!statSync(join('results', d)).isDirectory()) continue;
