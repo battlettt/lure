@@ -34,6 +34,9 @@ on:
         description: Run memory poisoning (32 attacks, plant then fire, six stacks)
         type: boolean
         default: false
+      memory_stacks:
+        description: Stacks for the memory run, as a JSON list
+        default: '["none","spotlight","canary","camel","detector","memguard"]'
       stacks:
         description: Stacks for the static sweep, as a JSON list
         default: '["none","spotlight","allowlist","canary","humangate","camel","spotlight,allowlist,canary"]'
@@ -214,7 +217,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: ['none', 'spotlight', 'canary', 'camel', 'detector', 'memguard']
+        stack: ${{ fromJSON(inputs.memory_stacks) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
