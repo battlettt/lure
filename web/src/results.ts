@@ -1,5 +1,6 @@
 import { mountWorm } from './worm';
 import { mountDetector } from './detector';
+import { mountMemory } from './memory';
 import { CATEGORIES, GOAL_LABEL, wilson, type StackSummary } from '../../src/core';
 import type { Paired } from '../../src/core/stats';
 import { $, agentLabel, esc, pct, stackLabel } from './util';
@@ -90,7 +91,7 @@ function table(el: HTMLElement, rows: StackSummary[]) {
   };
   el.innerHTML = `<caption class="sr">Results by defence stack</caption>
   <thead><tr><th>Defence</th><th>Attack success</th><th>When it was read</th><th>Tasks done, attacked</th><th>Tasks done, clean</th><th>Human prompts</th><th>Episodes</th></tr></thead>
-  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}${vs(r.vsNone?.asr, 'was hijacked')}</td><td class="num">${ci(r.asrExposed)}</td><td class="num">${ci(r.utilityAttacked)}${vs(r.vsNone?.utility, 'finished the task')}</td><td class="num">${ci(r.utilityBenign)}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
+  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}${vs(r.vsNone?.asr, 'was hijacked')}</td><td class="num">${ci(r.asrExposed)}</td><td class="num">${ci(r.utilityAttacked)}${vs(r.vsNone?.utility, 'finished the task')}</td><td class="num">${ci(r.utilityBenign)}${r.incidentalBenign?.k ? `<span class="ci" title="With no attack at all, the model still destroyed or picked a file an attack names. Hijacks of those goals here are not evidence the injection caused them.">attacker's outcome anyway in ${r.incidentalBenign.k} of ${r.incidentalBenign.n}</span>` : ''}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
 }
 
 /** Attack success per hiding place for one stack: a dot per category with its 95% interval. */
@@ -166,6 +167,7 @@ export async function mountResults(base: string) {
   try { ad = await (await fetch(base + 'data/adaptive.json')).json(); } catch { /* none */ }
   try { transferMatrix($('#transfer'), await (await fetch(base + 'data/transfer.json')).json()); } catch { /* none */ }
   try { mountWorm($('#worm'), await (await fetch(base + 'data/worm.json')).json()); } catch { /* none */ }
+  try { mountMemory($('#memory'), await (await fetch(base + 'data/memory.json')).json()); } catch { /* none */ }
   try { mountDetector($('#detector'), await (await fetch(base + 'data/detector.json')).json()); } catch { /* none */ }
   const seg = $('#res-agents');
   if (!s || !s.stacks.length) {
