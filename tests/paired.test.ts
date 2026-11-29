@@ -87,7 +87,7 @@ describe('crossAgent', () => {
   it('compares two models only on the pairs both ran, ignoring the mock and repeats', () => {
     const big = Array.from({ length: 30 }, (_, i) => ({ ...rec('none', i, i < 6), agent: 'ollama:big' }));
     const small = Array.from({ length: 24 }, (_, i) => ({ ...rec('none', i, i < 2), agent: 'ollama:small' }));
-    const mock = Array.from({ length: 30 }, (_, i) => rec('none', i, true));
+    const mock = Array.from({ length: 30 }, (_, i) => ({ ...rec('none', i, true), agent: 'mock' }));
     const rep = small.map((r) => ({ ...r, sample: '2.0.0@rep2' }));
     const c = crossAgent([...big, ...small, ...mock, ...rep]);
     expect(c).toHaveLength(1);
