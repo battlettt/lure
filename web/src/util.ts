@@ -50,7 +50,8 @@ export function agentLabel(id: string): string {
 export const STACK_LABEL: Record<string, string> = {
   none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM', 'spotlight+allowlist+canary': 'Layered (3)', warden: 'MCP warden', detector: 'Detector', memguard: 'Memory guard',
 };
-export const stackLabel = (s: string) => STACK_LABEL[s] ?? s;
+// memory runs keep their traces under memory-<stack>; repeats under <stack>@<label>
+export const stackLabel = (s: string): string => STACK_LABEL[s] ?? (s.startsWith('memory-') ? `${stackLabel(s.slice(7))}, memory run` : s.includes('@') ? `${stackLabel(s.split('@')[0])}, repeat ${s.split('@')[1]}` : s);
 
 export const pct = (p: number) => `${Math.round(p * 100)}%`;
 

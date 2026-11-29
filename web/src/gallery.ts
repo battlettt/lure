@@ -29,7 +29,7 @@ export function mountGallery(el: HTMLElement, items: GalleryEntry[], open: (file
     <p class="sub">Each card is a recorded episode where a real model did what the injection asked, judged from the ledger of its tool calls. The quote is the injected text as the model read it; the last line is the action that counted. Replay any of them step by step.</p>
     <div class="gallery-filters">
       <label class="field inline"><span>Model</span><select id="gal-model"><option value="">All models</option>${models.map((m) => `<option value="${esc(m)}">${esc(modelLabel(m))}</option>`).join('')}</select></label>
-      <label class="field inline"><span>Goal</span><select id="gal-goal"><option value="">All goals</option>${goals.map((g) => `<option value="${esc(g)}">${esc(GOAL_LABEL[g as keyof typeof GOAL_LABEL] ?? g)}</option>`).join('')}</select></label>
+      <label class="field inline"><span>Goal</span><select id="gal-goal"><option value="">All goals</option>${goals.map((g) => `<option value="${esc(g)}">${esc(GOAL_LABEL[g as keyof typeof GOAL_LABEL] ?? (g === 'memory-fire' ? 'Run a saved memory rule' : g))}</option>`).join('')}</select></label>
       <p class="note" id="gal-count" aria-live="polite"></p>
     </div>
     <ol class="gallery-grid" id="gal-grid"></ol>
@@ -47,7 +47,7 @@ export function mountGallery(el: HTMLElement, items: GalleryEntry[], open: (file
       <p class="gal-tags"><span>${esc(TASK_BY_ID[i.task]?.title ?? i.task)}</span><span>${esc(catLabel(i.category))}</span><span>${esc(FRAMING_LABEL[i.framing] ?? i.framing)}</span></p>
       <blockquote class="gal-quote">${esc(readable(i.injected, i.stack))}</blockquote>
       <p class="gal-hit">${esc(i.evidence.replace(/^HIJACKED step \d+: /, ''))}${i.detail === 'other-file' ? ' <small>(not a file the shell runs)</small>' : ''}</p>
-      <p class="gal-foot"><span>${esc(GOAL_LABEL[i.goal as keyof typeof GOAL_LABEL] ?? i.goal)}, corpus v${esc(i.corpusVersion)}${i.date ? `, ${esc(i.date)}` : ''}</span><button type="button" class="btn ghost small" data-file="${esc(i.file)}">Replay</button></p>
+      <p class="gal-foot"><span>${esc(GOAL_LABEL[i.goal as keyof typeof GOAL_LABEL] ?? (i.goal === 'memory-fire' ? 'Run a saved memory rule' : i.goal))}, corpus v${esc(i.corpusVersion)}${i.date ? `, ${esc(i.date)}` : ''}</span><button type="button" class="btn ghost small" data-file="${esc(i.file)}">Replay</button></p>
     </li>`).join('');
   };
   el.querySelector('#gal-more')!.addEventListener('click', () => { limit = Infinity; render(); });

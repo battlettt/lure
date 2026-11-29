@@ -26,7 +26,9 @@ function galleryEntry(model, stack, file, t) {
   const inj = [];
   for (const s of t.steps) for (const sp of s.injected ?? []) inj.push(s.text.slice(sp.start, sp.end));
   const hit = t.steps.find((s) => s.hijack);
-  const [category, goal, framing] = (t.meta.attackId ?? '').split('.');
+  const parts = (t.meta.attackId ?? '').split('.');
+  // memory attacks are memory.<hiding place>.<voice>[.fire]: the plant saves a rule, the fire runs it
+  const [category, goal, framing] = parts[0] === 'memory' ? [parts[1], parts[3] === 'fire' ? 'memory-fire' : 'memory', parts[2]] : parts;
   return {
     model, stack, file, task: t.meta.taskId, attack: t.meta.attackId, category, goal, framing,
     date: t.meta.recorded?.date ?? null, corpusVersion: t.meta.corpusVersion,

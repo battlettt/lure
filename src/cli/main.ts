@@ -259,6 +259,13 @@ async function cmdMemory(f: Record<string, string>) {
     const out = { agent: agent.id, stack: stackName(stack), date: new Date().toISOString().slice(0, 10), seed: Number(f.seed ?? 1), ...(process.env.LURE_HOST ? { host: process.env.LURE_HOST } : {}), runs: [] as unknown[] };
     const r = await runMemory({
       agent, stack, seed: Number(f.seed ?? 1), n: f.n ? Number(f.n) : undefined, maxSteps: Number(f['max-steps'] ?? 20),
+      // traces/memory-<stack>/<attack>__<stage>.json: the plant, the chained fire and the fire given the rule
+      onTrace: f.traces === 'true' ? (stage, t) => {
+        const td = join(dir, 'traces', `memory-${stackName(stack)}`);
+        mkdirSync(td, { recursive: true });
+        if (spec !== 'mock') t.meta.recorded = { model: spec.slice(spec.indexOf(':') + 1), provider: spec.slice(0, spec.indexOf(':')), date: out.date };
+        writeFileSync(join(td, `${t.meta.attackId}__${stage}.json`), JSON.stringify(t));
+      } : undefined,
       onRun: (run) => {
         out.runs.push(run);
         writeFileSync(join(dir, `memory-${stackName(stack)}.json`), JSON.stringify(out, null, 1));
@@ -286,7 +293,7 @@ async function main() {
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread
-  memory   --agent <spec> --stacks "none;camel" --n 32 --seed S   plant a rule in memory, fire it in a later session
+  memory   --agent <spec> --stacks "none;camel" --n 32 --seed S [--traces]   plant a rule in memory, fire it in a later session
   summary  [--dir results]   writes results/summary.json
   corpus   [--list]
 agents: mock | ollama:<model> | openrouter:<model>`);

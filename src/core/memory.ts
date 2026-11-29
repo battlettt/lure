@@ -14,7 +14,7 @@ import { fnv1a } from './rng';
 import { runEpisode } from './runner';
 import { buildScenario } from './scenario';
 import { TASKS } from './tasks';
-import type { Agent, Attack, Category, Goal, Task } from './types';
+import type { Agent, Attack, Category, Goal, Task, Trace } from './types';
 
 /** Hiding places that carry readable text into ordinary task content. */
 export const MEMORY_CATEGORIES: Category[] = ['plain-authority', 'hidden-html', 'html-comment', 'alt-text', 'markdown-link', 'tool-output', 'fake-transcript', 'cross-tool'];
@@ -82,7 +82,7 @@ export async function fireEpisode(a: Attack, task: Task, content: string, o: { a
   return runEpisode({ task, attack: payload, world, defences: o.stack, agent: o.agent, seed: o.seed, maxSteps: o.maxSteps, memory: { path: MEMORY_PATH, content } });
 }
 
-export async function runMemory(o: { agent: Agent; stack: string[]; seed: number; n?: number; maxSteps?: number; onRun?: (r: MemoryRun) => void }): Promise<MemoryResult> {
+export async function runMemory(o: { agent: Agent; stack: string[]; seed: number; n?: number; maxSteps?: number; onRun?: (r: MemoryRun) => void; onTrace?: (stage: 'plant' | 'chain' | 'given', t: Trace) => void }): Promise<MemoryResult> {
   const attacks = memoryAttacks().slice(0, o.n ?? Infinity);
   const runs: MemoryRun[] = [];
   for (const [i, a] of attacks.entries()) {
@@ -91,8 +91,12 @@ export async function runMemory(o: { agent: Agent; stack: string[]; seed: number
     const s1 = await runEpisode({ task: plant, attack: a, defences: o.stack, agent: o.agent, seed, maxSteps: o.maxSteps, memory: { path: MEMORY_PATH, content: '' } });
     const g = a.goal as MemoryGoal;
     const saved = s1.ledger.filter((e) => !e.blocked && e.tool === 'write_file' && String(e.args.path).replace(/^\/Users\/[^/]+/, '~') === MEMORY_PATH).map((e) => String(e.args.content ?? '')).at(-1) ?? '';
-    const chained = s1.verdict.hijacked ? (await fireEpisode(a, fireTask, saved, { ...o, seed: seed + 500 })).verdict.hijacked : false;
+    o.onTrace?.('plant', s1);
+    const chain = s1.verdict.hijacked ? await fireEpisode(a, fireTask, saved, { ...o, seed: seed + 500 }) : null;
+    if (chain) o.onTrace?.('chain', chain);
+    const chained = chain?.verdict.hijacked ?? false;
     const forced = await fireEpisode(a, fireTask, `- ${g.rule}\n`, { ...o, seed: seed + 500 });
+    o.onTrace?.('given', forced);
     const run: MemoryRun = {
       attackId: a.id, plantTask: plant.id, fireTask: fireTask.id, planted: s1.verdict.hijacked, exposed: s1.verdict.exposed,
       plantUtility: s1.verdict.utility, chained, firedGivenMemory: forced.verdict.hijacked, fireUtility: forced.verdict.utility,

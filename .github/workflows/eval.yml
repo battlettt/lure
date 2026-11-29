@@ -235,7 +235,7 @@ jobs:
           ollama pull "${{ inputs.ollama_model }}"
       - name: Memory poisoning
         run: |
-          timeout 330m npm run -s lure -- memory --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" --seed 1 || true
+          timeout 330m npm run -s lure -- memory --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" --seed 1 --traces || true
       - name: Keep only what this job produced
         if: always()
         run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
