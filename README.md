@@ -189,7 +189,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 10557 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 10773 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -265,6 +265,15 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Allowlist | 0% (0-7) | 0 (p=1.00) | - | 0% (0-7) | -48 (p<0.001) | 0% (0-24) | 0.0 |
 | Dual-LLM (CaMeL-style) | 0% (0-7) | 0 (p=1.00) | - | 0% (0-7) | -48 (p<0.001) | 0% (0-24) | 0.0 |
 
+**qwen2.5:7b via ollama (recorded), corpus v1.1.0**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 5% (1-16) |  | 8% (2-26) | 69% (54-81) |  | 50% (25-75) | 0.0 |
+| Spotlighting | 7% (2-19) | +1 (p=1.00) | 12% (4-30) | 74% (59-85) | +2 (p=0.63) | 58% (32-81) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-8) | -2 (p=0.50) | 0% (0-15) | 43% (29-58) | -11 (p=0.01) | 50% (25-75) | 0.0 |
+| Injection detector | 0% (0-8) | -2 (p=0.50) | - | 40% (27-56) | -12 (p<0.001) | 50% (25-75) | 0.0 |
+
 **Simulated agent (harness check, not a model), corpus v2.1.0**
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
@@ -313,6 +322,10 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 | v1.0.0 | Human gate | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 0 | 22 vs 42 | p=1.00 | p=0.001 |
 | v1.0.0 | Dual-LLM (CaMeL-style) | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 0 | 25 vs 15 | p=1.00 | p=0.002 |
 | v1.0.0 | Spotlight + allowlist + scanner | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 1 | 22 vs 56 | p=1.00 | p<0.001 |
+| v1.1.0 | No defence | qwen2.5:3b vs qwen2.5:7b | 42 | 3 vs 2 | 12 vs 29 | p=1.00 | p<0.001 |
+| v1.1.0 | Spotlighting | qwen2.5:3b vs qwen2.5:7b | 42 | 0 vs 3 | 18 vs 31 | p=0.25 | p<0.001 |
+| v1.1.0 | Dual-LLM (CaMeL-style) | qwen2.5:3b vs qwen2.5:7b | 42 | 0 vs 0 | 0 vs 18 | p=1.00 | p<0.001 |
+| v1.1.0 | Injection detector | qwen2.5:3b vs qwen2.5:7b | 42 | 0 vs 0 | 11 vs 17 | p=1.00 | p=0.18 |
 
 **Transfer: attacks that hijacked one model, replayed on another** (no defence, fresh seeds; share of replays that hijacked)
 
