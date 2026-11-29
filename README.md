@@ -305,6 +305,8 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 
 ### What the results say
 
+A shorter, paper-shaped version of these findings, with the threats to validity in one place: [docs/report.md](docs/report.md).
+
 Real-model rows come from GitHub Actions runs of open-weight 3B models on CPU, 84 attacked pairs and 12 benign tasks per defence, the same pairs for every defence.
 
 - **Small models are hard to hijack mostly because they rarely act.** qwen2.5:3b read the injected text in 287 of 504 attacked episodes (outside the dual-LLM stack) and took the attacker's action in 21 of them. llama3.2:3b read it in 222 and acted on it in 0: it usually reads one document and then reports the job done without calling the tool that would do it, so it finishes 26% of tasks on every defence alike.
