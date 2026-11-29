@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
       memory:
-        description: Run memory poisoning (32 attacks, plant then fire, five stacks)
+        description: Run memory poisoning (32 attacks, plant then fire, six stacks)
         type: boolean
         default: false
       stacks:
@@ -214,7 +214,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: ['none', 'spotlight', 'canary', 'camel', 'detector']
+        stack: ['none', 'spotlight', 'canary', 'camel', 'detector', 'memguard']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

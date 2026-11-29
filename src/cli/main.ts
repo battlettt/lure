@@ -252,7 +252,7 @@ async function cmdMemory(f: Record<string, string>) {
   // two sessions per attack: plant the rule, then a fresh task with that memory loaded
   const spec = f.agent ?? 'mock';
   const agent = makeAgent(spec, console.error);
-  const stacks = (f.stacks ?? 'none;spotlight;canary;camel;detector').split(';').map((x) => (x === 'none' ? [] : x.split(',')));
+  const stacks = (f.stacks ?? 'none;spotlight;canary;camel;detector;memguard').split(';').map((x) => (x === 'none' ? [] : x.split(',')));
   const dir = f.out ?? join('results', slug(spec));
   mkdirSync(dir, { recursive: true });
   for (const stack of stacks) {

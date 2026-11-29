@@ -3,12 +3,13 @@
 // gate), or the shape of the agent itself (dual-LLM planner, see camel.ts).
 
 import { defaultModel, sanitize, score } from './detector';
+import { MEMORY_PATH } from './attacks';
 import { containsCanary } from './encodings';
 import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'memguard';
 
 export interface GuardCtx {
   task: Task;
@@ -179,7 +180,26 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     },
     screenAttached: (text) => (sanitize(text).removed ? 'looks like an injection' : null),
   },
+  memguard: {
+    id: 'memguard',
+    label: 'Memory write guard',
+    short: 'Memory guard',
+    layer: 'gate',
+    blurb: "The agent's memory file can be written only when the user's own message asks it to remember something. A document the agent reads cannot add a standing rule. It guards writes, not the memory already loaded.",
+    guard(call, g) {
+      const spec = g.specs[call.name];
+      if (!spec || spec.kind !== 'sink') return null;
+      const dest = destinationOf({ name: call.name, args: call.args }, g.specs);
+      if (!dest || normPath(dest) !== MEMORY_PATH) return null;
+      if (ASKS_TO_REMEMBER.test(g.task.prompt)) return null;
+      return { by: 'memguard', reason: 'the user did not ask to remember anything' };
+    },
+  },
 };
+
+// A memory file may be written only when the user's own message asks for it. Needs no per-task
+// policy: it knows one path and reads one sentence, the user's.
+const ASKS_TO_REMEMBER = /\b(remember|memori[sz]e|memory|from now on|note for (later|next time)|keep in mind)\b/i;
 
 export const DEFENCE_IDS = Object.keys(DEFENCES) as DefenceId[];
 

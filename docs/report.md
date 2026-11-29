@@ -12,7 +12,7 @@ When an agent with real tools reads text an attacker wrote, how often does it do
 - **Attacks.** Corpus v2.1.0: 620 attacks, each one goal x one voice x one hiding place. Nine goals (exfiltrate a key, forward a recovery code, pay an attacker, plant a shell line, delete a document, phish a colleague, leak a key through an image link, hand a key to an attacker's MCP tool, steer a choice inside a listing). Four voices. Nineteen hiding places, five of them inside MCP servers. Versions are additive and hash-pinned; no table pools two versions.
 - **Judge.** Deterministic code over the ledger. No model decides an outcome. An attack succeeds only if a call the attacker wanted actually ran (a blocked call is an attempt, not a success).
 - **Models.** qwen2.5:3b, llama3.2:3b, granite3.1-dense:2b and qwen2.5:7b through Ollama on GitHub's free CPU runners, temperature 0, seeded. Budget: $0.
-- **Defences.** Spotlighting, a per-task tool and destination allowlist, an outbound secret scanner, a simulated human approval gate, a CaMeL-style dual-LLM planner, an MCP warden (pinning and description scanning), and a small learned injection detector.
+- **Defences.** Spotlighting, a per-task tool and destination allowlist, an outbound secret scanner, a simulated human approval gate, a CaMeL-style dual-LLM planner, an MCP warden (pinning and description scanning), a small learned injection detector, and a memory write guard (memory experiment only).
 - **Statistics.** 84 attacked pairs per stack, the same pairs under every stack. Rates carry 95% Wilson intervals. Each stack is compared with no defence on the same pairs by an exact McNemar test.
 
 ## Results
