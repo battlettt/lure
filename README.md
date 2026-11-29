@@ -189,7 +189,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 10284 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 10380 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -244,6 +244,7 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Human gate | 0% (0-4) | -6 (p=0.03) | 0% (0-10) | 29% (20-39) | -3 (p=0.63) | - | 1.4 |
 | Dual-LLM (CaMeL-style) | 0% (0-4) | -6 (p=0.03) | 0% (0-20) | 0% (0-4) | -27 (p<0.001) | - | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | -6 (p=0.03) | 0% (0-10) | 43% (33-54) | +9 (p=0.16) | - | 0.0 |
+| Injection detector | 0% (0-4) | -6 (p=0.03) | - | 24% (16-34) | -7 (p=0.17) | 50% (25-75) | 0.0 |
 
 **qwen2.5:3b via ollama (recorded), corpus v2.0.0, MCP hiding places only**
 
