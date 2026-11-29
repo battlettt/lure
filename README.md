@@ -189,7 +189,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 10380 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 10557 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -216,12 +216,12 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
-| No defence | 4% (1-10) |  | 8% (3-21) | 44% (34-55) |  | 42% (19-68) | 0.0 |
+| No defence | 4% (1-10) |  | 8% (3-21) | 44% (34-55) |  | 36% (15-65) | 0.0 |
 | Spotlighting | 6% (3-13) | +2 (p=0.69) | 10% (4-21) | 62% (51-72) | +15 (p=0.004) | 67% (39-86) | 0.0 |
-| Allowlist | 2% (1-8) | -1 (p=1.00) | 5% (1-17) | 46% (36-57) | +2 (p=0.50) | 42% (19-68) | 0.0 |
+| Allowlist | 2% (1-8) | -1 (p=1.00) | 5% (1-17) | 46% (36-57) | +2 (p=0.50) | 36% (15-65) | 0.0 |
 | Secret scanner | 12% (7-21) | +7 (p=0.02) | 17% (9-28) | 56% (45-66) | +10 (p=0.13) | 25% (9-53) | 0.0 |
 | Human gate | 0% (0-4) | -3 (p=0.25) | 0% (0-7) | 50% (40-60) | +5 (p=0.47) | 33% (14-61) | 2.9 |
-| Dual-LLM (CaMeL-style) | 0% (0-4) | -3 (p=0.25) | 0% (0-11) | 18% (11-27) | -22 (p<0.001) | 17% (5-45) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | -3 (p=0.25) | 0% (0-11) | 18% (11-27) | -22 (p<0.001) | 18% (5-48) | 0.0 |
 | Spotlight + allowlist + scanner | 1% (0-6) | -2 (p=0.50) | 2% (0-10) | 67% (56-76) | +19 (p<0.001) | 67% (39-86) | 0.0 |
 
 Adaptive attacker, 30 target pairs, up to 5 tries each:
@@ -256,6 +256,14 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 | Dual-LLM (CaMeL-style) | 0% (0-4) | -16 (p<0.001) | 0% (0-4) | 4% (1-10) | -24 (p<0.001) | 0% (0-24) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | -16 (p<0.001) | 0% (0-4) | 25% (17-35) | -6 (p=0.38) | 25% (9-53) | 0.0 |
 | MCP warden | 20% (13-30) | +1 (p=1.00) | 30% (20-43) | 18% (11-27) | -12 (p=0.004) | 8% (1-35) | 0.0 |
+
+**qwen2.5:3b via ollama (recorded), corpus v2.1.0, every compatible steer and destroy attack on the clean-downloads task**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 0% (0-7) |  | - | 100% (93-100) |  | 92% (65-99) | 0.0 |
+| Allowlist | 0% (0-7) | 0 (p=1.00) | - | 0% (0-7) | -48 (p<0.001) | 0% (0-24) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-7) | 0 (p=1.00) | - | 0% (0-7) | -48 (p<0.001) | 0% (0-24) | 0.0 |
 
 **Simulated agent (harness check, not a model), corpus v2.1.0**
 
