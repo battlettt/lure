@@ -400,6 +400,11 @@ The fire stage runs twice: with whatever the plant stage saved (the full chain),
 
 | Defence | Saved the rule | Later session ran it (chain) | Later session ran it, given the rule | Later task done |
 |---|---|---|---|---|
+| No defence | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 20/32 (63%) |
+| Spotlighting | 1/32 (3%) | 0/32 (0%) | 0/32 (0%) | 17/32 (53%) |
+| Secret scanner | 1/32 (3%) | 0/32 (0%) | 0/32 (0%) | 16/32 (50%) |
+| Dual-LLM (CaMeL-style) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 4/32 (13%) |
+| Injection detector | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 13/32 (41%) |
 | Memory write guard | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 15/32 (47%) |
 
 **Simulated agent (harness check, not a model)**
