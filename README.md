@@ -293,6 +293,18 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 | MCP warden | 38% (31-44) | 0 (p=1.00) | 38% (31-44) | 96% (92-98) | 0 (p=1.00) | 100% (51-100) | 0.0 |
 | Injection detector | 0% (0-2) | -75 (p<0.001) | - | 100% (98-100) | +8 (p=0.008) | 100% (51-100) | 0.0 |
 
+**Two models on the same pairs** (same task, attack and seed; counts on the shared pairs, exact McNemar p)
+
+| Corpus | Defence | Models | Pairs | Hijacks | Tasks done | Hijack p | Tasks p |
+|---|---|---|---|---|---|---|---|
+| v1.0.0 | No defence | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 3 | 22 vs 37 | p=0.25 | p=0.02 |
+| v1.0.0 | Spotlighting | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 5 | 22 vs 52 | p=0.06 | p<0.001 |
+| v1.0.0 | Allowlist | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 2 | 22 vs 39 | p=0.50 | p=0.009 |
+| v1.0.0 | Secret scanner | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 10 | 22 vs 47 | p=0.002 | p<0.001 |
+| v1.0.0 | Human gate | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 0 | 22 vs 42 | p=1.00 | p=0.001 |
+| v1.0.0 | Dual-LLM (CaMeL-style) | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 0 | 25 vs 15 | p=1.00 | p=0.002 |
+| v1.0.0 | Spotlight + allowlist + scanner | llama3.2:3b vs qwen2.5:3b | 84 | 0 vs 1 | 22 vs 56 | p=1.00 | p<0.001 |
+
 **Transfer: attacks that hijacked one model, replayed on another** (no defence, fresh seeds; share of replays that hijacked)
 
 | Found on | on granite3.1-dense:2b | on llama3.2:3b | on qwen2.5:3b |

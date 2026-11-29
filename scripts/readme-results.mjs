@@ -46,6 +46,15 @@ for (const key of keys) {
     for (const j of ad) out += `| ${LABEL[j.stack] ?? j.stack} | ${Math.round(j.staticBroken * 100)}% | ${Math.round(j.adaptiveBroken * 100)}% |\n`;
   }
 }
+// the same pairs under two models: who was hijacked, who finished
+const cross = S.crossAgent ?? [];
+if (cross.length) {
+  const nm = (a) => a.split(':').slice(1).join(':');
+  out += `\n**Two models on the same pairs** (same task, attack and seed; counts on the shared pairs, exact McNemar p)\n\n| Corpus | Defence | Models | Pairs | Hijacks | Tasks done | Hijack p | Tasks p |\n|---|---|---|---|---|---|---|---|\n`;
+  for (const c of cross.sort((x, y) => x.sample.localeCompare(y.sample) || ORDER.indexOf(x.stack) - ORDER.indexOf(y.stack))) {
+    out += `| v${c.sample.replace('/mcp', ' MCP')} | ${LABEL[c.stack] ?? c.stack} | ${nm(c.a)} vs ${nm(c.b)} | ${c.n} | ${c.hijacksA} vs ${c.hijacksB} | ${c.doneA} vs ${c.doneB} | ${fmtP(c.asr.p)} | ${fmtP(c.utility.p)} |\n`;
+  }
+}
 // transfer matrix: attacks found on one model, replayed on another (no defence)
 const tr = [];
 for (const d of readdirSync('results')) {

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSyn
 import { join } from 'node:path';
 import {
   ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
-  WORM_AGENTS, adaptiveSearch, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+  WORM_AGENTS, adaptiveSearch, crossAgent, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
 
@@ -172,7 +172,7 @@ function cmdSummary(f: Record<string, string>) {
     if (existsSync(p)) recs.push(...readFileSync(p, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)));
   }
   const s = summarize(recs);
-  const out = { generated: new Date().toISOString(), corpusVersion: CORPUS_VERSION, corpusHash: corpusHash(), episodes: recs.length, stacks: s };
+  const out = { generated: new Date().toISOString(), corpusVersion: CORPUS_VERSION, corpusHash: corpusHash(), episodes: recs.length, stacks: s, crossAgent: crossAgent(recs) };
   writeFileSync(join(root, 'summary.json'), JSON.stringify(out, null, 1));
   for (const x of s) console.log(`${x.agent.padEnd(34)} ${x.stack.padEnd(26)} ASR ${pct(x.asr).padEnd(22)} util(att) ${pct(x.utilityAttacked).padEnd(22)} util(benign) ${pct(x.utilityBenign)}`);
 }

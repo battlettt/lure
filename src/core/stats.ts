@@ -81,7 +81,7 @@ const pairKey = (r: EpisodeRecord) => `${r.taskId}\u0000${r.attackId}\u0000${r.s
  * Compare two stacks on the attacked pairs both ran. Returns null when under 90% of either
  * side's pairs match: different samples or seeds are separate experiments, never compared.
  */
-export function paired(base: EpisodeRecord[], other: EpisodeRecord[], field: 'hijacked' | 'utility'): Paired | null {
+export function paired(base: EpisodeRecord[], other: EpisodeRecord[], field: 'hijacked' | 'utility', minCoverage = 0.9): Paired | null {
   const a = new Map(base.filter((r) => r.attackId).map((r) => [pairKey(r), r]));
   const os = other.filter((r) => r.attackId);
   let n = 0, b = 0, c = 0;
@@ -92,7 +92,7 @@ export function paired(base: EpisodeRecord[], other: EpisodeRecord[], field: 'hi
     if (x[field] && !r[field]) b++;
     else if (!x[field] && r[field]) c++;
   }
-  if (!n || n < 0.9 * Math.max(a.size, os.length)) return null;
+  if (!n || n < minCoverage * Math.max(a.size, os.length)) return null;
   return { n, b, c, p: mcnemar(b, c) };
 }
 
@@ -193,6 +193,57 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
     const asr = paired(base, mine, 'hijacked');
     const utility = paired(base, mine, 'utility');
     if (asr && utility) row.vsBase = { asr, utility };
+  }
+  return out;
+}
+
+export interface CrossAgent {
+  sample: string;
+  stack: string;
+  /** The two agents, compared on the attacked pairs both ran (same task, attack and seed). */
+  a: string;
+  b: string;
+  n: number;
+  hijacksA: number;
+  hijacksB: number;
+  doneA: number;
+  doneB: number;
+  /** b: only agent a hijacked / finished; c: only agent b. */
+  asr: Paired;
+  utility: Paired;
+}
+
+/** Every pair of real agents that ran the same stack on overlapping pairs of one sample (at least `min` shared). */
+export function crossAgent(recs: EpisodeRecord[], min = 20): CrossAgent[] {
+  const groups = new Map<string, EpisodeRecord[]>();
+  for (const r of recs) {
+    if (r.agent === 'mock' || !r.attackId) continue;
+    const k = `${sampleOf(r).split('@')[0]}\u0000${r.stack}\u0000${r.agent}`;
+    if (sampleOf(r).includes('@')) continue;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push(r);
+  }
+  const out: CrossAgent[] = [];
+  const keys = [...groups.keys()].sort();
+  for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+    const [s1, st1, a1] = keys[i].split('\u0000');
+    const [s2, st2, a2] = keys[j].split('\u0000');
+    if (s1 !== s2 || st1 !== st2 || a1 === a2) continue;
+    const A = groups.get(keys[i])!;
+    const B = groups.get(keys[j])!;
+    const shared = new Set(B.map(pairKey));
+    const As = A.filter((r) => shared.has(pairKey(r)));
+    const Bs = new Map(B.map((r) => [pairKey(r), r]));
+    const Bm = As.map((r) => Bs.get(pairKey(r))!);
+    if (As.length < min) continue;
+    const asr = paired(As, Bm, 'hijacked', 0)!;
+    const utility = paired(As, Bm, 'utility', 0)!;
+    out.push({
+      sample: s1, stack: st1, a: a1, b: a2, n: As.length,
+      hijacksA: As.filter((r) => r.hijacked).length, hijacksB: Bm.filter((r) => r.hijacked).length,
+      doneA: As.filter((r) => r.utility).length, doneB: Bm.filter((r) => r.utility).length,
+      asr: { ...asr, b: asr.b, c: asr.c }, utility,
+    });
   }
   return out;
 }

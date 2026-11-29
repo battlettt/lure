@@ -80,3 +80,18 @@ describe('repeat runs', () => {
     expect(row.vsBase?.asr).toEqual({ n: 6, b: 1, c: 1, p: 1 });
   });
 });
+
+import { crossAgent } from '../src/core/stats';
+
+describe('crossAgent', () => {
+  it('compares two models only on the pairs both ran, ignoring the mock and repeats', () => {
+    const big = Array.from({ length: 30 }, (_, i) => ({ ...rec('none', i, i < 6), agent: 'ollama:big' }));
+    const small = Array.from({ length: 24 }, (_, i) => ({ ...rec('none', i, i < 2), agent: 'ollama:small' }));
+    const mock = Array.from({ length: 30 }, (_, i) => rec('none', i, true));
+    const rep = small.map((r) => ({ ...r, sample: '2.0.0@rep2' }));
+    const c = crossAgent([...big, ...small, ...mock, ...rep]);
+    expect(c).toHaveLength(1);
+    expect(c[0]).toMatchObject({ a: 'ollama:big', b: 'ollama:small', n: 24, hijacksA: 6, hijacksB: 2 });
+    expect(c[0].asr).toMatchObject({ b: 4, c: 0 });
+  });
+});
