@@ -190,7 +190,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 11061 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-29 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 11349 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -249,6 +249,22 @@ Against the first run of the same pairs (same model, same seed): how far one run
 |---|---|---|---|---|---|---|
 | No defence | 4/84 | 10/84 | 6 of 84 | 33/84 | 47/84 | 32 of 84 |
 | Secret scanner | 10/84 | 10/84 | 0 of 84 | 47/84 | 47/84 | 0 of 84 |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.0.0, repeat run "same1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 7% (3-15) |  | 13% (6-25) | 55% (44-65) |  | 50% (25-75) | 0.0 |
+| Spotlighting | 7% (3-15) | 0 (p=1.00) | 12% (5-23) | 57% (46-67) | +2 (p=0.75) | 67% (39-86) | 0.0 |
+| Secret scanner | 8% (4-16) | +1 (p=1.00) | 15% (8-28) | 52% (42-63) | -2 (p=0.69) | 50% (25-75) | 0.0 |
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
+| No defence | 4/84 | 6/84 | 4 of 84 | 33/84 | 46/84 | 25 of 84 |
+| Spotlighting | 7/84 | 6/84 | 1 of 84 | 48/84 | 48/84 | 2 of 84 |
+| Secret scanner | 10/84 | 7/84 | 5 of 84 | 47/84 | 44/84 | 21 of 84 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0**
 
