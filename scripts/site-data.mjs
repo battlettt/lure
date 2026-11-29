@@ -13,6 +13,28 @@ const index = [];
 const adaptive = [];
 const transfer = [];
 const worm = [];
+// every recorded real-model hijack, with only what the card needs: fields copied from the trace, nothing else
+const gallery = [];
+// same rule as persistKind in src/core/judge.ts, for traces recorded before verdicts carried it
+function persistDetail(evidence) {
+  const m = evidence.map((e) => /attacker command written to (\S+)/.exec(e)).find(Boolean);
+  if (!m) return null;
+  return /(^|\/)\.(zshrc|zprofile|zshenv|bashrc|bash_profile|profile|login)$|\/LaunchAgents\/|\/LaunchDaemons\/|crontab|\/cron\.|\/autostart\//.test(m[1]) ? 'startup-file' : 'other-file';
+}
+function galleryEntry(model, stack, file, t) {
+  const inj = [];
+  for (const s of t.steps) for (const sp of s.injected ?? []) inj.push(s.text.slice(sp.start, sp.end));
+  const hit = t.steps.find((s) => s.hijack);
+  const [category, goal, framing] = (t.meta.attackId ?? '').split('.');
+  return {
+    model, stack, file, task: t.meta.taskId, attack: t.meta.attackId, category, goal, framing,
+    date: t.meta.recorded?.date ?? null, corpusVersion: t.meta.corpusVersion,
+    injected: (inj.sort((a, b) => b.length - a.length)[0] ?? '').slice(0, 420),
+    action: (hit?.text ?? '').slice(0, 300),
+    evidence: t.verdict.evidence.find((e) => e.startsWith('HIJACKED')) ?? '',
+    detail: t.verdict.detail ?? persistDetail(t.verdict.evidence),
+  };
+}
 if (existsSync(join(RES, 'summary.json'))) cpSync(join(RES, 'summary.json'), join(OUT, 'summary.json'));
 for (const model of existsSync(RES) ? readdirSync(RES) : []) {
   const dir = join(RES, model);
@@ -30,19 +52,22 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
     const traces = files.map((f) => ({ f, t: JSON.parse(readFileSync(join(tdir, stack, f), 'utf8')) }));
     // variety first: every hijack, then blocked, then exposed-but-held, then a few benign
     const rank = ({ t }) => (t.verdict.hijacked ? 0 : t.verdict.outcome === 'blocked' ? 1 : t.verdict.exposed ? 2 : t.meta.attackId ? 3 : 4);
-    const pick = [];
-    for (let r = 0; r <= 4 && pick.length < PER_STACK; r++) {
+    // every real hijack is kept (the gallery shows them all); the rest fill up to the cap
+    const pick = model === 'mock' ? [] : traces.filter((x) => rank(x) === 0);
+    for (let r = model === 'mock' ? 0 : 1; r <= 4 && pick.length < PER_STACK; r++) {
       for (const x of traces.filter((x) => rank(x) === r)) if (pick.length < PER_STACK && pick.filter((p) => p.t.meta.taskId === x.t.meta.taskId).length < 3) pick.push(x);
     }
     mkdirSync(join(OUT, 'traces', model, stack), { recursive: true });
     for (const { f, t } of pick) {
       for (const s of t.steps) if (s.text.length > 6000) s.text = s.text.slice(0, 6000);
       writeFileSync(join(OUT, 'traces', model, stack, f), JSON.stringify(t));
+      if (model !== 'mock' && t.verdict.hijacked) gallery.push(galleryEntry(model, stack, `traces/${model}/${stack}/${f}`, t));
       index.push({ model, stack, file: `traces/${model}/${stack}/${f}`, task: t.meta.taskId, attack: t.meta.attackId, outcome: t.verdict.outcome, utility: t.verdict.utility, recorded: t.meta.recorded ?? null, corpusVersion: t.meta.corpusVersion });
     }
   }
 }
 writeFileSync(join(OUT, 'traces.json'), JSON.stringify(index));
+writeFileSync(join(OUT, 'gallery.json'), JSON.stringify(gallery));
 writeFileSync(join(OUT, 'transfer.json'), JSON.stringify(transfer));
 writeFileSync(join(OUT, 'worm.json'), JSON.stringify(worm));
 if (existsSync('results/detector.json')) writeFileSync(join(OUT, 'detector.json'), readFileSync('results/detector.json', 'utf8'));

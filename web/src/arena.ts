@@ -384,5 +384,18 @@ export function mountArena(recorded: RecEntry[], base: string) {
     if (es.some((e) => e.isIntersecting) && !current) { io.disconnect(); void run(); }
   }, { threshold: 0.25 });
   io.observe(traceEl);
-  return { runDefault: run, openChallenge, badChallenge };
+  /** Replay one recorded trace (from the gallery): switch to recorded mode, select it, run. */
+  const openRecorded = (file: string) => {
+    const r = recorded.find((x) => x.file === file);
+    if (!r) return;
+    setMode('recorded');
+    recModel.value = r.model;
+    recOutcome.value = '';
+    fillEps();
+    recEp.value = file;
+    syncRec();
+    $('#arena').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    void run();
+  };
+  return { runDefault: run, openChallenge, badChallenge, openRecorded };
 }

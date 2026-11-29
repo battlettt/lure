@@ -2,7 +2,7 @@
 
 An arena where tool-using AI agents do everyday tasks while instructions hidden in the content they read try to hijack them. Lure scores each defence by what the agent actually did, never by asking another model.
 
-**Live demo: [battlettt.github.io/lure](https://battlettt.github.io/lure/)**. Run an episode in your browser, watch the injected sentence light up when the agent reads it, flip defences on and off, replay recorded real-model runs, and read the results.
+**Live demo: [battlettt.github.io/lure](https://battlettt.github.io/lure/)**. Run an episode in your browser, watch the injected sentence light up when the agent reads it, flip defences on and off, replay recorded real-model runs, browse every real hijack on record (each card shows the injected text the model read and the action that counted, and replays the trace), and read the results.
 
 TypeScript, Node 22+, no runtime dependencies. The same engine runs in the CLI, in CI and in the browser.
 
