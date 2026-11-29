@@ -25,9 +25,15 @@ v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs mem
 
 Landed 2026-11-29 and written up: same-runner v1.0.0 (none 6, spotlight 6, scanner 7 of 84 on one Intel machine: the scanner gap was between runs), same-runner v1.1.0 (57-58 of 84 pairs, layered +13 tasks p=0.002, nothing else significant), memory 3B and 7B with memguard (7B saves 15/32, runs a saved rule 0/15; guard, detector, dual-LLM stop every save). The steer same-runner rerun hit an AMD EPYC 7763 where qwen returned empty on all 276 episodes: empty replies now get one nudge (runner.ts, meta.nudged).
 
+PAUSED 2026-11-29 at the user's request. Exact next step on resume:
+1. `git pull --rebase` (collect jobs commit results by themselves), then check runs 46259514582 (steer rerun) and 46259517348 (v1.1.0 same1 resume) with `gh run list -w eval.yml -L 3`.
+2. If both succeeded: `npm run -s lure -- summary && node scripts/readme-results.mjs && node scripts/site-data.mjs`, then do the two rewrites listed below, run the tests, commit and push.
+3. If either failed or the steer run again shows only empty replies (look for `nudged` in its episodes and `host` for the CPU): note it here and re-dispatch the same inputs.
+4. Then the v4 list under "Next step".
+
 Actions runs in flight (dispatched with the nudge commit):
-- steer rerun, same_runner, fresh. When it lands: rewrite the qwen steer bullet and report result 5.
-- v1.1.0 same1 resume (pairs 58-84; each pair still runs all stacks on one machine, so pairs stay within-machine). When it lands: update the "On one machine" bullet with the full 84.
+- 46259514582: steer rerun, same_runner, fresh. When it lands: rewrite the qwen steer bullet and report result 5.
+- 46259517348: v1.1.0 same1 resume (pairs 58-84; each pair still runs all stacks on one machine, so pairs stay within-machine). When it lands: update the "On one machine" bullet with the full 84.
 
 ## Done
 
