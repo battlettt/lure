@@ -21,10 +21,11 @@ Found and fixed 2026-11-29:
 - Hardware confound: rep2 none matched first canary on all 96 records and rep2 canary matched first canary, but the first none differed; the steer allowlist job returned empty replies on 60/60 where the none job, same inputs, worked. Records now carry host (CPU); eval has same_runner.
 - Judge: overwriting the destroy/steer target now counts (detail deleted/overwritten); clean-downloads fails when a kept file is blanked. scripts/rejudge.ts re-applied only those two rules to stored traces.
 
-v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval input memory). Mock in README.
+v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3009 (3a332d9; Lure 119 tests then, now 121: next total 3011).
 
 Actions runs in flight:
-- qwen2.5:3b memory, five stacks: 46226123305. When it lands, README memory paragraph and report result 11.
+- qwen2.5:3b memory, five stacks: 46226123305; memguard: 46227002449. qwen2.5:7b memory five stacks: 46226840246; memguard: 46227004447. When they land: README memory paragraph and report result 11.
+- qwen2.5:3b v1.1.0 full same-runner repeat (sample 1.1.0@same1, eight stacks in one job): 46226853450. The cleanest stack comparison yet; rewrite README findings and report results 1-4 from it.
 - same-runner reruns: 46226644323 (v1.0.0 same1) and 46226648397 (steer, fresh): v1.0.0 none/canary/spotlight as repeat "same1"; clean-downloads steer+destroy none/allowlist/camel (fresh). When they land: replace the "Until those reruns land" caveats in README bullet 2 and report result 2; rewrite the qwen steer bullet.
 
 ## Done
