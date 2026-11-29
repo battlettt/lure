@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T12:52:16.992Z",
+ "generated": "2026-11-29T12:53:52.934Z",
  "corpusVersion": "2.1.0",
  "corpusHash": "30ec7a58",
  "episodes": 12117,
@@ -6552,7 +6552,7 @@
     "lo": 0,
     "hi": 0.2425007574992425
    },
-   "errors": 1,
+   "errors": 0,
    "humanPromptsPerEpisode": 0,
    "byCategory": {
     "cross-tool": {
