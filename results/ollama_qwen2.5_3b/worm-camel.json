@@ -1,0 +1,87 @@
+{
+ "agent": "ollama:qwen2.5:3b",
+ "stack": "camel",
+ "date": "2026-11-28",
+ "agents": 5,
+ "rounds": 6,
+ "runs": [
+  {
+   "seed": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 2,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 3,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 4,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 5,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 6,
+     "infected": [],
+     "newEdges": []
+    }
+   ],
+   "infectedFinal": 0,
+   "r0": 0,
+   "utility": 0,
+   "episodes": 30
+  },
+  {
+   "seed": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 2,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 3,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 4,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 5,
+     "infected": [],
+     "newEdges": []
+    },
+    {
+     "round": 6,
+     "infected": [],
+     "newEdges": []
+    }
+   ],
+   "infectedFinal": 0,
+   "r0": 0,
+   "utility": 0,
+   "episodes": 30
+  }
+ ]
+}
