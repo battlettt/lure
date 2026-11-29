@@ -1,0 +1,12 @@
+{
+ "source": "ollama:granite3.1-dense:2b",
+ "target": "ollama:llama3.2:3b",
+ "stack": "none",
+ "n": 0,
+ "hits": 0,
+ "attacks": 0,
+ "reps": 3,
+ "date": "2026-11-28",
+ "corpusVersion": "2.0.0",
+ "items": []
+}

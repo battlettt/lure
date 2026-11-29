@@ -268,9 +268,11 @@ Adaptive attacker, 60 target pairs, up to 6 tries each:
 
 **Transfer: attacks that hijacked one model, replayed on another** (no defence, fresh seeds; share of replays that hijacked)
 
-| Found on | on granite3.1-dense:2b | on qwen2.5:3b |
-|---|---|---|
-| qwen2.5:3b | 0/39 (0%) | 17/39 (44%) |
+| Found on | on granite3.1-dense:2b | on llama3.2:3b | on qwen2.5:3b |
+|---|---|---|---|
+| granite3.1-dense:2b | not run | 0/0 (NaN%) | not run |
+| llama3.2:3b | not run | 6/9 (67%) | not run |
+| qwen2.5:3b | 0/39 (0%) | 0/39 (0%) | 17/39 (44%) |
 
 <!-- results:end -->
 
