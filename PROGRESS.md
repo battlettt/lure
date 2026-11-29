@@ -12,12 +12,13 @@ Weeks-long flagship, no approval prompts, $0, stop at the usage limit. Suggested
 
 ## Current phase
 
-v2 done. v3 plan: docs/superpowers/plans/2026-11-28-lure-v3.md. v3 tasks 1 (paired McNemar tests, MCP exposure fix), 2 (detector normalisation) and 3 (backdoor detail, site goal view) pushed. Next: task 4 (steer attacks, corpus v2.1.0), 5 (real-hijack gallery), 6 (qwen2.5:7b), 7 (report). Phase 3 caveat: the fallback path (no WebGPU) was checked in the browser pane; a live download was not run, since 278 MB of weights is a download nobody approved in chat. Try it once by hand: arena, Agent, Qwen2.5 0.5B, Run.
+v2 done. v3 plan: docs/superpowers/plans/2026-11-28-lure-v3.md. v3 tasks 1 (paired McNemar tests, MCP exposure fix), 2 (detector normalisation), 3 (backdoor detail, site goal view) and 4 (steer goal, corpus v2.1.0, sweep --task/--goals, sample-aware --fresh) pushed. Next: 5 (real-hijack gallery), 6 (qwen2.5:7b), 7 (report). Phase 3 caveat: the fallback path (no WebGPU) was checked in the browser pane; a live download was not run, since 278 MB of weights is a download nobody approved in chat. Try it once by hand: arena, Agent, Qwen2.5 0.5B, Run.
 
 Actions runs in flight (each collect merges, regenerates README and redeploys by itself):
 - qwen2.5:3b worm, four stacks x 2 seeds: 46203419561
 - transfer re-runs (llama 46203503283 failed last time with no visible error; qwen 46203505874 now also replays llama's winners)
 - qwen2.5:3b detector stack, corpus 1.1.0, same 84 pairs: 46204200163. It runs the pre-normalisation weights (commit 6ac9f3c). When it lands, re-dispatch with fresh=true so the row uses the shipped weights. Read it for utility cost (removed chunks) more than for attack success: the detector was trained on every corpus attack, so attack success is in-sample.
+- qwen2.5:3b steer experiment: clean-downloads, steer and destroy goals, none/camel/allowlist, corpus 2.1.0: 46205583842. When it lands, replace the README's 'a qwen run of the same experiment is queued' with its numbers.
 - Landed: llama transfer (46203503283): qwen winners 0/39 on llama, llama winners 6/9 on llama. In README.
 
 Landed 2026-11-28 and written into the README: dual-LLM with the worked example (qwen 18%, llama 30% of attacked tasks, 0 hijacks); qwen v1.1 sweep; qwen MCP-only sweep (16 hijacks, all via prompts/resources; warden 17); transfer qwen->qwen 17/39, qwen->granite 0/39; adaptive llama 3%->7%, granite 0 (barely acts).
