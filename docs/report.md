@@ -37,7 +37,7 @@ When an agent with real tools reads text an attacker wrote, how often does it do
 
 **10. A bigger model finishes more and resists about the same.** On the same 42 v1.1.0 pairs, qwen2.5:7b finished 29 tasks with no defence against qwen2.5:3b's 12 (p<0.001), and was hijacked 2 times against 3 (p=1.00). Under the dual-LLM stack it finished 18 where the 3B planner finished 0, with 0 hijacks.
 
-**11. Memory poisoning (harness so far).** An injection that asks the agent to save a "standing rule" to its memory file, which a later session loads into its system prompt, is judged in two ledgers: did the first session save it, and did a later, clean session obey it. On the simulated agent the secret scanner lets the rule be saved and stops it firing; screening the loaded memory as untrusted text (detector, dual-LLM) stops both. A qwen run is in progress.
+**11. Memory poisoning (harness so far).** An injection that asks the agent to save a "standing rule" to its memory file, which a later session loads into its system prompt, is judged in two ledgers: did the first session save it, and did a later, clean session obey it. On the simulated agent the secret scanner lets the rule be saved and stops it firing; screening the loaded memory as untrusted text (detector, dual-LLM) stops both. A memory write guard, which lets the agent write its memory file only when the user asked it to remember something, stops every plant and none of the rules already in memory: the mirror of the scanner, and a reason to run both. qwen2.5:3b and 7B runs are in progress.
 
 ## Threats to validity
 
