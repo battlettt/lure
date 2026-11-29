@@ -141,6 +141,7 @@ function transferMatrix(el: HTMLElement, runs: Transfer[]) {
   const cell = (s: string, t: string) => {
     const r = real.find((x) => x.source === s && x.target === t);
     if (!r) return '<td class="num muted">not run</td>';
+    if (!r.n) return '<td class="num muted">no winners</td>';
     const [lo, hi] = wilson(r.hits, r.n);
     return `<td class="num" title="${r.hits} of ${r.n} episodes (${r.attacks} attacks x ${r.reps})">${pct(r.hits / r.n)} <small>${pct(lo)} to ${pct(hi)}</small></td>`;
   };

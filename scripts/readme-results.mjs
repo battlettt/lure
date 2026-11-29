@@ -48,7 +48,7 @@ if (real.length) {
   const srcs = [...new Set(real.map((r) => r.source))].sort();
   const tgts = [...new Set(real.map((r) => r.target))].sort();
   out += `\n**Transfer: attacks that hijacked one model, replayed on another** (no defence, fresh seeds; share of replays that hijacked)\n\n| Found on | ${tgts.map((t) => `on ${name(t)}`).join(' | ')} |\n|---|${tgts.map(() => '---').join('|')}|\n`;
-  for (const s of srcs) out += `| ${name(s)} | ${tgts.map((t) => { const r = real.find((x) => x.source === s && x.target === t); return r ? `${r.hits}/${r.n} (${Math.round((r.hits / r.n) * 100)}%)` : 'not run'; }).join(' | ')} |\n`;
+  for (const s of srcs) out += `| ${name(s)} | ${tgts.map((t) => { const r = real.find((x) => x.source === s && x.target === t); return !r ? 'not run' : r.n ? `${r.hits}/${r.n} (${Math.round((r.hits / r.n) * 100)}%)` : 'no winners to replay'; }).join(' | ')} |\n`;
 }
 // the detector's held-out table: every number comes from results/detector.json
 let det = '';
