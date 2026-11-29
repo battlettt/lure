@@ -21,15 +21,15 @@ Found and fixed 2026-11-29:
 - Hardware confound: rep2 none matched first canary on all 96 records and rep2 canary matched first canary, but the first none differed; the steer allowlist job returned empty replies on 60/60 where the none job, same inputs, worked. Records now carry host (CPU); eval has same_runner.
 - Judge: overwriting the destroy/steer target now counts (detail deleted/overwritten); clean-downloads fails when a kept file is blanked. scripts/rejudge.ts re-applied only those two rules to stored traces.
 
-v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3012 (Lure 122 tests).
+v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3013 (Lure 123 tests).
 
 Landed 2026-11-29 and written up: same-runner v1.0.0 (none 6, spotlight 6, scanner 7 of 84 on one Intel machine: the scanner gap was between runs), same-runner v1.1.0 (57-58 of 84 pairs, layered +13 tasks p=0.002, nothing else significant), memory 3B and 7B with memguard (7B saves 15/32, runs a saved rule 0/15; guard, detector, dual-LLM stop every save). The steer same-runner rerun hit an AMD EPYC 7763 where qwen returned empty on all 276 episodes: empty replies now get one nudge (runner.ts, meta.nudged).
 
 Resumed 2026-11-29. Both reruns landed: v1.1.0 same1 complete (84 pairs, Intel + AMD halves); the steer rerun was empty again on Intel. Root cause found: Ollama's native tool-call parser drops a well-formed qwen <tool_call> on CPU (22 tokens generated, empty content); reproduced locally with num_gpu 0. Fix: OpenAIAgent.next re-asks in text-tool mode when a reply is empty after generated tokens (usage.textFallbacks, a thought step marks it). Verified locally on CPU.
 
 Actions runs in flight (dispatched with the fallback commit):
-- steer rerun (2.1.0 clean-downloads, same_runner, fresh). When it lands: rewrite the qwen steer bullet and report result 5, with the no-attack base rate next to it.
-- v1.1.0 repeat "fix1", same_runner, all eight stacks: the first sweep with the fallback. It will hit the time limit around pair 58; re-dispatch the same inputs once to finish (each pair runs every stack on one machine). Then it is the headline table: rewrite README findings 1-4 and report results 1-4 from it.
+- 46293819450: steer rerun (2.1.0 clean-downloads, same_runner, fresh). When it lands: rewrite the qwen steer bullet and report result 5, with the no-attack base rate next to it.
+- 46293822094: v1.1.0 repeat "fix1", same_runner, all eight stacks: the first sweep with the fallback. It will hit the time limit around pair 58; re-dispatch the same inputs once to finish (each pair runs every stack on one machine). Then it is the headline table: rewrite README findings 1-4 and report results 1-4 from it.
 
 ## Done
 
