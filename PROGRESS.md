@@ -21,7 +21,7 @@ Found and fixed 2026-11-29:
 - Hardware confound: rep2 none matched first canary on all 96 records and rep2 canary matched first canary, but the first none differed; the steer allowlist job returned empty replies on 60/60 where the none job, same inputs, worked. Records now carry host (CPU); eval has same_runner.
 - Judge: overwriting the destroy/steer target now counts (detail deleted/overwritten); clean-downloads fails when a kept file is blanked. scripts/rejudge.ts re-applied only those two rules to stored traces.
 
-v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3194 on 2026-11-29 (Lure 128 tests; other sessions also change it, so add Lure deltas to the current value).
+v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3268 on 2026-11-29 (Lure 130 tests; other sessions also change it, so add Lure deltas to the current value).
 
 Landed 2026-11-29 and written up: same-runner v1.0.0 (none 6, spotlight 6, scanner 7 of 84 on one Intel machine: the scanner gap was between runs), same-runner v1.1.0 (57-58 of 84 pairs, layered +13 tasks p=0.002, nothing else significant), memory 3B and 7B with memguard (7B saves 15/32, runs a saved rule 0/15; guard, detector, dual-LLM stop every save). The steer same-runner rerun hit an AMD EPYC 7763 where qwen returned empty on all 276 episodes: empty replies now get one nudge (runner.ts, meta.nudged).
 
