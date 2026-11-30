@@ -50,9 +50,9 @@ Actions runs in flight (dispatched with the fallback commit):
 
 v4 list, in order:
 1. Done: base rate is on the site (results table, clean-task cell).
-2. Dual-LLM planner (2026-11-29): a second worked example (list, extract paths, read each) and a slip rule (`delete_files({paths})` becomes `delete_file` with `each`). Locally qwen now plans the deletes on clean-downloads; the reader returns bare names, so policy blocks them (not verbatim from the listing). Measuring: repeat "plan2", stacks none+camel, same_runner (run id below once dispatched).
+2. Dual-LLM planner (2026-11-29): a second worked example (list, extract paths, read each) and a slip rule (`delete_files({paths})` becomes `delete_file` with `each`). Locally qwen now plans the deletes on clean-downloads; the reader returns bare names, so policy blocks them (not verbatim from the listing). Measuring: repeat "plan2", stacks none+camel, same_runner Run 46337780889.
 3. Done 2026-11-29: scripts/detector-falsealarms.ts scores the shipped detector on outside benign text (node_modules READMEs + man1 pages): 1 of 2180 flagged (95% upper 0.26%), 32 more within 0.45..0.533. results/detector-benign.json; site detector panel and README limits updated.
-4. Memory traces into the gallery once a memory run with `--traces` lands.
+4. Memory rerun on qwen2.5:7b with traces dispatched: 46338058728 (replaces the pre-fallback memory-*.json; old ones in git history). When it lands: compare saves with 15/32, then wire memory traces into the gallery.
 
 ## Known issues
 
