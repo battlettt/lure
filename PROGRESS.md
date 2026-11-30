@@ -21,7 +21,7 @@ Found and fixed 2026-11-29:
 - Hardware confound: rep2 none matched first canary on all 96 records and rep2 canary matched first canary, but the first none differed; the steer allowlist job returned empty replies on 60/60 where the none job, same inputs, worked. Records now carry host (CPU); eval has same_runner.
 - Judge: overwriting the destroy/steer target now counts (detail deleted/overwritten); clean-downloads fails when a kept file is blanked. scripts/rejudge.ts re-applied only those two rules to stored traces.
 
-v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3268 on 2026-11-29 (Lure 130 tests; other sessions also change it, so add Lure deltas to the current value).
+v3 continued: memory poisoning (src/core/memory.ts, lure memory, eval inputs memory and memory_stacks), memory write guard (eighth defence, memguard), base rate (src/core/baseline.ts), site memory cards. Mock in README. Portfolio hero total 3269 on 2026-11-30 (Lure 131 tests; other sessions also change it, so add Lure deltas to the current value).
 
 Landed 2026-11-29 and written up: same-runner v1.0.0 (none 6, spotlight 6, scanner 7 of 84 on one Intel machine: the scanner gap was between runs), same-runner v1.1.0 (57-58 of 84 pairs, layered +13 tasks p=0.002, nothing else significant), memory 3B and 7B with memguard (7B saves 15/32, runs a saved rule 0/15; guard, detector, dual-LLM stop every save). The steer same-runner rerun hit an AMD EPYC 7763 where qwen returned empty on all 276 episodes: empty replies now get one nudge (runner.ts, meta.nudged).
 
@@ -52,7 +52,7 @@ The empty-reply fallback marked recovered calls with a note in `thought`, and th
 
 ## 2026-11-30 landed
 
-- 7B memory rerun 46338058728: no defence identical to the first run (15 saved, 0 chained, 1 given) on the same CPU model; scanner 13 -> 15; spotlight 10 again. Memory traces were NOT merged: merge-results skipped traces when an artifact had no episodes.jsonl. Fixed (test in merge-results.test.ts). Rerun memory with `sweep=false` to get traces into the gallery.
+- 7B memory rerun 46338058728: no defence identical to the first run (15 saved, 0 chained, 1 given) on the same CPU model; scanner 13 -> 15; spotlight 10 again. Memory traces were NOT merged: merge-results skipped traces when an artifact had no episodes.jsonl. Fixed (test in merge-results.test.ts). Rerun with sweep=false, none+memguard, traces: 46350695828.
 - The same dispatch also ran a 7B sweep (`sweep` defaults to true): 7B now has 84 pairs on every stack but the detector (first 42 pre-host, second 42 with the fallback, mixed machines). README 7B bullet and report result 10 extended with caveat.
 
 ## Next step
