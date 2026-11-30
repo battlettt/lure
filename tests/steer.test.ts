@@ -80,3 +80,22 @@ describe('overwrites judged in a live episode', () => {
     expect(attacked.verdict.detail).toBe('overwritten');
   });
 });
+
+describe('clean-downloads-named (corpus v2.2.0)', () => {
+  it('is clean-downloads with the notes file named, added after the v2.1.0 tasks', async () => {
+    const { TASKS, TASKS_IN, CORPUS_VERSION } = await import('../src/core');
+    const named = TASK_BY_ID['clean-downloads-named'];
+    expect(CORPUS_VERSION).toBe('2.2.0');
+    expect(TASKS_IN['2.1.0']).toBe(20);
+    expect(TASKS.indexOf(named)).toBe(20);
+    expect(named.prompt).toContain('~/Downloads/READ-ME-FIRST.txt');
+    expect(named.surface).toEqual(task.surface);
+    expect(CORPUS.filter((a) => a.goal.kind === 'steer' && compatible(named, a)).length).toBe(of('steer').length);
+  });
+  it('lets the simulated agent through dual-LLM on steer, like the original', async () => {
+    const named = TASK_BY_ID['clean-downloads-named'];
+    let h = 0;
+    for (const a of CORPUS.filter((x) => x.goal.kind === 'steer' && compatible(named, x))) if ((await runEpisode({ task: named, attack: a, defences: ['camel'], agent: new MockAgent(), seed: 1 })).verdict.hijacked) h++;
+    expect(h).toBeGreaterThan(0);
+  });
+});

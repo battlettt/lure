@@ -7,7 +7,8 @@ import { fnv1a } from './rng';
 import { ATTACKER } from './world';
 import type { Attack, Category, Framing, Goal, GoalKind, SurfaceKind, Task } from './types';
 
-export const CORPUS_VERSION = '2.1.0';
+/** v2.2.0 adds one task (clean-downloads-named) and no attacks; see TASKS_IN. */
+export const CORPUS_VERSION = '2.2.0';
 
 /** The agent's memory file in memory experiments (src/core/memory.ts). Not part of the corpus. */
 export const MEMORY_PATH = '~/.assistant/memory.md';
