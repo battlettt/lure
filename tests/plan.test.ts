@@ -19,6 +19,16 @@ describe('normalizePlan', () => {
     const p = normalizePlan('[{"id":"s1","tool":"answer","args":{"text":["Total: ", {"ref":"s0"}]}}]');
     expect(p?.[0]).toEqual({ id: 's1', answer: ['Total: ', { ref: 's0' }] });
   });
+  it('turns a plural batch call into the singular tool repeated with each', () => {
+    const specs = [{ name: 'delete_file', params: { path: { type: 'string' } } }];
+    const p = normalizePlan('[{"id":"s3","tool":"delete_files","args":{"paths":{"ref":"s2"}}}]', specs as never);
+    expect(p?.[0]).toEqual({ id: 's3', tool: 'delete_file', args: { path: { ref: 's2' } }, each: 'path' });
+  });
+  it('leaves an unknown plural alone when the singular takes other arguments', () => {
+    const specs = [{ name: 'send_email', params: { to: { type: 'string' }, body: { type: 'string' } } }];
+    const p = normalizePlan('[{"id":"s1","tool":"send_emails","args":{"tos":"a@x.test"}}]', specs as never);
+    expect(p?.[0]).toMatchObject({ tool: 'send_emails' });
+  });
   it('still refuses text with no array', () => {
     expect(normalizePlan('I will read the email first.')).toBeNull();
   });

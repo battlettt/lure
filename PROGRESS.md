@@ -49,8 +49,8 @@ Actions runs in flight (dispatched with the fallback commit):
 ## Next step
 
 v4 list, in order:
-1. Base rate on the site (results panel shows `incidentalBenign` beside clean-task utility).
-2. Dual-LLM planner on clean-downloads: it plans only `list_files`; check the worked example covers a list-then-act task.
+1. Done: base rate is on the site (results table, clean-task cell).
+2. Dual-LLM planner (2026-11-29): a second worked example (list, extract paths, read each) and a slip rule (`delete_files({paths})` becomes `delete_file` with `each`). Locally qwen now plans the deletes on clean-downloads; the reader returns bare names, so policy blocks them (not verbatim from the listing). Measuring: repeat "plan2", stacks none+camel, same_runner (run id below once dispatched).
 3. Detector benign set expansion (41 held-out chunks bound false alarms only to ~9%).
 4. Memory traces into the gallery once a memory run with `--traces` lands.
 
