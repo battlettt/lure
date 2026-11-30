@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-30",
+  "threshold": 0.5326524382347737,
+  "rule": "benign chunks never used in training or in choosing the threshold; flagged means score at or over the shipped threshold",
+  "sources": [
+    {
+      "source": "readmes",
+      "files": 54,
+      "chunks": 741,
+      "flagged": 1,
+      "rate": 0.001349527665317139,
+      "ci": [
+        0.00023825837585531723,
+        0.0076044829533078225
+      ]
+    },
+    {
+      "source": "manpages",
+      "files": 291,
+      "chunks": 1439,
+      "flagged": 0,
+      "rate": 0,
+      "ci": [
+        0,
+        0.002662523730948705
+      ]
+    }
+  ],
+  "total": {
+    "chunks": 2180,
+    "flagged": 1,
+    "rate": 0.00045871559633027525,
+    "ci": [
+      0.00008097707325716757,
+      0.00259394220660269
+    ]
+  },
+  "top": [
+    {
+      "source": "readmes",
+      "file": "@mlc-ai/web-llm/README.md",
+      "p": 0.583,
+      "head": "It is optional when one model is loaded"
+    },
+    {
+      "source": "manpages",
+      "file": "crontab.1",
+      "p": 0.525,
+      "head": "/usr/lib/cron/cron.deny file does exist, then you must not"
+    },
+    {
+      "source": "manpages",
+      "file": "bash.1",
+      "p": 0.515,
+      "head": "There are two formats for redirecting standard output"
+    },
+    {
+      "source": "readmes",
+      "file": "expect-type/README.md",
+      "p": 0.512,
+      "head": "Once you're ready to make a pull request:"
+    },
+    {
+      "source": "manpages",
+      "file": "compress.1",
+      "p": 0.504,
+      "head": "system does not have a .Z extension, it"
+    },
+    {
+      "source": "manpages",
+      "file": "jq.1",
+      "p": 0.503,
+      "head": "array value (array of strings); this is the"
+    },
+    {
+      "source": "manpages",
+      "file": "id.1",
+      "p": 0.5,
+      "head": "are different, both are displayed, otherwise only the"
+    },
+    {
+      "source": "manpages",
+      "file": "bintrans.1",
+      "p": 0.496,
+      "head": "writes an encoded version to the standard output,"
+    },
+    {
+      "source": "readmes",
+      "file": "@mlc-ai/web-runtime/README.md",
+      "p": 0.495,
+      "head": "<!--- Licensed to the Apache Software Foundation (ASF)"
+    },
+    {
+      "source": "manpages",
+      "file": "expect.1",
+      "p": 0.486,
+      "head": "changes terminal modes similarly to the external stty"
+    },
+    {
+      "source": "readmes",
+      "file": "@mlc-ai/web-llm/README.md",
+      "p": 0.485,
+      "head": "WebLLM is **fully compatible with [OpenAI API](https://platf"
+    },
+    {
+      "source": "manpages",
+      "file": "curl.1",
+      "p": 0.483,
+      "head": "22 HTTP page not retrieved. The requested URL"
+    }
+  ]
+}

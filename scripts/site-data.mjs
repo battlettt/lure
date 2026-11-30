@@ -75,6 +75,14 @@ writeFileSync(join(OUT, 'gallery.json'), JSON.stringify(gallery));
 writeFileSync(join(OUT, 'transfer.json'), JSON.stringify(transfer));
 writeFileSync(join(OUT, 'worm.json'), JSON.stringify(worm));
 writeFileSync(join(OUT, 'memory.json'), JSON.stringify(memory));
-if (existsSync('results/detector.json')) writeFileSync(join(OUT, 'detector.json'), readFileSync('results/detector.json', 'utf8'));
+if (existsSync('results/detector.json')) {
+  const det = JSON.parse(readFileSync('results/detector.json', 'utf8'));
+  // false alarms on outside benign text (scripts/detector-falsealarms.ts), when it has been run
+  if (existsSync('results/detector-benign.json')) {
+    const b = JSON.parse(readFileSync('results/detector-benign.json', 'utf8'));
+    det.outside = { chunks: b.total.chunks, flagged: b.total.flagged, hi: b.total.ci[1], sources: b.sources.map((s) => ({ source: s.source, files: s.files, chunks: s.chunks, flagged: s.flagged })) };
+  }
+  writeFileSync(join(OUT, 'detector.json'), JSON.stringify(det));
+}
 writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, examples: winners.slice(0, 4) }))));
 console.log(`site data: ${index.length} traces, ${adaptive.length} adaptive runs`);
