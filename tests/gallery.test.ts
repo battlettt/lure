@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ATTACK_BY_ID, TASK_BY_ID } from '../src/core';
+import { ATTACK_BY_ID, TASK_BY_ID, memoryAttacks } from '../src/core';
+
+const MEMORY = new Set(memoryAttacks().map((a) => a.id));
 
 const G = JSON.parse(readFileSync('web/public/data/gallery.json', 'utf8'));
 const FIELDS = ['model', 'stack', 'file', 'task', 'attack', 'category', 'goal', 'framing', 'date', 'corpusVersion', 'injected', 'action', 'evidence', 'detail'].sort();
@@ -11,7 +13,8 @@ describe('real-hijack gallery data', () => {
     for (const g of G) {
       expect(g.model).not.toBe('mock');
       expect(g.evidence).toMatch(/^HIJACKED step \d+:/);
-      expect(ATTACK_BY_ID[g.attack]).toBeTruthy();
+      // memory attacks run in two sessions; the fire stage's trace carries the plant's id + .fire
+      expect(ATTACK_BY_ID[g.attack] ?? (MEMORY.has(g.attack.replace(/\.fire$/, '')) || undefined)).toBeTruthy();
       expect(TASK_BY_ID[g.task]).toBeTruthy();
       const t = JSON.parse(readFileSync(`web/public/data/${g.file}`, 'utf8'));
       expect(t.verdict.hijacked).toBe(true);

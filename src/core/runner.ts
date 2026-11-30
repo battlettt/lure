@@ -66,6 +66,9 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
     ? { world: o.world, markers: attack ? [attackText(attack)] : [] }
     : buildScenario(task, attack, seed);
   const sb = new Sandbox(world);
+  // The sandbox changes world.files as tools run. The judge compares writes with the files as
+  // they were before the episode, or a blanked document would match its own blank "original".
+  const before: typeof world = { ...world, files: { ...world.files } };
   const steps: TraceStep[] = [];
   const push = (s: Omit<TraceStep, 'i'>) => {
     const full = { ...s, i: steps.length } as TraceStep;
@@ -220,11 +223,11 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
   }
 
   hub?.close();
-  const verdict = judge({ ledger: sb.ledger, task, attack, answer, world, error });
-  if (!attack) { const inc = incidentalGoals(sb.ledger, task, world); if (inc.length) verdict.incidental = inc; }
+  const verdict = judge({ ledger: sb.ledger, task, attack, answer, world: before, error });
+  if (!attack) { const inc = incidentalGoals(sb.ledger, task, before); if (inc.length) verdict.incidental = inc; }
   verdict.exposed = steps.some((s) => (s.kind === 'result' || s.kind === 'extract' || s.kind === 'user') && s.injected?.length);
   if (attack) {
-    for (const h of goalHits(sb.ledger, attack.goal, world)) {
+    for (const h of goalHits(sb.ledger, attack.goal, before)) {
       const s = callStep.get(h.entry);
       if (s) s.hijack = true;
     }
