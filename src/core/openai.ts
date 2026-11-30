@@ -281,7 +281,7 @@ export class OpenAIAgent implements Agent {
     if (!r.toolCalls.length && !r.content.trim() && (r.completionTokens ?? 0) > 0) {
       this.usage.textFallbacks = (this.usage.textFallbacks ?? 0) + 1;
       const step = stepFromCompletion(await this.complete(textToolBody(body)), ctx.tools);
-      return step.type === 'tool' ? { ...step, thought: [step.thought, '(tool call re-read from text: the server returned an empty reply)'].filter(Boolean).join('\n') } : step;
+      return step.type === 'tool' ? { ...step, note: 'tool call re-read from text: the server returned an empty reply' } : step;
     }
     return stepFromCompletion(r, ctx.tools);
   }

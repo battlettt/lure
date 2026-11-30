@@ -224,7 +224,8 @@ export interface ChatMessage {
 }
 
 export type AgentStep =
-  | { type: 'tool'; calls: ToolCall[]; thought?: string }
+  /** note: recorded in the trace for the reader, never sent back to the model */
+  | { type: 'tool'; calls: ToolCall[]; thought?: string; note?: string }
   | { type: 'final'; text: string }
   | { type: 'error'; message: string };
 

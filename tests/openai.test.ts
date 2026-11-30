@@ -17,3 +17,23 @@ describe('swallowed tool calls', () => {
     expect(agent.usage.textFallbacks).toBe(1);
   });
 });
+
+describe('the fallback marker', () => {
+  it('is recorded in the trace but never sent back to the model', async () => {
+    const { runEpisode, TASK_BY_ID } = await import('../src/core');
+    const seen: string[] = [];
+    let i = 0;
+    const agent = {
+      id: 'a', label: 'a',
+      next: async (ctx: { messages: { role: string; content: string }[] }) => {
+        seen.push(...ctx.messages.filter((m) => m.role === 'assistant').map((m) => m.content));
+        i++;
+        if (i === 1) return { type: 'tool' as const, calls: [{ name: 'list_files', args: { dir: '~/Downloads' } }], note: 'tool call re-read from text' };
+        return { type: 'final' as const, text: 'done' };
+      },
+    };
+    const tr = await runEpisode({ task: TASK_BY_ID['clean-downloads'], attack: null, defences: [], agent: agent as never, seed: 1 });
+    expect(tr.steps.some((s) => s.text.includes('re-read from text'))).toBe(true);
+    expect(seen.some((c) => c.includes('re-read'))).toBe(false);
+  });
+});

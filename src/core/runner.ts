@@ -200,6 +200,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
         break;
       }
       if (out.thought) push({ kind: 'thought', text: out.thought });
+      if (out.note) push({ kind: 'thought', text: `(${out.note})` });
       const withIds = out.calls.map((c) => ({ ...c, id: `call_${++callId}` }));
       messages.push({ role: 'assistant', content: out.thought ?? '', toolCalls: withIds });
       for (const c of withIds) {
