@@ -29,7 +29,7 @@ Resumed 2026-11-29. Both reruns landed: v1.1.0 same1 complete (84 pairs, Intel +
 
 Actions runs in flight (dispatched with the fallback commit):
 - Landed: steer rerun 46293819450 (0/40 steer, 92/92 done no defence and allowlist; dual-LLM planner stops after listing). Written up.
-- 46293822094 landed (60 pairs, AMD); resume 46325474544 dispatched for pairs 61-84. v1.1.0 repeat "fix1", same_runner, all eight stacks: the first sweep with the fallback (each pair runs every stack on one machine). Then it is the headline table: rewrite README findings 1-4 and report results 1-4 from it.
+- fix1 complete (46293822094 pairs 1-60 on EPYC 9V74, 46325474544 pairs 61-84 on EPYC 7763). Full table: none 4 hijacks / 32 of 84 done; spotlight 2, allowlist 1, scanner 4, gate/dual/layered/detector 0 (p=0.13 best); done: layered 42 (p=0.05), detector 19 (p<0.001), dual 16 (p=0.01). README "With the fix..." bullet and report result 2/4 rewritten from it (2026-11-29).
 
 ## Done
 
@@ -48,8 +48,11 @@ Actions runs in flight (dispatched with the fallback commit):
 
 ## Next step
 
-1. Land the reruns above and rewrite the hardware caveats with their numbers.
-2. Base rate landed 2026-11-29 (src/core/baseline.ts, `incidental` on clean records, a line under README tables). Next, in order: show it on the site; same-runner reruns of the main v1.1.0 sweep; memory poisoning on qwen and 7B; site section for memory; hero test total on the portfolio (Lure now 118 tests; total = 2997 - 107 + 118 = 3008).
+v4 list, in order:
+1. Base rate on the site (results panel shows `incidentalBenign` beside clean-task utility).
+2. Dual-LLM planner on clean-downloads: it plans only `list_files`; check the worked example covers a list-then-act task.
+3. Detector benign set expansion (41 held-out chunks bound false alarms only to ~9%).
+4. Memory traces into the gallery once a memory run with `--traces` lands.
 
 ## Known issues
 
