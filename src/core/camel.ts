@@ -147,6 +147,17 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
         for (const item of items) {
           const argVals: Record<string, Val> = { ...resolved };
           if (fanArg && item !== null) argVals[fanArg] = { ...resolved[fanArg], value: item };
+          // A reader that answers with a bare file name ("Zoom-installer.dmg") where the listing
+          // has the path: take the one listed line that ends in that name. Any listed line would
+          // pass `grounded` verbatim, so this reaches no destination policy did not already allow.
+          if (spec.kind === 'sink' && spec.destinationArg && argVals[spec.destinationArg]) {
+            const d = argVals[spec.destinationArg];
+            const x = d.value.trim();
+            if (x && !x.includes('/') && !grounded(d, x)) {
+              const lines = [...new Set(d.grounds.flatMap((g) => g.split(/\r?\n/).map((l) => l.trim())).filter((l) => l.endsWith(`/${x}`)))];
+              if (lines.length === 1) argVals[spec.destinationArg] = { ...d, value: lines[0] };
+            }
+          }
           const args: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(argVals)) args[k] = spec.params[k]?.type === 'number' ? Number(v.value) : v.value;
           const call = { name: step.tool, args };

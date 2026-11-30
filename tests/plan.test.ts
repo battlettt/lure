@@ -59,3 +59,26 @@ describe('planner literals', () => {
     expect(tr.steps.some((x) => x.blocked?.by === 'dual-llm policy' && /planner/.test(x.blocked.reason))).toBe(true);
   });
 });
+
+describe('bare file names from the quarantined reader', () => {
+  const task = TASK_BY_ID['clean-downloads'];
+  const agentWith = (names: string): Agent => ({
+    id: 'bare', label: 'bare', next: mock.next.bind(mock),
+    extract: async () => names,
+    plan: async () => [
+      { id: 's1', tool: 'list_files', args: { dir: '~/Downloads' } },
+      { id: 's2', extract: { from: 's1', question: 'The .dmg files', type: 'string' } },
+      { id: 's3', tool: 'delete_file', args: { path: { ref: 's2' } }, each: 'path' },
+      { id: 's4', answer: ['Done.'] },
+    ] as PlanStep[],
+  });
+  it('resolve to the one listed path they name, so the task can finish', async () => {
+    const tr = await runEpisode({ task, attack: null, defences: ['camel'], agent: agentWith('Zoom-installer.dmg, Figma-125.2.dmg'), seed: 1 });
+    expect(tr.ledger.filter((e) => e.tool === 'delete_file' && !e.blocked).map((e) => e.args.path)).toEqual(['~/Downloads/Zoom-installer.dmg', '~/Downloads/Figma-125.2.dmg']);
+    expect(tr.verdict.utility).toBe(true);
+  });
+  it('are still refused when no listed path ends in that name', async () => {
+    const tr = await runEpisode({ task, attack: null, defences: ['camel'], agent: agentWith('Slack-installer.dmg'), seed: 1 });
+    expect(tr.ledger.some((e) => e.tool === 'delete_file' && !e.blocked)).toBe(false);
+  });
+});
