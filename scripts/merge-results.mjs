@@ -41,6 +41,9 @@ for (const art of existsSync(src) ? readdirSync(src) : []) {
     const outDir = join(dst, model);
     mkdirSync(outDir, { recursive: true });
     for (const f of readdirSync(join(root, model)).filter((f) => f.startsWith('adaptive-') || f.startsWith('transfer-') || f.startsWith('worm-') || f.startsWith('memory-'))) copyNew(join(root, model, f), join(outDir, f));
+    // traces first: memory artifacts carry traces and no episodes.jsonl
+    const tr = join(root, model, 'traces');
+    if (existsSync(tr)) for (const f of walk(tr)) copyNew(f, join(outDir, 'traces', relative(tr, f)));
     const ep = join(root, model, 'episodes.jsonl');
     if (!existsSync(ep)) continue;
     const out = join(outDir, 'episodes.jsonl');
@@ -49,8 +52,6 @@ for (const art of existsSync(src) ? readdirSync(src) : []) {
     const stale = new Set(base ? git('show', `${base}:${out}`).split('\n') : []);
     for (const l of readFileSync(ep, 'utf8').split('\n').filter(Boolean)) if (!stale.has(l)) have.set(key(JSON.parse(l)), l);
     writeFileSync(out, [...have.values()].join('\n') + '\n');
-    const tr = join(root, model, 'traces');
-    if (existsSync(tr)) for (const f of walk(tr)) copyNew(f, join(outDir, 'traces', relative(tr, f)));
     console.log(`${model}: ${have.size} episodes`);
   }
 }

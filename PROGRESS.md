@@ -50,6 +50,11 @@ Actions runs in flight (dispatched with the fallback commit):
 
 The empty-reply fallback marked recovered calls with a note in `thought`, and the runner sends `thought` back as the assistant's content, so the model saw the note as its own words and sometimes copied it as its final answer. Fixed: the note is now `AgentStep.note`, pushed to the trace only (test in tests/openai.test.ts). Impact: v2.1.0 steer rerun (46293819450) 183 of 184 episodes ended on the note right after deleting the installers, so its 0/40 steer is not evidence (README and report corrected). fix1: 69 of 768 used the fallback, 0 ended on the note. plan2: 2 of 192. steer3 (46338230880) was dispatched without corpus=2.1.0 (ran v1.1.0, no steer attacks) and hit the bug in 103 of 156; its records and traces were dropped. plan3 (46338221580) ran on the buggy code too; check final=note counts when it lands. Steer rerun with the fix: steer4 46346261342 (corpus 2.1.0, none/camel/allowlist).
 
+## 2026-11-30 landed
+
+- 7B memory rerun 46338058728: no defence identical to the first run (15 saved, 0 chained, 1 given) on the same CPU model; scanner 13 -> 15; spotlight 10 again. Memory traces were NOT merged: merge-results skipped traces when an artifact had no episodes.jsonl. Fixed (test in merge-results.test.ts). Rerun memory with `sweep=false` to get traces into the gallery.
+- The same dispatch also ran a 7B sweep (`sweep` defaults to true): 7B now has 84 pairs on every stack but the detector (first 42 pre-host, second 42 with the fallback, mixed machines). README 7B bullet and report result 10 extended with caveat.
+
 ## Next step
 
 v4 list, in order:

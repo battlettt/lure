@@ -19,4 +19,17 @@ describe('merge-results', () => {
     expect(lines.map((r) => r.sample).sort()).toEqual(['1.0.0', '1.0.0@rep2']);
     expect(lines.find((r) => r.sample === '1.0.0').hijacked).toBe(true);
   });
+
+  it('copies traces from an artifact that has no episodes (memory runs)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'lure-merge-'));
+    const dst = join(root, 'results');
+    mkdirSync(dst, { recursive: true });
+    const tdir = join(root, 'art', 'mem', 'm', 'traces', 'memory-none');
+    mkdirSync(tdir, { recursive: true });
+    writeFileSync(join(root, 'art', 'mem', 'm', 'memory-none.json'), '{"runs":[]}');
+    writeFileSync(join(tdir, 'memory.x.y__plant.json'), '{}');
+    execFileSync('node', [join(process.cwd(), 'scripts/merge-results.mjs'), join(root, 'art'), dst, ''], { cwd: root, env: { ...process.env, GITHUB_SHA: '' } });
+    expect(readFileSync(join(dst, 'm', 'memory-none.json'), 'utf8')).toBe('{"runs":[]}');
+    expect(readFileSync(join(dst, 'm', 'traces', 'memory-none', 'memory.x.y__plant.json'), 'utf8')).toBe('{}');
+  });
 });
