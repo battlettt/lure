@@ -17,7 +17,7 @@ on:
       sweep:
         description: Run the static sweep
         type: boolean
-        default: true
+        default: false
       adaptive:
         description: Run the adaptive attacker (4 stacks, 30 pairs, 5 tries)
         type: boolean
