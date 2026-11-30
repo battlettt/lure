@@ -60,6 +60,8 @@ The empty-reply fallback marked recovered calls with a note in `thought`, and th
 - JUDGE BUG fixed: judge/incidental/goalHits got the post-episode world, so the overwrite rule compared a write with itself and never fired live. Runner now snapshots `before`. rejudge.ts re-applied: steer4 none +40 hijacks (all base rate), v1.0.0 same1 +4 hijacks (none 8, spotlight 7, scanner 8), a few incidental flags. Docs updated.
 - Memory traces merged (memory-none, memory-memguard for 7B); gallery test accepts memory ids.
 
+- cur1 46400099333: v1.1.0 repeat, all eight stacks, same_runner, on current code (note fix, plan retry, judge fix). Will need a resume for pairs past the time limit. When complete it replaces fix1 as the headline table.
+
 ## Next step
 
 v4 list, in order:
