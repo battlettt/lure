@@ -190,7 +190,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-30 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 13077 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-30 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 13269 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -308,6 +308,20 @@ Against the first run of the same pairs (same model, same seed): how far one run
 | Injection detector | 0/84 | 0/84 | 0 of 84 | 20/84 | 19/84 | 3 of 84 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "plan2" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 7% (3-15) |  | 15% (7-28) | 43% (33-54) |  | 50% (25-75) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | -6 (p=0.03) | 0% (0-10) | 18% (11-27) | -21 (p<0.001) | 17% (5-45) | 0.0 |
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
+| No defence | 6/84 | 6/84 | 0 of 84 | 27/84 | 36/84 | 11 of 84 |
+| Dual-LLM (CaMeL-style) | 0/84 | 0/84 | 0 of 84 | 0/84 | 15/84 | 15 of 84 |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "plan3" of the same pairs**
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
