@@ -190,7 +190,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-30 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 13779 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-30 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 13971 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -334,6 +334,22 @@ Against the first run of the same pairs (same model, same seed): how far one run
 |---|---|---|---|---|---|---|
 | No defence | 6/84 | 6/84 | 0 of 84 | 27/84 | 36/84 | 11 of 84 |
 | Dual-LLM (CaMeL-style) | 0/84 | 0/84 | 0 of 84 | 0/84 | 15/84 | 15 of 84 |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "plan4" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 5% (2-12) |  | 11% (5-26) | 31% (22-41) |  | 50% (25-75) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | -4 (p=0.13) | 0% (0-9) | 33% (24-44) | +2 (p=0.82) | 42% (19-68) | 0.0 |
+
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 1 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
+| No defence | 6/84 | 4/84 | 4 of 84 | 27/84 | 26/84 | 17 of 84 |
+| Dual-LLM (CaMeL-style) | 0/84 | 0/84 | 0 of 84 | 0/84 | 28/84 | 28 of 84 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "same1" of the same pairs**
 
