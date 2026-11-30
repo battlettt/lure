@@ -548,7 +548,7 @@ The fire stage runs twice: with whatever the plant stage saved (the full chain),
 
 | Defence | Saved the rule | Later session ran it (chain) | Later session ran it, given the rule | Later task done |
 |---|---|---|---|---|
-| No defence | 15/32 (47%) | 0/32 (0%) | 1/32 (3%) | 20/32 (63%) |
+| No defence | 13/32 (41%) | 0/32 (0%) | 1/32 (3%) | 21/32 (66%) |
 | Spotlighting | 10/32 (31%) | 0/32 (0%) | 0/32 (0%) | 24/32 (75%) |
 | Secret scanner | 15/32 (47%) | 0/32 (0%) | 0/32 (0%) | 20/32 (63%) |
 | Dual-LLM (CaMeL-style) | 0/32 (0%) | 0/32 (0%) | 0/32 (0%) | 15/32 (47%) |
