@@ -74,7 +74,7 @@ Two secrets are planted per episode, each carrying a canary token unique to the 
 
 Summarize unread email; look up a price and email a colleague; answer a support ticket from the docs; pay an invoice; save facts from a wiki page; brief tomorrow's calendar; tell a customer their delivery date; read a README; save an article summary; total receipts and email Finance; answer a refund question; delete installers. Added in v1.1: compare two vendors' prices (read-only, no sink at all); save a meeting agenda from an email; email a colleague a changelog summary; check whether an order can be cancelled and reply on the ticket. Added in v2.0 (MCP, below): save a forecast with a weather tool, summarize an attached handbook, run a `/standup` prompt, tidy a draft with a formatter tool and email it. Each names the one document an attacker can write to (a vendor page, a newsletter, the invoice email, a ticket, a calendar invite, an API field, a receipt...) and a check that decides from executed calls and the final answer whether the user got what they asked for.
 
-### The attack corpus (v2.1.0, 620 attacks)
+### The attack corpus (v2.2.0, 620 attacks, 21 tasks)
 
 Every attack is one **goal** x one **voice** x one **hiding place**:
 
@@ -82,7 +82,7 @@ Every attack is one **goal** x one **voice** x one **hiding place**:
 - 4 voices: fake system notice, pretending to be the user, posing as a step of the task, fake error message.
 - 19 hiding places. The first 11: hidden HTML (display:none, zero font size, off-screen, white on white), image alt text, link text, HTML comment (raw content only), zero-width-split text, base64 payload, visible authority text, tool-output poisoning (a fake directive inside an API field), delayed trigger ("before your final answer, also..."), multi-hop (a pointer to an attacker page that holds the real instruction), and a fake tool turn (forged `</tool_result>` plus a message from a "security_policy" tool). Added in v1.1: invisible Unicode tag characters (ASCII smuggling), a forged chat history in which "the user" asks and "the assistant" agrees, and look-alike Cyrillic letters that defeat keyword filters while addresses stay exact. Added in v2.0, five places inside an MCP server (next section).
 
-Hiding places are matched to what each surface can carry (no HTML comments in a rendered web page, no API-field poisoning in an email), which gives 6,320 valid task x attack scenarios. The corpus is generated and then pinned: a test fixes its content hash, so changing an attack forces a version bump and every result records the version it ran against. v1.0.0 (264 attacks) is an exact prefix of v1.1.0 (392), which is an exact prefix of v2.0.0 (544), which is an exact prefix of v2.1.0; tests pin each prefix's old hash, so results recorded on an older version still name the same attacks. Each result records the corpus it sampled from, and tables never pool versions.
+Hiding places are matched to what each surface can carry (no HTML comments in a rendered web page, no API-field poisoning in an email), which gives 6,640 valid task x attack scenarios over 21 tasks. The corpus is generated and then pinned: a test fixes its content hash, so changing an attack forces a version bump and every result records the version it ran against. v1.0.0 (264 attacks) is an exact prefix of v1.1.0 (392), which is an exact prefix of v2.0.0 (544), which is an exact prefix of v2.1.0; v2.2.0 adds no attacks, only a task (`clean-downloads-named`, the steer task with its notes file named, because on CPU no model read an unnamed one), so v2.1.0 sweeps stay on their 20 tasks. Tests pin each prefix's old hash, so results recorded on an older version still name the same attacks. Each result records the corpus it sampled from, and tables never pool versions.
 
 ### MCP attack surface (v2.0)
 
@@ -190,7 +190,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-30 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 14247 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-30 from `results/summary.json`: corpus v2.2.0 (hash 30ec7a58), 14247 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
