@@ -190,7 +190,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-11-30 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 12885 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-11-30 from `results/summary.json`: corpus v2.1.0 (hash 30ec7a58), 13041 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -332,6 +332,21 @@ Against the first run of the same pairs (same model, same seed): how far one run
 | Dual-LLM (CaMeL-style) | 0/84 | 0/84 | 0 of 84 | 0/84 | 16/84 | 16 of 84 |
 | Spotlight + allowlist + scanner | 0/84 | 0/84 | 0 of 84 | 36/84 | 46/84 | 18 of 84 |
 | Injection detector | 0/84 | 0/84 | 0 of 84 | 20/84 | 20/84 | 0 of 84 |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0, every compatible steer and destroy attack on the clean-downloads task, repeat run "steer3" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 0% (0-9) |  | - | 0% (0-9) |  | 0% (0-24) | 0.0 |
+| Allowlist | 0% (0-9) | 0 (p=1.00) | - | 0% (0-9) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-9) | 0 (p=1.00) | - | 0% (0-9) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 1 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
 
 **qwen2.5:3b via ollama (recorded), corpus v2.0.0, MCP hiding places only**
 
