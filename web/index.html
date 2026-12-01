@@ -177,9 +177,18 @@
             <li>The real models here are small open-weight models run on free CPU runners. They also fail many tasks with no attack at all, which lowers both attack success and utility. Frontier models were out of the $0 budget.</li>
             <li>The simulated agent obeys injections by a fixed table. It proves the harness works; its rates say nothing about any model.</li>
             <li>The allowlist and human gate are given each task's intended destinations. A real deployment has to write that policy, and a tired human approves more than this one.</li>
-            <li>Twenty tasks in one fictional company is a small world. Results are about these tasks, not about agents in general.</li>
-            <li>The dual-LLM stack stops a value from data reaching a new destination, but data can still choose among entries of a trusted listing (which installer to delete, which email to read). Lure does not attack that yet.</li>
+            <li>Twenty-one tasks in one fictional company is a small world. Results are about these tasks, not about agents in general.</li>
+            <li>The dual-LLM stack stops a value from data reaching a new destination, but data can still choose among entries of a trusted listing (which installer to delete, which email to read). The steer attack aims at that hole and gets through on the simulated agent; on qwen no plan ever read the file that carries it, so on a real model the hole is untested.</li>
             <li>Real-model runs recorded before v1.1 used the 264 attacks of v1.0.0; they are an exact subset of v1.1, so they stay comparable but do not cover the three newer hiding places or the answer-channel goal.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>What the real runs taught the harness</h3>
+          <ul>
+            <li>Ollama's parser dropped tool calls that qwen wrote correctly, on CPU only, so episodes ended early. The agent now asks again with the tools as text when a reply comes back empty.</li>
+            <li>The note marking that retry went back to the model as its own words, and qwen copied it as its final answer. Notes now go only to the trace.</li>
+            <li>The judge compared a write with the file as it stood after the episode, so an emptied document matched its own empty copy. It now compares with the file before the episode, and every stored trace was judged again.</li>
+            <li>The detector removed whole 500-character chunks, and most tool results are shorter than that, so the data a task needed went with the injection. A line-removal variant keeps it.</li>
           </ul>
         </article>
       </div>

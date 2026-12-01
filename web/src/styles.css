@@ -309,7 +309,7 @@ td.stack { font-weight: 550; }
 .method { padding-top: 80px; padding-bottom: 72px; }
 .method h2 { margin-bottom: 28px; }
 .method-grid { display: grid; gap: 28px; }
-@media (min-width: 1000px) { .method-grid { grid-template-columns: 1.2fr 1fr 1.1fr; gap: 40px; } }
+@media (min-width: 760px) { .method-grid { grid-template-columns: 1fr 1fr; gap: 40px; } }
 .method h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .method p, .method li { color: var(--ink-2); font-size: 0.94rem; }
 .method p { margin: 0; }

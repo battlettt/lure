@@ -73,7 +73,7 @@ v4 is done (base rate on site, dual-LLM planner, detector false alarms, memory t
 2. Fold in 7B steer on clean-downloads-named 46547873269: does a 7B model read the notes and reach the dual-LLM hole?
 3. linedetector (ninth defence, 2026-12-01): measure on qwen, run line1 46555690164 (none/detector/linedetector, same_runner). Then decide whether layered stacks should use it.
 4. Dual-LLM on the named task: planner invents move_file(s). The validation retry now names the only tools; in an isolated CPU check the retried plan dropped move_files and read the notes, in CLI runs it slipped on a bracket. Measuring: steer6 46556131229.
-5. Site: a short "what the real runs taught the harness" panel (three harness bugs, the granularity finding), from README text.
+5. Done 2026-12-01: site method section has "What the real runs taught the harness" (2x2 grid); stale "does not attack that yet" and task count fixed.
 
 ## Known issues
 
