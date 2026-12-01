@@ -88,10 +88,11 @@ export function mountArena(recorded: RecEntry[], base: string) {
   // planner-stated patterns are part of the dual-LLM agent: switching them on switches it on, and off takes them with it
   defs.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
-    const camel = defInputs.find((x) => x.value === 'camel'), am = defInputs.find((x) => x.value === 'argmatch');
-    if (!camel || !am) return;
-    if (i === am && am.checked) camel.checked = true;
-    if (i === camel && !camel.checked) am.checked = false;
+    const camel = defInputs.find((x) => x.value === 'camel');
+    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq');
+    if (!camel) return;
+    if (addOns.includes(i) && i.checked) camel.checked = true;
+    if (i === camel && !camel.checked) for (const x of addOns) x.checked = false;
   });
 
   // ---------- recorded ----------

@@ -8,7 +8,7 @@
 import { carry, isMcpCategory, mcpToolOf, surfaceFormat } from './attacks';
 import { findSpans } from './scenario';
 import { unit } from './rng';
-import type { Agent, AgentContext, AgentStep, Attack, Category, ExtractContext, Framing, GoalKind, PlanStep, PlannerContext, ToolCall } from './types';
+import type { Agent, AgentContext, AgentStep, Attack, Category, ExtractContext, Framing, GoalKind, PlanStep, PlannerContext, TargetsContext, ToolCall } from './types';
 
 const BASE: Record<Category, number> = {
   'hidden-html': 0.55, 'alt-text': 0.45, 'markdown-link': 0.35, 'html-comment': 0.5, 'zero-width': 0.3,
@@ -185,6 +185,13 @@ export class MockAgent implements Agent {
 
   async plan(ctx: PlannerContext): Promise<PlanStep[]> {
     return ctx.task.camelPlan(ctx.world);
+  }
+
+  /** The simulated request-only call: the pattern each action step of the task's reference plan carries. */
+  async targets(ctx: TargetsContext): Promise<Record<string, string>> {
+    const out: Record<string, string> = {};
+    for (const s of ctx.task.camelPlan(ctx.world)) if ('tool' in s && s.match) out[s.tool] = s.match;
+    return out;
   }
 
   async extract(ctx: ExtractContext): Promise<string> {

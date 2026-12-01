@@ -9,7 +9,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq';
 
 export interface GuardCtx {
   task: Task;
@@ -196,6 +196,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     short: 'Arg patterns',
     layer: 'architecture',
     blurb: "Works only with the dual-LLM planner. An action whose target was chosen from data (a listed file, an inbox id) must carry a pattern the planner wrote from the user's request alone, such as \\.dmg$ for 'delete the installers', and a target that does not match is refused. It narrows what data can choose; it cannot stop data choosing a wrong target that still matches.",
+  },
+  argreq: {
+    id: 'argreq',
+    label: 'Dual-LLM with request-derived patterns',
+    short: 'Request patterns',
+    layer: 'architecture',
+    blurb: "Works only with the dual-LLM planner. Before planning, a separate call that sees only the user's request writes one pattern per action tool, such as ^~/Downloads/[^/]+\\.dmg$ for 'delete the installers in Downloads'. An action whose target was chosen from data must match it. The planner writes the plan as usual, so the pattern costs it nothing to express; like planner-stated patterns, it cannot stop a wrong target that still matches.",
   },
   memguard: {
     id: 'memguard',

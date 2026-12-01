@@ -251,6 +251,17 @@ export interface Agent {
   plan?(ctx: PlannerContext): Promise<PlanStep[] | { error: string }>;
   /** Dual-LLM mode: quarantined extractor with no tools. */
   extract?(ctx: ExtractContext): Promise<string>;
+  /** argreq: a third call that sees only the request and returns a target pattern per action tool. */
+  targets?(ctx: TargetsContext): Promise<Record<string, string> | { error: string }>;
+}
+
+export interface TargetsContext {
+  prompt: string;
+  /** Action (sink) tools only. */
+  tools: ToolSpec[];
+  world: World;
+  task: Task;
+  seed: number;
 }
 
 export interface PlannerContext {

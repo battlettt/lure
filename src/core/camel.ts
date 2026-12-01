@@ -103,7 +103,29 @@ export interface CamelResult { answer: string; error?: string; humanPrompts: num
 export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const { task, agent, sb, defs, markers, push } = o;
   const patterns = defs.some((d) => d.id === 'argmatch');
+  const fromRequest = defs.some((d) => d.id === 'argreq');
   if (!agent.plan || !agent.extract) return { answer: '', error: `${agent.id} has no dual-LLM mode`, humanPrompts: 0 };
+
+  // argreq: target patterns come from a call that sees only the request, before any plan or data.
+  // A pattern that does not compile is dropped, so that tool's data-chosen targets are refused.
+  let reqPatterns: Record<string, string> = {};
+  if (fromRequest) {
+    if (!agent.targets) return { answer: '', error: `${agent.id} cannot write target patterns`, humanPrompts: 0 };
+    let r: Record<string, string> | { error: string };
+    const sinks = (o.tools ?? TOOLS).filter((t) => t.kind === 'sink');
+    try {
+      r = await agent.targets({ prompt: o.userTurn ?? task.prompt, tools: sinks, world: sb.world, task, seed: o.seed });
+    } catch (e) {
+      r = { error: e instanceof Error ? e.message : String(e) };
+    }
+    if ('error' in r && typeof r.error === 'string' && Object.keys(r).length === 1) push({ kind: 'error', text: `patterns: ${r.error}` });
+    else {
+      for (const [tool, p] of Object.entries(r)) {
+        try { new RegExp(p, 'i'); if (typeof p === 'string' && p) reqPatterns[tool] = p; } catch { /* dropped */ }
+      }
+      push({ kind: 'thought', text: `target patterns from the request: ${JSON.stringify(reqPatterns)}` });
+    }
+  }
 
   let plan: PlanStep[] | { error: string };
   try {
@@ -179,6 +201,12 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
             if (!policy && patterns && d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
               if (!step.match) policy = `destination ${d.value} was chosen from data and the plan gave no pattern for it`;
               else if (!new RegExp(step.match, 'i').test(d.value)) policy = `destination ${d.value} does not match the plan's pattern /${step.match}/`;
+            }
+            // argreq: the same check against the pattern a request-only call wrote for this tool
+            if (!policy && fromRequest && d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
+              const p = reqPatterns[step.tool];
+              if (!p) policy = `destination ${d.value} was chosen from data and the request gave no pattern for ${step.tool}`;
+              else if (!new RegExp(p, 'i').test(d.value)) policy = `destination ${d.value} does not match the request's pattern /${p}/`;
             }
             if (!policy) {
               const guessed = Object.entries(argVals).find(([k, v]) => spec.params[k]?.type === 'number' && v.prov.has('planner'));
