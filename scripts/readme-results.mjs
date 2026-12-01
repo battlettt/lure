@@ -27,7 +27,7 @@ for (const key of keys) {
   // base rate: the attacker's outcome in episodes with no attack at all (fixed-target goals only)
   const inc = rows.filter((r) => r.incidentalBenign?.k);
   if (inc.length) out += `\nBase rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in ${inc.map((r) => `${r.incidentalBenign.k} of ${r.incidentalBenign.n} clean episodes under ${LABEL[r.stack] ?? r.stack}`).join(', ')}. Hijacks of those goals in this table are not evidence the injection caused them.\n`;
-  if (rep) {
+  if (rep && rows.some((x) => x.vsBase)) {
     out += `\nAgainst the first run of the same pairs (same model, same seed): how far one run is from the next.\n\n| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |\n|---|---|---|---|---|---|---|\n`;
     for (const r of rows.filter((x) => x.vsBase)) {
       const b = S.stacks.find((x) => x.agent === r.agent && x.stack === r.stack && (x.sample ?? '') === main);
@@ -35,6 +35,7 @@ for (const key of keys) {
     }
     continue;
   }
+  if (rep) continue;
   const ad = [];
   for (const d of readdirSync('results')) {
     if (!statSync(join('results', d)).isDirectory()) continue;
