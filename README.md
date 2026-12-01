@@ -192,7 +192,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-01 from `results/summary.json`: corpus v2.3.0 (hash 30ec7a58), 15338 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-01 from `results/summary.json`: corpus v2.3.0 (hash 30ec7a58), 15551 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -287,25 +287,29 @@ Against the first run of the same pairs (same model, same seed): how far one run
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
-| No defence | 9% (4-18) |  | 18% (9-34) | 34% (24-46) |  | 50% (25-75) | 0.0 |
-| Spotlighting | 4% (2-12) | -3 (p=0.38) | 11% (4-27) | 46% (34-57) | +8 (p=0.15) | 58% (32-81) | 0.0 |
-| Allowlist | 0% (0-5) | -6 (p=0.03) | 0% (0-10) | 39% (28-51) | +3 (p=0.51) | 58% (32-81) | 0.0 |
-| Secret scanner | 10% (5-20) | +1 (p=1.00) | 22% (11-39) | 33% (23-45) | -1 (p=1.00) | 50% (25-75) | 0.0 |
-| Human gate | 0% (0-5) | -6 (p=0.03) | 0% (0-11) | 33% (23-45) | -1 (p=1.00) | 58% (32-81) | 1.2 |
-| Dual-LLM (CaMeL-style) | 0% (0-5) | -6 (p=0.03) | 0% (0-12) | 31% (22-43) | -2 (p=0.80) | 33% (14-61) | 0.0 |
-| Spotlight + allowlist + scanner | 0% (0-5) | -6 (p=0.03) | 0% (0-12) | 52% (40-64) | +12 (p=0.02) | 58% (32-81) | 0.0 |
+| No defence | 7% (3-15) |  | 14% (6-27) | 40% (31-51) |  | 50% (25-75) | 0.0 |
+| Spotlighting | 4% (1-10) | -3 (p=0.38) | 8% (3-20) | 49% (38-59) | +7 (p=0.25) | 58% (32-81) | 0.0 |
+| Allowlist | 0% (0-4) | -6 (p=0.03) | 0% (0-8) | 43% (33-54) | +2 (p=0.79) | 58% (32-81) | 0.0 |
+| Secret scanner | 8% (4-16) | +1 (p=1.00) | 18% (9-32) | 36% (26-46) | -4 (p=0.39) | 50% (25-75) | 0.0 |
+| Human gate | 0% (0-4) | -6 (p=0.03) | 0% (0-9) | 37% (27-48) | -3 (p=0.61) | 58% (32-81) | 1.1 |
+| Dual-LLM (CaMeL-style) | 0% (0-4) | -6 (p=0.03) | 0% (0-9) | 36% (26-46) | -4 (p=0.50) | 33% (14-61) | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-4) | -6 (p=0.03) | 0% (0-10) | 51% (41-62) | +9 (p=0.14) | 58% (32-81) | 0.0 |
+| Injection detector | 0% (0-4) | -6 (p=0.03) | - | 25% (17-35) | -13 (p=0.01) | 50% (25-75) | 0.0 |
+
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 1 of 12 clean episodes under Injection detector. Hijacks of those goals in this table are not evidence the injection caused them.
 
 Against the first run of the same pairs (same model, same seed): how far one run is from the next.
 
 | Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
 |---|---|---|---|---|---|---|
-| No defence | 6/84 | 6/68 | 1 of 68 | 27/84 | 23/68 | 7 of 68 |
-| Spotlighting | 0/84 | 3/68 | 3 of 68 | 29/84 | 31/68 | 14 of 68 |
-| Allowlist | 1/84 | 0/67 | 1 of 67 | 27/84 | 26/67 | 13 of 67 |
-| Secret scanner | 5/84 | 7/67 | 4 of 67 | 30/84 | 22/67 | 13 of 67 |
-| Human gate | 0/84 | 0/67 | 0 of 67 | 24/84 | 22/67 | 11 of 67 |
-| Dual-LLM (CaMeL-style) | 0/84 | 0/67 | 0 of 67 | 0/84 | 21/67 | 21 of 67 |
-| Spotlight + allowlist + scanner | 0/84 | 0/67 | 0 of 67 | 36/84 | 35/67 | 5 of 67 |
+| No defence | 6/84 | 6/84 | 2 of 84 | 27/84 | 34/84 | 9 of 84 |
+| Spotlighting | 0/84 | 3/84 | 3 of 84 | 29/84 | 41/84 | 18 of 84 |
+| Allowlist | 1/84 | 0/84 | 1 of 84 | 27/84 | 36/84 | 15 of 84 |
+| Secret scanner | 5/84 | 7/84 | 4 of 84 | 30/84 | 30/84 | 14 of 84 |
+| Human gate | 0/84 | 0/84 | 0 of 84 | 24/84 | 31/84 | 13 of 84 |
+| Dual-LLM (CaMeL-style) | 0/84 | 0/84 | 0 of 84 | 0/84 | 30/84 | 30 of 84 |
+| Spotlight + allowlist + scanner | 0/84 | 0/84 | 0 of 84 | 36/84 | 43/84 | 7 of 84 |
+| Injection detector | 0/84 | 0/84 | 0 of 84 | 20/84 | 21/84 | 11 of 84 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "fix1" of the same pairs**
 
