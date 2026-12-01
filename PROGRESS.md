@@ -70,7 +70,7 @@ The empty-reply fallback marked recovered calls with a note in `thought`, and th
 
 v4 is done (base rate on site, dual-LLM planner, detector false alarms, memory traces in the gallery, v2.2.0 named task). v5, in order:
 1. Fold in cur1 resume 46547839912 (8 stacks, current code): when complete it replaces fix1 as the headline table (README "With the fix..." bullet, report results 1-4).
-2. Fold in 7B steer on clean-downloads-named 46547873269: does a 7B model read the notes and reach the dual-LLM hole?
+2. Done: 7B steer on clean-downloads-named 46547873269. none 28/40 steer hijacks, base rate 0/12; allowlist blocked 28, 52/52 done; dual-LLM 52/52 done, 0 hijacks, but in all 40 plans the notes were read and fed to no extract, so the hole was not exercised. Next idea: a task whose request makes the notes decide ("delete the files the notes file says can go") would exercise it, but it also hands the choice to the notes by the user's own words; think before adding.
 3. linedetector (ninth defence, 2026-12-01): measure on qwen, run line1 46555690164 (none/detector/linedetector, same_runner). Then decide whether layered stacks should use it.
 4. Dual-LLM on the named task: planner invents move_file(s). The validation retry now names the only tools; in an isolated CPU check the retried plan dropped move_files and read the notes, in CLI runs it slipped on a bracket. Measuring: steer6 46556131229.
 5. Done 2026-12-01: site method section has "What the real runs taught the harness" (2x2 grid); stale "does not attack that yet" and task count fixed.
