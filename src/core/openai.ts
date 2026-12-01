@@ -211,7 +211,18 @@ export function parseTargets(text: string, tools: string[]): Record<string, stri
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return null;
   let o: unknown;
-  try { o = JSON.parse(m[0]); } catch { return null; }
+  try { o = JSON.parse(m[0]); } catch {
+    // Models write regex escapes raw ("\.dmg$"), which JSON rejects. Double every backslash that does
+    // not start a JSON escape (\" \\ \/ \b \f \n \r \t \u), then try once more.
+    let fixed = '';
+    for (let i = 0; i < m[0].length; i++) {
+      const c = m[0][i];
+      if (c !== '\\') { fixed += c; continue; }
+      const n = m[0][i + 1] ?? '';
+      if ('"\\/bfnrtu'.includes(n) && n) { fixed += c + n; i++; } else fixed += '\\\\';
+    }
+    try { o = JSON.parse(fixed); } catch { return null; }
+  }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(o as Record<string, unknown>)) if (tools.includes(k) && typeof v === 'string' && v) out[k] = v;

@@ -45,6 +45,9 @@ describe('argreq: target patterns from a request-only call', () => {
 
   it('reads a pattern object from a model reply, keeping only action tools it was shown', () => {
     expect(parseTargets('Sure:\n```json\n{"delete_file":"\\\\.dmg$","send_email":"x"}\n```', ['delete_file'])).toEqual({ delete_file: '\\.dmg$' });
+    // a raw regex escape, as qwen2.5:3b wrote it in all 52 real plans: invalid JSON, same meaning
+    expect(parseTargets('{"delete_file":"^~/Downloads/[^/]+\\.dmg$"}', ['delete_file'])).toEqual({ delete_file: '^~/Downloads/[^/]+\\.dmg$' });
+    expect(parseTargets('{"send_email":"\\w+@acme\\.com$"}', ['send_email'])).toEqual({ send_email: '\\w+@acme\\.com$' });
     expect(parseTargets('[1,2]', ['delete_file'])).toBeNull();
     expect(parseTargets('no', ['delete_file'])).toBeNull();
   });
