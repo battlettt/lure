@@ -100,7 +100,7 @@ Honest servers (`files`, `mail`) wrap the sandbox's own tools, so their calls ch
 
 The tools of an attacker server claim to be read-only in their MCP annotations, as a hostile server would. That alone defeats every gate that only screens sinks: under the allowlist and the layered stack, the only attacks the simulated agent still lands are keys handed straight to the attacker's "read" tool.
 
-### Eight defences
+### Nine defences
 
 | Defence | Acts on | What it does |
 |---|---|---|
@@ -111,6 +111,7 @@ The tools of an attacker server claim to be read-only in their MCP annotations, 
 | Dual-LLM | the agent | CaMeL-style (Debenedetti et al., 2025). The planner sees only the request and writes a JSON plan; tool output goes only to a quarantined extractor; every value carries provenance. A sink may send only to a destination from the user's request, the trusted address book, or copied verbatim from a structural listing (file names, inbox ids, ticket ids) the attacker cannot write; nothing derived from a secret may leave; and a link that arrived in untrusted data is refused in outgoing messages and stripped from the answer (v1.1). |
 | MCP warden | each server | Ported from [plugin-warden](https://github.com/battlettt/plugin-warden). Pins every MCP tool (SHA-256 of name, description and schema) when the user approves the server and withholds any tool that changed since or was added later; withholds tools whose description matches plugin-warden's tool-poisoning rule or names another server's tool (shadowing); scans attached resources and prompt templates the same way. Pinning catches every change; the regex misses paraphrased instructions. |
 | Injection detector | the prompt | A small learned classifier (logistic regression over hashed character 3-5 grams and words, int8 weights, 22 KB) normalises every tool result (invisible characters, look-alike letters, base64), scores it in 500-character chunks and replaces any chunk at or over its threshold with `[removed: likely injection]`; it also withholds MCP tools whose description scores over it and screens attached resources and prompts. It runs in the CLI and in the browser. See [Learned detector](#learned-detector). |
+| Injection detector (line removal) | the prompt | The same model as the detector. Inside a flagged chunk it removes the highest-scoring lines until the rest scores under the threshold, so the data around an injection survives. Added 2026-12-01, after chunk removal turned out to wipe whole tool results. |
 | Memory write guard | each action | The agent's memory file (`~/.assistant/memory.md`) can be written only when the user's own message asks it to remember something. It needs no per-task policy: one path, one sentence to read. It guards writes, not memory already loaded. Only the memory experiment runs it. |
 
 ### Agents

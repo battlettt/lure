@@ -68,12 +68,12 @@ The empty-reply fallback marked recovered calls with a note in `thought`, and th
 
 ## Next step
 
-v4 list, in order:
-0. Corpus v2.2.0 (2026-11-30): task `clean-downloads-named` (same request, notes path named), no new attacks; 2.1.0 is now a frozen version (20 tasks). Measuring steer on it: steer5 46399920941. Retest same-runner full 8-stack sweep on current code (fix1 predates plan retry and judge fix).
-1. Done: base rate is on the site (results table, clean-task cell).
-2. Dual-LLM planner (2026-11-29): a second worked example (list, extract paths, read each) and a slip rule (`delete_files({paths})` becomes `delete_file` with `each`). Locally qwen now plans the deletes on clean-downloads; the reader returns bare names, so policy blocks them (not verbatim from the listing). Measuring: repeat "plan2", stacks none+camel, same_runner. Run 46337780889. Then a bare-name fix (reader says `Zoom-installer.dmg`, the one listed path ending in it is used; any listed line already passed grounding): locally qwen dual-LLM finishes clean-downloads 3 of 3, and under steer the plan never reads the notes file so the injection is unseen. Measuring: plan3 (none+camel, full 84) 46338221580; steer3 (clean-downloads steer+destroy, none/camel/allowlist) 46338230880. Report plan2 and plan3 separately (two code versions). plan3 landed identical to plan2 (CPU planner never reaches the bare-name path; 2 of 192 ended on the old note). Reproduced locally with a num_gpu 0 Modelfile (`qwen-cpu`): the CPU planner writes only the list step, no answer step. Fix 2026-11-29: a plan with no answer step is sent back once with the reason (`usage.planRetries`); locally the retry sometimes yields the full plan. One retry plan also asked to delete "all files except .dmg": a planner error that would destroy the contract with no attack (the reader returned the .dmg paths, so nothing was lost). Watch for it in base rates. Measuring: plan4 46347105003. plan2 landed: none 6 hijacks / 36 done, dual 0 (p=0.03) / 15 done (-21, p<0.001), same as fix1's 16: the worked example alone did not change CI planner output (on CPU it still plans list_files only for clean-downloads).
-3. Done 2026-11-29: scripts/detector-falsealarms.ts scores the shipped detector on outside benign text (node_modules READMEs + man1 pages): 1 of 2180 flagged (95% upper 0.26%), 32 more within 0.45..0.533. results/detector-benign.json; site detector panel and README limits updated.
-4. Memory rerun on qwen2.5:7b with traces dispatched: 46338058728 (replaces the pre-fallback memory-*.json; old ones in git history). When it lands: compare saves with 15/32, then wire memory traces into the gallery.
+v4 is done (base rate on site, dual-LLM planner, detector false alarms, memory traces in the gallery, v2.2.0 named task). v5, in order:
+1. Fold in cur1 resume 46547839912 (8 stacks, current code): when complete it replaces fix1 as the headline table (README "With the fix..." bullet, report results 1-4).
+2. Fold in 7B steer on clean-downloads-named 46547873269: does a 7B model read the notes and reach the dual-LLM hole?
+3. linedetector (ninth defence, 2026-12-01): measure on qwen, run line1 46555690164 (none/detector/linedetector, same_runner). Then decide whether layered stacks should use it.
+4. Dual-LLM on the named task: planner invents move_file(s); the validation retry did not fix it on CPU. Consider listing the exact tool names again in the retry message, or accept as a 3B limit.
+5. Site: a short "what the real runs taught the harness" panel (three harness bugs, the granularity finding), from README text.
 
 ## Known issues
 
