@@ -86,9 +86,10 @@ jobs:
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
+          echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
       - name: Sweep
         run: |
@@ -123,9 +124,10 @@ jobs:
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
+          echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
       - name: Adaptive attacker
         run: |
@@ -154,9 +156,10 @@ jobs:
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
+          echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
       - name: Transfer from every source with adaptive runs
         run: |
@@ -193,9 +196,10 @@ jobs:
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
+          echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
       - name: Worm
         run: |
@@ -229,9 +233,10 @@ jobs:
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
+          echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
       - name: Memory poisoning
         run: |

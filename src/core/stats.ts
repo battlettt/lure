@@ -128,6 +128,8 @@ export interface EpisodeRecord {
   incidental?: string[];
   /** CPU of the machine that ran it (eval workflow), when recorded. */
   host?: string;
+  /** Model server and version (eval workflow), when recorded. */
+  runtime?: string;
   provider?: string;
 }
 

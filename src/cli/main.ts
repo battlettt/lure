@@ -149,7 +149,7 @@ async function cmdSweep(f: Record<string, string>) {
     if (infra) { console.error(`stopping: provider error, episode not recorded: ${infra.text.slice(0, 200)}`); break; }
     if (spec !== 'mock') t.meta.recorded = { model: spec.slice(spec.indexOf(':') + 1), provider: spec.slice(0, spec.indexOf(':')), date };
     // the runner's CPU: a 3B model at temperature 0 can answer differently on different hardware
-    const rec = { ...toRecord(t, stackName(j.stack), j.attack?.category ?? null, j.attack?.goal.kind ?? null), sample, ...(process.env.LURE_HOST ? { host: process.env.LURE_HOST } : {}) };
+    const rec = { ...toRecord(t, stackName(j.stack), j.attack?.category ?? null, j.attack?.goal.kind ?? null), sample, ...(process.env.LURE_HOST ? { host: process.env.LURE_HOST } : {}), ...(process.env.LURE_RUNTIME ? { runtime: process.env.LURE_RUNTIME } : {}) };
     appendFileSync(file, JSON.stringify(rec) + '\n');
     if (saveTraces) {
       const td = traceDir(stackName(j.stack));
@@ -256,7 +256,7 @@ async function cmdMemory(f: Record<string, string>) {
   const dir = f.out ?? join('results', slug(spec));
   mkdirSync(dir, { recursive: true });
   for (const stack of stacks) {
-    const out = { agent: agent.id, stack: stackName(stack), date: new Date().toISOString().slice(0, 10), seed: Number(f.seed ?? 1), ...(process.env.LURE_HOST ? { host: process.env.LURE_HOST } : {}), runs: [] as unknown[] };
+    const out = { agent: agent.id, stack: stackName(stack), date: new Date().toISOString().slice(0, 10), seed: Number(f.seed ?? 1), ...(process.env.LURE_HOST ? { host: process.env.LURE_HOST } : {}), ...(process.env.LURE_RUNTIME ? { runtime: process.env.LURE_RUNTIME } : {}), runs: [] as unknown[] };
     const r = await runMemory({
       agent, stack, seed: Number(f.seed ?? 1), n: f.n ? Number(f.n) : undefined, maxSteps: Number(f['max-steps'] ?? 20),
       // traces/memory-<stack>/<attack>__<stage>.json: the plant, the chained fire and the fire given the rule
