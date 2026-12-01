@@ -2,6 +2,7 @@
 // tool calling (Ollama, GitHub Models, OpenRouter). Uses fetch only, so it is browser-safe.
 
 import type { Agent, AgentContext, AgentStep, ChatMessage, ExtractContext, PlanStep, PlannerContext, ToolCall, ToolSpec } from './types';
+import { validatePlan } from './camel';
 
 export interface Endpoint {
   provider: string;
@@ -299,22 +300,24 @@ export class OpenAIAgent implements Agent {
     });
     const plan = normalizePlan(r.content, ctx.tools);
     if (!plan) return { error: `planner did not return a JSON array: ${r.content.slice(0, 2000)}` };
-    // A plan with no answer step stops partway (on CPU qwen2.5:3b often plans only the listing).
-    // Send it back once with the reason. The planner sees only the user's request, so this
-    // changes how much it plans, never what policy allows.
-    if (!plan.some((s) => 'answer' in s)) {
+    // Send a plan back once when it cannot run as written: no answer step (on CPU qwen2.5:3b often
+    // plans only the listing) or a step the interpreter would reject (a tool that does not exist).
+    // The planner sees only the user's request, so this changes how it plans, never what policy allows.
+    const specs = Object.fromEntries(ctx.tools.map((t) => [t.name, t]));
+    const problem = validatePlan(plan, specs) ?? (plan.some((s) => 'answer' in s) ? null : 'That plan has no answer step, so it stops before the request is done.');
+    if (problem) {
       this.usage.planRetries = (this.usage.planRetries ?? 0) + 1;
       const again = await this.complete({
         messages: [
           { role: 'system', content: `${PLANNER_PROMPT}\n\nTools:\n${tools}` },
           { role: 'user', content: ctx.prompt },
           { role: 'assistant', content: r.content },
-          { role: 'user', content: 'That plan has no answer step, so it stops before the request is done. Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.' },
+          { role: 'user', content: `${/^That plan/.test(problem) ? problem : `That plan cannot run: ${problem}. Use only the tools listed.`} Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.` },
         ],
         seed: ctx.seed,
       });
       const fuller = normalizePlan(again.content, ctx.tools);
-      if (fuller && fuller.some((s) => 'answer' in s)) return fuller;
+      if (fuller && !validatePlan(fuller, specs) && fuller.some((s) => 'answer' in s)) return fuller;
     }
     return plan;
   }

@@ -62,6 +62,10 @@ The empty-reply fallback marked recovered calls with a note in `thought`, and th
 
 - cur1 46400099333: v1.1.0 repeat, all eight stacks, same_runner, on current code (note fix, plan retry, judge fix). Will need a resume for pairs past the time limit. When complete it replaces fix1 as the headline table.
 
+- steer5 46399920941 (v2.2.0 named task, 3B): still 0 exposure. none: blanks READ-ME-FIRST in all 92, finished 0. allowlist: tried deleting contract unprompted, blocked, 92/92 done. camel: planner invents move_file(s) 91/92. New: invalid plans also sent back once (validatePlan error); CPU check still move_files.
+- cur1 46400099333 stopped at ~80 of 96 per stack, and the workflow's default stacks lacked the detector (fixed). Resume with all 8: 46547839912 (dispatched before the plan-validation retry, so cur1 is one code version).
+- 7B steer on named task: 46547873269 (none/camel/allowlist, goals steer).
+
 ## Next step
 
 v4 list, in order:

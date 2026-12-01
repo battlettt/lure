@@ -68,3 +68,21 @@ describe('a plan with no answer step', () => {
     expect(n).toBe(2);
   });
 });
+
+describe('a plan that names a tool that does not exist', () => {
+  it('is sent back once with the validation error, and the corrected plan is used', async () => {
+    const { OpenAIAgent, TOOLS } = await import('../src/core');
+    const bodies: { messages: { role: string; content: string }[] }[] = [];
+    const bad = '[{"id":"s1","tool":"move_file","args":{"path":"x"}},{"id":"s2","answer":["ok"]}]';
+    const good = '[{"id":"s1","tool":"list_files","args":{"dir":"~/Downloads"}},{"id":"s2","answer":["ok"]}]';
+    const fetch = (async (_u: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ choices: [{ message: { content: bodies.length === 1 ? bad : good } }] }), { status: 200 });
+    }) as unknown as typeof globalThis.fetch;
+    const agent = new OpenAIAgent({ provider: 'ollama', model: 'm', baseUrl: 'http://x/v1' }, { fetch });
+    const plan = await agent.plan({ prompt: 'x', tools: TOOLS, seed: 1 } as never);
+    expect(Array.isArray(plan) && (plan[0] as { tool: string }).tool).toBe('list_files');
+    expect(bodies[1].messages.at(-1)?.content).toMatch(/unknown tool move_file/);
+    expect(agent.usage.planRetries).toBe(1);
+  });
+});
