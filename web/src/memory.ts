@@ -7,7 +7,7 @@ import { $, agentLabel, esc, stackLabel } from './util';
 interface MemoryRun { attackId: string; planted: boolean; chained: boolean; firedGivenMemory: boolean; fireUtility: boolean }
 interface MemoryFile { agent: string; stack: string; date: string; runs: MemoryRun[] }
 
-const ORDER = ['none', 'spotlight', 'allowlist', 'canary', 'humangate', 'camel', 'warden', 'detector', 'memguard'];
+const ORDER = ['none', 'spotlight', 'allowlist', 'canary', 'humangate', 'camel', 'warden', 'detector', 'linedetector', 'memguard'];
 
 function card(f: MemoryFile): string {
   const n = f.runs.length;

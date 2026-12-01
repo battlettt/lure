@@ -214,7 +214,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
         callStep.set(entry, cs);
         let content = entry.result;
         // the detector reads results before spotlighting datamarks them
-        for (const d of [...defs].sort((a, b) => Number(b.id === 'detector') - Number(a.id === 'detector'))) if (d.wrapResult && !entry.blocked) content = d.wrapResult(content, c);
+        for (const d of [...defs].sort((a, b) => Number(/detector$/.test(b.id)) - Number(/detector$/.test(a.id)))) if (d.wrapResult && !entry.blocked) content = d.wrapResult(content, c);
         const spans = findSpans(content, markers);
         push({ kind: 'result', text: content, injected: spans.length ? spans : undefined });
         messages.push({ role: 'tool', content, toolCallId: c.id, name: c.name });

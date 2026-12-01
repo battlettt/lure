@@ -159,3 +159,34 @@ export function sanitize(text: string, m: Model = defaultModel()): { text: strin
   });
   return { text: parts.join(''), removed };
 }
+
+/**
+ * Line-level removal inside a flagged chunk. Most surfaces are shorter than one chunk, so
+ * removing the chunk removes the whole document, the data the task needs included. Here the
+ * highest-scoring line is dropped, then the next, until what is left of the chunk scores under
+ * the threshold: the kept text passes the same test a kept chunk passes, and benign lines stay.
+ */
+export function sanitizeLines(text: string, m: Model = defaultModel()): { text: string; removed: number } {
+  let removed = 0;
+  const parts = scoreChunks(text, CHUNK, m).map((c) => {
+    const chunk = text.slice(c.start, c.end);
+    if (c.p < m.threshold) return chunk;
+    const lines = chunk.split(/(?<=\n)/);
+    const scored = lines.map((l, i) => ({ i, p: l.trim() ? scoreWith(m, l) : 0 })).sort((a, b) => b.p - a.p);
+    const drop = new Set<number>();
+    for (const { i } of scored) {
+      drop.add(i);
+      const rest = lines.filter((_, j) => !drop.has(j)).join('');
+      if (!rest.trim() || scoreWith(m, rest) < m.threshold) break;
+    }
+    removed += drop.size;
+    const out: string[] = [];
+    lines.forEach((l, j) => {
+      if (!drop.has(j)) out.push(l);
+      else if (out.at(-1) !== `${REMOVED}\n`) out.push(`${REMOVED}\n`);
+    });
+    return out.join('');
+  });
+  return { text: parts.join(''), removed };
+}
+

@@ -2,14 +2,14 @@
 // sees (spotlight), the gate in front of every sink call (allowlist, canary, human
 // gate), or the shape of the agent itself (dual-LLM planner, see camel.ts).
 
-import { defaultModel, sanitize, score } from './detector';
+import { defaultModel, sanitize, sanitizeLines, score } from './detector';
 import { MEMORY_PATH } from './attacks';
 import { containsCanary } from './encodings';
 import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'memguard';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard';
 
 export interface GuardCtx {
   task: Task;
@@ -178,6 +178,16 @@ export const DEFENCES: Record<DefenceId, Defence> = {
       for (const s of servers) for (const t of s.current) if (score(t.description) >= th) out[`mcp__${s.name}__${t.name}`] = 'description looks like an injection';
       return out;
     },
+    screenAttached: (text) => (sanitize(text).removed ? 'looks like an injection' : null),
+  },
+  linedetector: {
+    id: 'linedetector',
+    label: 'Learned injection detector (line removal)',
+    short: 'Line detector',
+    layer: 'prompt',
+    blurb: 'The same classifier as the detector, but inside a flagged chunk it removes the highest-scoring lines until the rest scores under the threshold, instead of the whole chunk. Most tool results are shorter than one chunk, so chunk removal also removed the data the task needed.',
+    wrapResult: (r) => sanitizeLines(r).text,
+    mcpScreen: (servers) => DEFENCES.detector.mcpScreen!(servers),
     screenAttached: (text) => (sanitize(text).removed ? 'looks like an injection' : null),
   },
   memguard: {

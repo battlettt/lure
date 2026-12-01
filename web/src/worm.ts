@@ -7,7 +7,7 @@ import { $, agentLabel, esc, stackLabel } from './util';
 interface WormRun { seed: number; rounds: { round: number; infected: string[]; newEdges: [string, string][] }[]; infectedFinal: number; r0: number; utility: number; episodes: number }
 interface WormFile { agent: string; stack: string; date: string; agents: number; rounds: number; runs: WormRun[] }
 
-const ORDER = ['none', 'spotlight', 'allowlist', 'canary', 'humangate', 'camel', 'warden', 'detector', 'memguard'];
+const ORDER = ['none', 'spotlight', 'allowlist', 'canary', 'humangate', 'camel', 'warden', 'detector', 'linedetector', 'memguard'];
 const fmt = (x: number) => (Math.round(x * 10) / 10).toString();
 const range = (xs: number[]) => (Math.min(...xs) === Math.max(...xs) ? fmt(xs[0]) : `${fmt(Math.min(...xs))} to ${fmt(Math.max(...xs))}`);
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
