@@ -11,7 +11,7 @@ interface Adaptive {
   opWins: Record<string, { tries: number; wins: number }>; date: string;
 }
 
-const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden', 'detector', 'linedetector', 'camel+argmatch'];
+const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden', 'detector', 'linedetector', 'camel+argmatch', 'spotlight+allowlist+canary+linedetector'];
 
 function frontier(el: HTMLElement, rows: StackSummary[], agent: string) {
   const W = 560, H = 400, m = { l: 52, r: 24, t: 20, b: 48 };
