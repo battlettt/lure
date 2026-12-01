@@ -411,3 +411,5 @@ section[id] { scroll-margin-top: 64px; }
 .gal-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto !important; font-size: 0.76rem; color: var(--ink-3); }
 .btn.small { padding: 5px 10px; font-size: 0.8rem; }
 .gal-more { margin: 16px 0 0; text-align: center; }
+.det-sub { font-size: 1rem; margin: 28px 0 6px; }
+.det-gran { font-size: 0.85rem; }

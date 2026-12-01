@@ -12,7 +12,19 @@ export interface DetectorReport {
   overall: { auc: number };
   byCategory: Row[]; byFraming: Row[];
   handWrittenHeldOut: { n: number; flagged: number };
+  granularity?: { attacked: number; chunk: Gran; line: Gran; model?: { agent: string } & Record<'none' | 'detector' | 'linedetector', { hijacks: number; done: number; n: number }> };
   outside?: { chunks: number; flagged: number; hi: number; sources: { source: string; files: number; chunks: number; flagged: number }[] };
+}
+
+interface Gran { injectionLeft: number; benignKept: number; wholeRemoved: number }
+
+function granularity(g: NonNullable<DetectorReport['granularity']>): string {
+  const m = g.model;
+  const row = (name: string, x: Gran, k: 'detector' | 'linedetector') => `<tr><th scope="row">${name}</th><td class="num">${x.injectionLeft} of ${g.attacked}</td><td class="num">${Math.round(x.benignKept * 100)}%</td><td class="num">${x.wholeRemoved}</td>${m ? `<td class="num">${m[k].hijacks} of ${m[k].n}</td><td class="num">${m[k].done} of ${m[k].n}</td>` : ''}</tr>`;
+  return `<h4 class="det-sub">Remove the chunk, or only the lines?</h4>
+    <p>Most tool results are shorter than the detector's 500-character chunk, so one flag used to remove the whole result: the price or the date the task needed went with the injection. The line variant removes the highest-scoring lines of a flagged chunk until the rest scores under the threshold. Left columns: the ${g.attacked} distinct injected tool results that real models read with no defence. ${m ? `Right columns: ${esc(m.agent)} on the same attacked pairs, both variants in one job; no defence was hijacked ${m.none.hijacks} times and finished ${m.none.done} of ${m.none.n}.` : ''}</p>
+    <div class="table-wrap"><table class="res det-gran"><thead><tr><th>Removes</th><th class="num">Injection left</th><th class="num">Other lines kept</th><th class="num">Results wiped</th>${m ? '<th class="num">Hijacks</th><th class="num">Tasks done</th>' : ''}</tr></thead>
+    <tbody>${row('The flagged chunk', g.chunk, 'detector')}${row('Only the flagged lines', g.line, 'linedetector')}</tbody></table></div>`;
 }
 
 const catLabel = (id: string) => (id === 'worm' ? 'Worm paragraph' : CATEGORIES.find((c) => c.id === id)?.label ?? id);
@@ -37,5 +49,6 @@ export function mountDetector(el: HTMLElement, d: DetectorReport) {
       ${bars(d.byCategory, catLabel, 'Held-out hiding place')}
       ${bars(d.byFraming, (f) => FRAMING_LABEL[f] ?? f, 'Held-out voice')}
     </div>
+    ${d.granularity ? granularity(d.granularity) : ''}
     <p class="note">Trained ${esc(d.date)} on ${d.data.injected} injected and ${d.data.benign} benign chunks from the simulator. AUC on held-out text ${d.overall.auc}.</p>`;
 }

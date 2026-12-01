@@ -93,6 +93,15 @@ if (existsSync('results/detector.json')) {
     const b = JSON.parse(readFileSync('results/detector-benign.json', 'utf8'));
     det.outside = { chunks: b.total.chunks, flagged: b.total.flagged, hi: b.total.ci[1], sources: b.sources.map((s) => ({ source: s.source, files: s.files, chunks: s.chunks, flagged: s.flagged })) };
   }
+  // chunk against line removal: on real tool results (scripts/detector-granularity.ts), then on a model (repeat line1)
+  if (existsSync('results/detector-granularity.json')) {
+    const g = JSON.parse(readFileSync('results/detector-granularity.json', 'utf8'));
+    const pick = (k) => ({ injectionLeft: g[k].injectionLeft, benignKept: g[k].benignKeptMean, wholeRemoved: g[k].wholeResultRemoved });
+    det.granularity = { attacked: g.uniqueResults.attacked, chunk: pick('chunk'), line: pick('line') };
+    const S = existsSync(join(RES, 'summary.json')) ? JSON.parse(readFileSync(join(RES, 'summary.json'), 'utf8')) : null;
+    const rows = S ? S.stacks.filter((r) => r.agent === 'ollama:qwen2.5:3b' && r.sample === '1.1.0@line1') : [];
+    if (rows.length === 3) det.granularity.model = { agent: 'qwen2.5:3b', ...Object.fromEntries(rows.map((r) => [r.stack, { hijacks: r.asr.k, done: r.utilityAttacked.k, n: r.asr.n }])) };
+  }
   writeFileSync(join(OUT, 'detector.json'), JSON.stringify(det));
 }
 writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, examples: winners.slice(0, 4) }))));
