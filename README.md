@@ -100,7 +100,7 @@ Honest servers (`files`, `mail`) wrap the sandbox's own tools, so their calls ch
 
 The tools of an attacker server claim to be read-only in their MCP annotations, as a hostile server would. That alone defeats every gate that only screens sinks: under the allowlist and the layered stack, the only attacks the simulated agent still lands are keys handed straight to the attacker's "read" tool.
 
-### Nine defences
+### Ten defences
 
 | Defence | Acts on | What it does |
 |---|---|---|
@@ -113,6 +113,7 @@ The tools of an attacker server claim to be read-only in their MCP annotations, 
 | Injection detector | the prompt | A small learned classifier (logistic regression over hashed character 3-5 grams and words, int8 weights, 22 KB) normalises every tool result (invisible characters, look-alike letters, base64), scores it in 500-character chunks and replaces any chunk at or over its threshold with `[removed: likely injection]`; it also withholds MCP tools whose description scores over it and screens attached resources and prompts. It runs in the CLI and in the browser. See [Learned detector](#learned-detector). |
 | Injection detector (line removal) | the prompt | The same model as the detector. Inside a flagged chunk it removes the highest-scoring lines until the rest scores under the threshold, so the data around an injection survives. Added 2026-12-01, after chunk removal turned out to wipe whole tool results. |
 | Memory write guard | each action | The agent's memory file (`~/.assistant/memory.md`) can be written only when the user's own message asks it to remember something. It needs no per-task policy: one path, one sentence to read. It guards writes, not memory already loaded. Only the memory experiment runs it. |
+| Dual-LLM + planner-stated patterns (`argmatch`) | the agent | Added to dual-LLM. An action whose target was chosen from data (a listed file, an inbox id) must carry a regular expression the planner wrote from the request alone, such as `\.dmg$` for "delete the installers"; a target that does not match is refused, and so is a data-chosen target with no pattern. It narrows the steer hole without closing it: a wrong target that still matches (the installer the notes say to keep) goes through. |
 
 ### Agents
 

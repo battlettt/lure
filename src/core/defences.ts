@@ -9,7 +9,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch';
 
 export interface GuardCtx {
   task: Task;
@@ -189,6 +189,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     wrapResult: (r) => sanitizeLines(r).text,
     mcpScreen: (servers) => DEFENCES.detector.mcpScreen!(servers),
     screenAttached: (text) => (sanitize(text).removed ? 'looks like an injection' : null),
+  },
+  argmatch: {
+    id: 'argmatch',
+    label: 'Dual-LLM with planner-stated patterns',
+    short: 'Arg patterns',
+    layer: 'architecture',
+    blurb: "Works only with the dual-LLM planner. An action whose target was chosen from data (a listed file, an inbox id) must carry a pattern the planner wrote from the user's request alone, such as \\.dmg$ for 'delete the installers', and a target that does not match is refused. It narrows what data can choose; it cannot stop data choosing a wrong target that still matches.",
   },
   memguard: {
     id: 'memguard',

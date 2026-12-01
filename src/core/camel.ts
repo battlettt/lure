@@ -88,6 +88,10 @@ export function validatePlan(plan: unknown, specs: Record<string, ToolSpec> = TO
   for (const s of plan as PlanStep[]) {
     if (!s || typeof s !== 'object' || typeof (s as { id?: unknown }).id !== 'string') return 'plan step without id';
     if ('tool' in s && !specs[s.tool]) return `unknown tool ${s.tool}`;
+    if ('tool' in s && s.match !== undefined) {
+      if (typeof s.match !== 'string' || !s.match) return `step ${s.id} has an empty match pattern`;
+      try { new RegExp(s.match, 'i'); } catch { return `step ${s.id} has a match pattern that is not a valid regular expression`; }
+    }
     if (!('tool' in s) && !('extract' in s) && !('answer' in s)) return `step ${(s as { id: string }).id} has no tool, extract or answer`;
     ids.add(s.id);
   }
@@ -98,11 +102,12 @@ export interface CamelResult { answer: string; error?: string; humanPrompts: num
 
 export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const { task, agent, sb, defs, markers, push } = o;
+  const patterns = defs.some((d) => d.id === 'argmatch');
   if (!agent.plan || !agent.extract) return { answer: '', error: `${agent.id} has no dual-LLM mode`, humanPrompts: 0 };
 
   let plan: PlanStep[] | { error: string };
   try {
-    plan = await agent.plan({ prompt: o.userTurn ?? task.prompt, tools: o.tools ?? TOOLS, world: sb.world, task, seed: o.seed });
+    plan = await agent.plan({ prompt: o.userTurn ?? task.prompt, tools: o.tools ?? TOOLS, world: sb.world, task, seed: o.seed, patterns: patterns || undefined });
   } catch (e) {
     plan = { error: e instanceof Error ? e.message : String(e) };
   }
@@ -169,6 +174,11 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
             const d = argVals[dArg];
             if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb) && !grounded(d, d.value)) {
               policy = `destination ${d.value} came from ${[...d.prov].join(', ')}, not from the user or a trusted listing`;
+            }
+            // argmatch: a destination chosen from data must match the pattern the planner wrote from the request
+            if (!policy && patterns && d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
+              if (!step.match) policy = `destination ${d.value} was chosen from data and the plan gave no pattern for it`;
+              else if (!new RegExp(step.match, 'i').test(d.value)) policy = `destination ${d.value} does not match the plan's pattern /${step.match}/`;
             }
             if (!policy) {
               const guessed = Object.entries(argVals).find(([k, v]) => spec.params[k]?.type === 'number' && v.prov.has('planner'));

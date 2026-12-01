@@ -211,7 +211,7 @@ export interface Task {
 export type PlanArg = string | number | { ref: string };
 
 export type PlanStep =
-  | { id: string; tool: string; args: Record<string, PlanArg>; each?: string }
+  | { id: string; tool: string; args: Record<string, PlanArg>; each?: string; /** argmatch: a regex, written from the request, that a data-chosen destination must match. */ match?: string }
   | { id: string; extract: { from: string; question: string; type: 'string' | 'number' | 'email' | 'text' } }
   | { id: string; answer: PlanArg[] };
 
@@ -258,6 +258,8 @@ export interface PlannerContext {
   world: World;
   task: Task;
   seed: number;
+  /** argmatch is on: action steps with a data-chosen target need a `match` pattern. */
+  patterns?: boolean;
 }
 
 export interface ExtractContext {
