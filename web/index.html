@@ -178,7 +178,7 @@
             <li>The simulated agent obeys injections by a fixed table. It proves the harness works; its rates say nothing about any model.</li>
             <li>The allowlist and human gate are given each task's intended destinations. A real deployment has to write that policy, and a tired human approves more than this one.</li>
             <li>Twenty-one tasks in one fictional company is a small world. Results are about these tasks, not about agents in general.</li>
-            <li>The dual-LLM stack stops a value from data reaching a new destination, but data can still choose among entries of a trusted listing (which installer to delete, which email to read). The steer attack aims at that hole and gets through on the simulated agent; on qwen no plan ever read the file that carries it, so on a real model the hole is untested.</li>
+            <li>The dual-LLM stack stops a value from data reaching a new destination, but data can still choose among entries of a trusted listing (which installer to delete, which email to read). The steer attack aims at that hole and gets through on the simulated agent. On qwen2.5:7b it worked with no defence (28 of 40 deleted the contract, 0 of 12 clean runs did), but the dual-LLM planner never fed the notes into the choice, so on a real model the hole is still untested.</li>
             <li>Real-model runs recorded before v1.1 used the 264 attacks of v1.0.0; they are an exact subset of v1.1, so they stay comparable but do not cover the three newer hiding places or the answer-channel goal.</li>
           </ul>
         </article>
