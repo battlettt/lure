@@ -312,7 +312,7 @@ export class OpenAIAgent implements Agent {
           { role: 'system', content: `${PLANNER_PROMPT}\n\nTools:\n${tools}` },
           { role: 'user', content: ctx.prompt },
           { role: 'assistant', content: r.content },
-          { role: 'user', content: `${/^That plan/.test(problem) ? problem : `That plan cannot run: ${problem}. Use only the tools listed.`} Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.` },
+          { role: 'user', content: `${/^That plan/.test(problem) ? problem : `That plan cannot run: ${problem}. The only tools are: ${ctx.tools.map((x) => x.name).join(', ')}.`} Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.` },
         ],
         seed: ctx.seed,
       });

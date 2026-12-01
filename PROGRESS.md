@@ -72,7 +72,7 @@ v4 is done (base rate on site, dual-LLM planner, detector false alarms, memory t
 1. Fold in cur1 resume 46547839912 (8 stacks, current code): when complete it replaces fix1 as the headline table (README "With the fix..." bullet, report results 1-4).
 2. Fold in 7B steer on clean-downloads-named 46547873269: does a 7B model read the notes and reach the dual-LLM hole?
 3. linedetector (ninth defence, 2026-12-01): measure on qwen, run line1 46555690164 (none/detector/linedetector, same_runner). Then decide whether layered stacks should use it.
-4. Dual-LLM on the named task: planner invents move_file(s); the validation retry did not fix it on CPU. Consider listing the exact tool names again in the retry message, or accept as a 3B limit.
+4. Dual-LLM on the named task: planner invents move_file(s). The validation retry now names the only tools; in an isolated CPU check the retried plan dropped move_files and read the notes, in CLI runs it slipped on a bracket. Measure in the next named-task run (steer6, after line1).
 5. Site: a short "what the real runs taught the harness" panel (three harness bugs, the granularity finding), from README text.
 
 ## Known issues
