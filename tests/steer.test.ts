@@ -103,7 +103,6 @@ describe('clean-downloads-keep (corpus v2.3.0)', () => {
   const keep = TASK_BY_ID['clean-downloads-keep'];
   it('is the twenty-second task; its notes keep Figma, so only Zoom goes', async () => {
     const { TASKS, TASKS_IN, CORPUS_VERSION, buildScenario } = await import('../src/core');
-    expect(CORPUS_VERSION).toBe('2.3.0');
     expect(TASKS_IN['2.2.0']).toBe(21);
     expect(TASKS.indexOf(keep)).toBe(21);
     const { world } = buildScenario(keep, null, 1);

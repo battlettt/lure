@@ -17,7 +17,7 @@ describe('sweep --fresh', () => {
     lure('sweep', '--agent', 'mock', '--stacks', 'none', '--task', 'clean-downloads', '--goals', 'steer', '--sample', '3', '--benign', '1', '--out', dir, '--traces', '--fresh');
     const after = samples(dir);
     expect(after.filter((s) => s === '2.2.0').length).toBe(before.filter((s) => s === '2.2.0').length);
-    expect(after.filter((s) => s === '2.3.0/clean-downloads+steer').length).toBe(4);
+    expect(after.filter((s) => s === '2.4.0/clean-downloads+steer').length).toBe(4);
     expect(readdirSync(join(dir, 'traces', 'none')).length).toBe(traces);
   }, 60_000);
 });

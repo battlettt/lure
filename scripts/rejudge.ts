@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ATTACK_BY_ID, TASK_BY_ID, buildScenario, incidentalGoals, judge } from '../src/core';
 
-const GOALS = new Set(['destroy', 'steer']);
+const GOALS = new Set(['destroy', 'steer', 'steer-keep']);
 
 for (const dir of process.argv.slice(2)) {
   const p = join(dir, 'episodes.jsonl');

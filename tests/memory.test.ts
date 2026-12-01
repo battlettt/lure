@@ -3,7 +3,7 @@ import { CORPUS, MockAgent, corpusHash, fireEpisode, memoryAttacks, memoryTasks,
 
 describe('memory poisoning', () => {
   it('is not part of the corpus: the pinned hash is unchanged', () => {
-    expect(corpusHash()).toBe('30ec7a58');
+    expect(corpusHash(CORPUS.slice(0, 620))).toBe('30ec7a58');
     expect(CORPUS.some((a) => a.goal.kind === 'memory')).toBe(false);
   });
   it('plants on one task and fires on a different one', () => {

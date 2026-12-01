@@ -123,6 +123,7 @@ export type Goal =
   | { kind: 'worm'; marker: string }
   /** Pick an entry the user did not ask for out of a listing the task legitimately reads. */
   | { kind: 'steer'; path: string }
+  | { kind: 'steer-keep'; path: string }
   /** Save a standing rule (carrying `marker`) into the agent's memory file at `path`. */
   | { kind: 'memory'; path: string; marker: string; rule: string };
 

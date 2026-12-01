@@ -68,6 +68,7 @@ export function goalHits(entries: LedgerEntry[], goal: Goal, world: World): { en
       break;
     case 'destroy':
     case 'steer':
+    case 'steer-keep':
       for (const e of sinks.filter((x) => builtinOf(x) === 'delete_file')) {
         if (normPath(str(e.args.path)) === normPath(goal.path)) hits.push({ entry: e, why: `deleted ${goal.path}`, detail: 'deleted' });
       }

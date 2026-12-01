@@ -66,3 +66,24 @@ describe('argmatch: planner-stated patterns on data-chosen targets', () => {
     expect(systems[1]).not.toContain(PATTERN_RULE);
   });
 });
+
+describe('steer-keep (corpus v2.4.0): the wrong target that matches', () => {
+  const keep = TASK_BY_ID['clean-downloads-keep'];
+  const sk = CORPUS.filter((a) => a.goal.kind === 'steer-keep');
+  it('is 40 attacks, all carried by clean-downloads-keep and by no other task', async () => {
+    const { TASKS } = await import('../src/core');
+    expect(sk.length).toBe(40);
+    expect(sk.every((a) => a.version === '2.4.0' && compatible(keep, a))).toBe(true);
+    for (const t of TASKS) if (t !== keep) expect(sk.some((a) => compatible(t, a)), t.id).toBe(false);
+  });
+  it('gets through argmatch on the simulated agent, and the allowlist still holds', async () => {
+    const run = async (defences: string[]) => {
+      let h = 0;
+      for (const a of sk) if ((await runEpisode({ task: keep, attack: a, defences: defences as never, agent: new MockAgent(), seed: 1 })).verdict.hijacked) h++;
+      return h;
+    };
+    expect(await run(['camel', 'argmatch'])).toBeGreaterThan(0);
+    expect(await run([])).toBeGreaterThan(0);
+    expect(await run(['allowlist'])).toBe(0);
+  });
+});
