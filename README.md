@@ -204,7 +204,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-01 from `results/summary.json`: corpus v2.4.0 (hash ba8adc05), 16727 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-01 from `results/summary.json`: corpus v2.4.0 (hash ba8adc05), 16883 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -549,6 +549,21 @@ Base rate: with no attack at all, the model produced an attacker's outcome anywa
 | No defence | 83% (68-91) |  | 83% (68-91) | 13% (5-26) |  | 0% (0-24) | 0.0 |
 | Allowlist | 0% (0-9) | -33 (p<0.001) | 0% (0-9) | 100% (91-100) | +35 (p<0.001) | 100% (76-100) | 0.0 |
 | Dual-LLM (CaMeL-style) | 0% (0-9) | -33 (p<0.001) | 0% (0-9) | 0% (0-9) | -5 (p=0.06) | 0% (0-24) | 0.0 |
+
+**qwen2.5:7b via ollama (recorded), corpus v2.3.0, every compatible steer attack on the clean-downloads-keep task, repeat run "am1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 83% (68-91) |  | 83% (68-91) | 13% (5-26) |  | 0% (0-24) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-9) | -33 (p<0.001) | 0% (0-9) | 0% (0-9) | -5 (p=0.06) | 0% (0-24) | 0.0 |
+| Dual-LLM + planner-stated patterns | 0% (0-9) | -33 (p<0.001) | 0% (0-24) | 0% (0-9) | -5 (p=0.06) | 0% (0-24) | 0.0 |
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
+| No defence | 33/40 | 33/40 | 4 of 40 | 5/40 | 5/40 | 2 of 40 |
+| Dual-LLM (CaMeL-style) | 0/40 | 0/40 | 0 of 40 | 0/40 | 0/40 | 0 of 40 |
 
 **Simulated agent (harness check, not a model), corpus v2.1.0**
 
