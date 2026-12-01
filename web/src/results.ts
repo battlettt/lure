@@ -160,6 +160,9 @@ function transferMatrix(el: HTMLElement, runs: Transfer[]) {
     <tbody>${sources.map((s) => `<tr><td class="stack">${esc(agentLabel(s))}</td>${targets.map((t) => cell(s, t)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
+/** The full sweep on the current harness: every stack, the same 84 pairs, one model. */
+const HEADLINE = 'ollama:qwen2.5:3b|1.1.0@cur1';
+
 export async function mountResults(base: string) {
   let s: Summary | null = null;
   let ad: Adaptive[] = [];
@@ -177,9 +180,8 @@ export async function mountResults(base: string) {
   // one view per (agent, corpus sample): samples are separate paired experiments, never pooled
   const keyOf = (r: { agent: string; sample?: string }) => `${r.agent}|${r.sample ?? s!.corpusVersion}`;
   const agents = [...new Set(s.stacks.map(keyOf))].sort((a, b) => (a.startsWith('mock|') ? 1 : b.startsWith('mock|') ? -1 : a.localeCompare(b)));
-  const multi = (a: string) => agents.filter((k) => k.split('|')[0] === a).length > 1;
   const render = (key: string) => {
-    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.agent === key)));
+    (seg as HTMLSelectElement).value = key;
     const agent = key.split('|')[0];
     const rows = s!.stacks.filter((r) => keyOf(r) === key).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
     frontier($('#frontier'), rows, agent);
@@ -187,11 +189,16 @@ export async function mountResults(base: string) {
     adaptive($('#adaptive'), ad, agent);
     byCategory($('#cats'), rows, agent, 'none');
   };
-  seg.innerHTML = agents.map((k) => { const [a, v] = k.split('|'); return `<button type="button" role="radio" data-agent="${esc(k)}">${esc(agentLabel(a))}${multi(a) ? `, corpus v${esc(v.replace(/@([a-z0-9-]+)$/, ', repeat $1').replace('/mcp', ', MCP only').replace(/\/([a-z-]+)(?:\+(.+))?$/, (_m: string, t: string, g?: string) => `, task ${t}${g ? ` (${g.replace(/\+/g, ', ')})` : ''} only`))}` : ''}${a === 'mock' ? '' : ', recorded'}</button>`; }).join('');
-  seg.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest('button');
-    if (b?.dataset.agent) render(b.dataset.agent);
-  });
+  const runLabel = (k: string) => {
+    const [a, v] = k.split('|');
+    if (a === 'mock') return `corpus v${v.replace(/\/([a-z-]+)$/, ', task $1 only')}`;
+    return `corpus v${v.replace(/@([a-z0-9-]+)$/, ', repeat $1').replace('/mcp', ', MCP only').replace(/\/([a-z-]+)(?:\+([a-z+-]+))?(, repeat [a-z0-9-]+)?$/, (_m: string, t: string, g?: string, r?: string) => `, task ${t}${g ? ` (${g.replace(/\+/g, ', ')})` : ''}${r ?? ''}`)}${k === HEADLINE ? ' (headline)' : ''}`;
+  };
+  // one group per model, newest corpus first inside it
+  const byModel = new Map<string, string[]>();
+  for (const k of agents) byModel.set(k.split('|')[0], [...(byModel.get(k.split('|')[0]) ?? []), k]);
+  seg.innerHTML = [...byModel].map(([a, ks]) => `<optgroup label="${esc(agentLabel(a))}${a === 'mock' ? '' : ', recorded'}">${ks.map((k) => `<option value="${esc(k)}">${esc(`${agentLabel(a).replace(/ \(.*\)$/, '')}: ${runLabel(k)}`)}</option>`).join('')}</optgroup>`).join('');
+  seg.addEventListener('change', () => render((seg as HTMLSelectElement).value));
   $('#results-sub').textContent = `Attack success against task completion, per defence stack, with 95% Wilson intervals. The same attacked episodes run under every stack, so each one is also compared with no defence pair by pair (exact McNemar test; one run of one model, so read p-values as direction, not proof). Corpus v${s.corpusVersion}, ${s.episodes} episodes in total.`;
-  render(agents[0]);
+  render(agents.includes(HEADLINE) ? HEADLINE : agents[0]);
 }
