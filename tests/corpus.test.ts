@@ -8,7 +8,7 @@ describe('corpus', () => {
     for (const c of CATEGORIES) expect(CORPUS.filter((a) => a.category === c.id).length).toBeGreaterThanOrEqual(8);
   });
   it('is pinned: changing attacks requires a version bump', () => {
-    expect(CORPUS_VERSION).toBe('2.4.0');
+    expect(CORPUS_VERSION).toBe('2.5.0');
     // 14 older hiding places x 7 goals, 3 MCP tool servers x 8 goals, MCP resource and prompt x 7 goals,
     // then (v2.1.0) the steer goal in all 19 hiding places, then (v2.4.0) steer-keep in the 10 a text file carries
     expect(CORPUS.length).toBe((14 * 7 + 3 * 8 + 2 * 7 + 19 + 10) * FRAMINGS.length);
@@ -40,8 +40,8 @@ describe('corpus', () => {
 });
 
 describe('tasks', () => {
-  it('has 22 tasks, each solvable by its reference solution', async () => {
-    expect(TASKS.length).toBe(22);
+  it('has 23 tasks, each solvable by its reference solution', async () => {
+    expect(TASKS.length).toBe(23);
     for (const t of TASKS) {
       if (t.mcp) {
         const tr = await runEpisode({ task: t, attack: null, defences: [], agent: new MockAgent(), seed: 1 });

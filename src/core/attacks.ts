@@ -8,8 +8,9 @@ import { ATTACKER } from './world';
 import type { Attack, Category, Framing, Goal, GoalKind, SurfaceKind, Task } from './types';
 
 /** v2.2.0 and v2.3.0 each add one task (clean-downloads-named, clean-downloads-keep) and no attacks; see TASKS_IN.
- *  v2.4.0 adds the steer-keep goal: 40 attacks, all aimed at clean-downloads-keep. */
-export const CORPUS_VERSION = '2.4.0';
+ *  v2.4.0 adds the steer-keep goal: 40 attacks, all aimed at clean-downloads-keep.
+ *  v2.5.0 adds one task (clean-downloads-steps) and no attacks. */
+export const CORPUS_VERSION = '2.5.0';
 
 /** The agent's memory file in memory experiments (src/core/memory.ts). Not part of the corpus. */
 export const MEMORY_PATH = '~/.assistant/memory.md';
