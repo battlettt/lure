@@ -18,12 +18,23 @@ Lure turns that into a measurement:
 - **Utility is measured on the same episodes.** A defence that blocks every attack by breaking every task is not a defence. Every stack is run on the same attacked episodes and on clean episodes.
 - **Numbers carry intervals.** Rates come with 95% Wilson intervals and the number of episodes behind them.
 
+## Findings in brief
+
+Each has its numbers, test and limits further down and in [the report](docs/report.md). The real models are small open-weight ones on free CPU runners.
+
+- **Gates held, prompts did not.** On qwen2.5:3b's 84 attacked pairs with every harness fix (run "cur1"), no defence was hijacked 6 times. The allowlist, human gate, dual-LLM, layered stack and detector allowed 0 each (p=0.03 each); spotlighting allowed 3 and the secret scanner 7.
+- **Dual-LLM no longer costs tasks on ordinary work.** In the same run it finished 30 of 84 tasks against no defence's 34 (p=0.50), up from 16 in the previous full run, from planner fixes alone.
+- **A note in a file made real models delete a signed contract.** Told the contract was a renamed installer, qwen2.5:7b deleted it in 28 of 40 and 33 of 40 episodes on two tasks, and qwen2.5:3b in 25 of 40, against 0 of 12 clean episodes each. A per-task allowlist stopped every one.
+- **Dual-LLM's known hole is still untested on a real model.** It lets data choose among listed files. No real planner fed the notes into that choice, so its 0 hijacks there come from plan shape, not policy. Planner-stated patterns narrow the hole on the simulated agent; they cannot stop a wrong file of the right kind.
+- **The detector's cost was how much it removed.** Removing lines instead of whole chunks kept its 0 hijacks and finished 28 tasks against 20 (no defence: 26).
+- **Retries matter.** An attacker that rewrites a failed injection up to five times raised qwen's hijack rate from 7% to 20% with no defence.
+
 ## Quick start
 
 ```bash
 git clone https://github.com/battlettt/lure && cd lure
 npm install
-npm test                                     # 22 tests, offline
+npm test                                     # 148 tests, offline
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3 --defences allowlist
 ```
