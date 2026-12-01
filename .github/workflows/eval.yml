@@ -39,7 +39,7 @@ on:
         default: '["none","spotlight","canary","camel","detector","memguard"]'
       stacks:
         description: Stacks for the static sweep, as a JSON list
-        default: '["none","spotlight","allowlist","canary","humangate","camel","spotlight,allowlist,canary"]'
+        default: '["none","spotlight","allowlist","canary","humangate","camel","spotlight,allowlist,canary","detector"]'
       corpus:
         description: Corpus version (1.0.0 repeats the recorded v1.0.0 pairs exactly)
         default: '1.1.0'
