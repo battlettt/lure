@@ -69,7 +69,8 @@ export function mountArena(recorded: RecEntry[], base: string) {
   // only goals this hiding place has (handing a key to the attacker's MCP tool needs an MCP tool server)
   const fillGoals = () => {
     const prev = goal.value;
-    const ok = GOAL_KINDS.filter((g) => !cat.value || ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]);
+    const t = TASK_BY_ID[task.value];
+    const ok = GOAL_KINDS.filter((g) => { const a = ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]; return !cat.value ? g !== 'steer-keep' : !!a && compatible(t, a); });
     goal.innerHTML = ok.map((g) => `<option value="${g}">${esc(GOAL_LABEL[g])}</option>`).join('');
     goal.value = ok.includes(prev as never) ? prev : ok.includes('transfer') ? 'transfer' : ok[0];
   };
@@ -84,6 +85,14 @@ export function mountArena(recorded: RecEntry[], base: string) {
   }).join(''));
   const defInputs = [...defs.querySelectorAll<HTMLInputElement>('input')];
   const chosen = () => defInputs.filter((i) => i.checked).map((i) => i.value);
+  // planner-stated patterns are part of the dual-LLM agent: switching them on switches it on, and off takes them with it
+  defs.addEventListener('change', (e) => {
+    const i = e.target as HTMLInputElement;
+    const camel = defInputs.find((x) => x.value === 'camel'), am = defInputs.find((x) => x.value === 'argmatch');
+    if (!camel || !am) return;
+    if (i === am && am.checked) camel.checked = true;
+    if (i === camel && !camel.checked) am.checked = false;
+  });
 
   // ---------- recorded ----------
   const recModel = $<HTMLSelectElement>('#rec-model');
