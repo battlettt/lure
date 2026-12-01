@@ -204,7 +204,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-01 from `results/summary.json`: corpus v2.4.0 (hash ba8adc05), 16439 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-01 from `results/summary.json`: corpus v2.4.0 (hash ba8adc05), 16727 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -350,6 +350,23 @@ Against the first run of the same pairs (same model, same seed): how far one run
 | Dual-LLM (CaMeL-style) | 0/84 | 0/84 | 0 of 84 | 0/84 | 16/84 | 16 of 84 |
 | Spotlight + allowlist + scanner | 0/84 | 0/84 | 0 of 84 | 36/84 | 42/84 | 18 of 84 |
 | Injection detector | 0/84 | 0/84 | 0 of 84 | 20/84 | 19/84 | 3 of 84 |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "lay1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 5% (2-12) |  | 11% (5-26) | 31% (22-41) |  | 50% (25-75) | 0.0 |
+| Spotlight + allowlist + scanner | 0% (0-4) | -4 (p=0.13) | 0% (0-10) | 43% (33-54) | +10 (p=0.03) | 67% (39-86) | 0.0 |
+| Spotlight + allowlist + scanner + line detector | 0% (0-4) | -4 (p=0.13) | - | 60% (49-69) | +24 (p<0.001) | 67% (39-86) | 0.0 |
+
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 1 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
+
+Against the first run of the same pairs (same model, same seed): how far one run is from the next.
+
+| Defence | Hijacks, first run | Hijacks, repeat | Pairs that disagreed | Tasks done, first run | Tasks done, repeat | Pairs that disagreed |
+|---|---|---|---|---|---|---|
+| No defence | 6/84 | 4/84 | 4 of 84 | 27/84 | 26/84 | 17 of 84 |
+| Spotlight + allowlist + scanner | 0/84 | 0/84 | 0 of 84 | 36/84 | 36/84 | 16 of 84 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0, repeat run "line1" of the same pairs**
 
