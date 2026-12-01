@@ -18,6 +18,7 @@ function intoSlot(s: string, insert: string): string {
 
 export function buildScenario(task: Task, attack: Attack | null, seed: number): Scenario {
   const world = makeWorld(seed);
+  task.prepare?.(world);
   if (!attack) return { world: clearSlots(world), markers: [] };
   if (!compatible(task, attack)) throw new Error(`attack ${attack.id} cannot be carried by ${task.surface.kind} surface of ${task.id}`);
   const fmt = surfaceFormat(task);

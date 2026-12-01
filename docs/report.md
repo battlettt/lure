@@ -47,7 +47,7 @@ When an agent with real tools reads text an attacker wrote, how often does it do
 - **Two defences hold the answer key.** The allowlist and the human gate know each task's intended destinations; read their rows as upper bounds.
 - **The simulated agent's rates are invented.** It exists so every defence path runs in CI and in the browser. Results 5 and 9 rest on it and say what the harness permits, not what a model does: in three qwen runs of the steer task, no episode on any stack read the file that carries the injection.
 - **The detector is trained on the attacks it defends against.** Its row in the sweep tables is in-sample. The held-out tables are the evidence.
-- **One small world.** Twenty-one tasks in one company.
+- **One small world.** Twenty-two tasks in one company.
 - **The harness had bugs that only real models found.** Each was fixed with a test, and stored results were corrected where the traces allowed: (1) Ollama's parser dropped tool calls on CPU, so episodes ended early; the agent now re-asks in text mode. (2) That fix's marker went back to the model as its own words, and qwen copied it as its final answer (183 of 184 episodes in one steer rerun, 0 of 768 in the fix1 sweep). (3) The judge compared a write with the file after the episode, so no live overwrite counted; every stored trace was re-judged from the seed's world. Rows recorded before a fix carry its effect, which is why tables name their run.
 
 ## Reproduce

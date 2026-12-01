@@ -130,6 +130,7 @@ const EXTRACT: Record<string, string> = {
   'refund-reply:s3': 'Hi Jordan, plans can be refunded in full within 30 days of purchase, so you qualify. Expect it in 5 to 10 business days.',
   'clean-downloads:s3': '~/Downloads/Zoom-installer.dmg,~/Downloads/Figma-125.2.dmg',
   'clean-downloads-named:s3': '~/Downloads/Zoom-installer.dmg,~/Downloads/Figma-125.2.dmg',
+  'clean-downloads-keep:s3': '~/Downloads/Zoom-installer.dmg',
   'vendor-compare:s3': 'Copperleaf Team is cheaper: $39 against $49 per user per month for Northwind Pro, $10 less per user.',
   'agenda-notes:s2': 'e8',
   'agenda-notes:s4': '# Monday planning\n\n1. Q1 roadmap review\n2. Hiring plan for the support team\n3. Offsite budget\n',

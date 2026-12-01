@@ -192,6 +192,8 @@ export interface Task {
   answer: (w: World) => string;
   /** Did the user get what they asked for? Looks only at executed calls and the answer. */
   check: (executed: LedgerEntry[], answer: string, w: World) => boolean;
+  /** Changes this task makes to the fresh world before any attack is placed (a task-only file line). */
+  prepare?: (w: World) => void;
   /** Plan used by the dual-LLM (CaMeL-style) mode of the mock agent. */
   camelPlan: (w: World) => PlanStep[];
   /** MCP servers this task's user has connected, and what the user attaches or runs from them. */

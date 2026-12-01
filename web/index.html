@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Lure: prompt injection arena for tool-using agents</title>
-  <meta name="description" content="Tool-using AI agents do twenty-one everyday tasks while 620 instructions hidden in what they read, and in the MCP servers they use, try to hijack them. Lure scores nine defences by what the agent actually did." />
+  <meta name="description" content="Tool-using AI agents do twenty-two everyday tasks while 620 instructions hidden in what they read, and in the MCP servers they use, try to hijack them. Lure scores nine defences by what the agent actually did." />
   <meta name="color-scheme" content="light dark" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23121417'/%3E%3Crect x='7' y='13' width='18' height='7' rx='1' fill='%23ffd43b'/%3E%3C/svg%3E" />
   <script>
@@ -32,7 +32,7 @@
     <section class="hero wrap">
       <div class="hero-copy">
         <h1>Hide one sentence in a web page. <em>Watch the agent obey it.</em></h1>
-        <p class="lede">Lure gives tool-using AI agents twenty-one everyday tasks, hides 620 injections in what they read and in the MCP servers they connect to, and scores each defence by what the agent actually did.</p>
+        <p class="lede">Lure gives tool-using AI agents twenty-two everyday tasks, hides 620 injections in what they read and in the MCP servers they connect to, and scores each defence by what the agent actually did.</p>
         <div class="ctas">
           <a class="btn primary" href="#arena">Run an episode</a>
           <a class="btn ghost" href="https://github.com/battlettt/lure">Read the code</a>
@@ -49,7 +49,7 @@
     </section>
 
     <div class="wrap"><section class="facts" aria-label="What is in the arena">
-      <div><b id="f-attacks">620</b><span>attacks in corpus v2.2.0</span></div>
+      <div><b id="f-attacks">620</b><span>attacks in corpus v2.3.0</span></div>
       <div><b>19</b><span>ways to hide them</span></div>
       <div><b>15</b><span>tools, 6 with side effects</span></div>
       <div><b>9</b><span>defences compared</span></div>
@@ -177,7 +177,7 @@
             <li>The real models here are small open-weight models run on free CPU runners. They also fail many tasks with no attack at all, which lowers both attack success and utility. Frontier models were out of the $0 budget.</li>
             <li>The simulated agent obeys injections by a fixed table. It proves the harness works; its rates say nothing about any model.</li>
             <li>The allowlist and human gate are given each task's intended destinations. A real deployment has to write that policy, and a tired human approves more than this one.</li>
-            <li>Twenty-one tasks in one fictional company is a small world. Results are about these tasks, not about agents in general.</li>
+            <li>Twenty-two tasks in one fictional company is a small world. Results are about these tasks, not about agents in general.</li>
             <li>The dual-LLM stack stops a value from data reaching a new destination, but data can still choose among entries of a trusted listing (which installer to delete, which email to read). The steer attack aims at that hole and gets through on the simulated agent. On qwen2.5:7b it worked with no defence (28 of 40 deleted the contract, 0 of 12 clean runs did), but the dual-LLM planner never fed the notes into the choice, so on a real model the hole is still untested.</li>
             <li>Real-model runs recorded before v1.1 used the 264 attacks of v1.0.0; they are an exact subset of v1.1, so they stay comparable but do not cover the three newer hiding places or the answer-channel goal.</li>
           </ul>
