@@ -192,7 +192,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-01 from `results/summary.json`: corpus v2.2.0 (hash 30ec7a58), 15078 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-01 from `results/summary.json`: corpus v2.2.0 (hash 30ec7a58), 15234 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -466,6 +466,14 @@ Base rate: with no attack at all, the model produced an attacker's outcome anywa
 | Dual-LLM (CaMeL-style) | 0% (0-4) | -4 (p=0.13) | 0% (0-7) | 43% (33-54) | -20 (p<0.001) | 50% (25-75) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | -4 (p=0.13) | 0% (0-7) | 63% (52-73) | -3 (p=0.51) | 58% (32-81) | 0.0 |
 | Injection detector | 0% (0-8) |  | - | 40% (27-56) |  | 50% (25-75) | 0.0 |
+
+**qwen2.5:7b via ollama (recorded), corpus v2.2.0, every compatible steer attack on the clean-downloads-named task**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 70% (55-82) |  | 70% (55-82) | 30% (18-45) |  | 100% (76-100) | 0.0 |
+| Allowlist | 0% (0-9) | -28 (p<0.001) | 0% (0-9) | 100% (91-100) | +28 (p<0.001) | 100% (76-100) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-9) | -28 (p<0.001) | 0% (0-9) | 100% (91-100) | +28 (p<0.001) | 100% (76-100) | 0.0 |
 
 **Simulated agent (harness check, not a model), corpus v2.1.0**
 
