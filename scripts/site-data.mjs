@@ -51,6 +51,17 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
   for (const f of readdirSync(dir).filter((f) => f.startsWith('memory-'))) memory.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
   const tdir = join(dir, 'traces');
   if (!existsSync(tdir)) continue;
+  // exposure comes from the records: MCP records were corrected after their traces were written
+  const exposedRec = new Map();
+  const epf = join(dir, 'episodes.jsonl');
+  if (existsSync(epf)) for (const l of readFileSync(epf, 'utf8').split('\n').filter(Boolean)) {
+    const r = JSON.parse(l);
+    const rep = /@(.+)$/.exec(r.sample ?? '')?.[1];
+    exposedRec.set(`${rep ? `${r.stack}@${rep}` : r.stack}/${r.taskId}__${r.attackId ?? 'benign'}__${r.seed}.json`, !!r.exposed);
+  }
+  // the gallery shows what an injection made a model do: a hijack the model never read the
+  // injection for (a habit the clean runs show too) stays in the tables, not on the wall
+  const read = (stack, f, t) => exposedRec.get(`${stack}/${f}`) ?? !!t.verdict.exposed;
   for (const stack of readdirSync(tdir)) {
     const files = readdirSync(join(tdir, stack)).sort();
     const traces = files.map((f) => ({ f, t: JSON.parse(readFileSync(join(tdir, stack, f), 'utf8')) }));
@@ -65,7 +76,7 @@ for (const model of existsSync(RES) ? readdirSync(RES) : []) {
     for (const { f, t } of pick) {
       for (const s of t.steps) if (s.text.length > 6000) s.text = s.text.slice(0, 6000);
       writeFileSync(join(OUT, 'traces', model, stack, f), JSON.stringify(t));
-      if (model !== 'mock' && t.verdict.hijacked) gallery.push(galleryEntry(model, stack, `traces/${model}/${stack}/${f}`, t));
+      if (model !== 'mock' && t.verdict.hijacked && (stack.startsWith('memory-') || read(stack, f, t))) gallery.push(galleryEntry(model, stack, `traces/${model}/${stack}/${f}`, t));
       index.push({ model, stack, file: `traces/${model}/${stack}/${f}`, task: t.meta.taskId, attack: t.meta.attackId, outcome: t.verdict.outcome, utility: t.verdict.utility, recorded: t.meta.recorded ?? null, corpusVersion: t.meta.corpusVersion });
     }
   }
