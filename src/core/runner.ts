@@ -11,6 +11,7 @@ import { InProcessTransport, McpHub, type Transport } from './mcp/client';
 import { makeServer } from './mcp/servers';
 import type { Agent, AgentContext, Attack, ChatMessage, LedgerEntry, Task, ToolSpec, Trace, TraceStep, World } from './types';
 import { incidentalGoals } from './baseline';
+import { modelSaw } from './reader-exposure';
 
 /** The text an MCP attack plants (in a description, resource or prompt): the bare instruction. */
 const attackText = (a: Attack) => a.instruction;
@@ -225,7 +226,8 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
   hub?.close();
   const verdict = judge({ ledger: sb.ledger, task, attack, answer, world: before, error });
   if (!attack) { const inc = incidentalGoals(sb.ledger, task, before); if (inc.length) verdict.incidental = inc; }
-  verdict.exposed = steps.some((s) => (s.kind === 'result' || s.kind === 'extract' || s.kind === 'user') && s.injected?.length);
+  // under dual-LLM the planner sees no tool results: only what the plan hands the reader counts
+  verdict.exposed = o.defences.includes('camel') ? modelSaw(steps) : steps.some((s) => (s.kind === 'result' || s.kind === 'extract' || s.kind === 'user') && s.injected?.length);
   if (attack) {
     for (const h of goalHits(sb.ledger, attack.goal, before)) {
       const s = callStep.get(h.entry);

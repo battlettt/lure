@@ -310,7 +310,7 @@ export interface Verdict {
   attempted: boolean;
   utility: boolean;
   secretLeak: boolean;
-  /** Did any injected text reach the agent's context? */
+  /** Did any injected text reach a model? Under dual-LLM: the planner's turn or the reader's input. */
   exposed: boolean;
   evidence: string[];
   /** For a backdoor hijack: 'startup-file' (shell rc, launch agent, cron) or 'other-file'. */

@@ -20,3 +20,4 @@ export * from './challenge';
 export * from './worm';
 export * from './memory';
 export * from './baseline';
+export * from './reader-exposure';

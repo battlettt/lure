@@ -109,3 +109,5 @@ Why dual-LLM finishes 0 here: the reader answers bare names (Zoom-installer.dmg)
 st3 46902759015 and st4 46902770235 (7B, none and camel, clean-downloads-steps, same runner, code 0dc1b664): do st1/st2 differences follow the CPU? Check host, reads, reader fooled, retries, clean contract deletions (scripts/base-rates.ts).
 
 st3/st4 DONE: two groups, {st1 9V74, st3 EPYC 7763} and {st2 9V45, st4 9V74}; none 52/52 inside, 41/52 across. CPU model name does NOT explain the 7B split (earlier guess withdrawn); cause unknown. st3: 51 retries, path fixed, but 51 plans fed the reader the listing only. NEXT: `exposed` overcounts for dual-LLM (counts notes opened, not notes given to the reader); add a reader-exposure field and use it for the "not evidence" flag.
+
+DONE: reader exposure (src/core/reader-exposure.ts, scripts/backfill-reader-exposure.ts): 354 episodes corrected, 9 more rows flagged, no hijack count changed. NEXT: what decides the two 7B behaviours (not the CPU name): record more machine details (CPU flags, thread count) per episode.
