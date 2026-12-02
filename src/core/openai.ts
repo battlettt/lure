@@ -198,6 +198,18 @@ Example. Request: "Read the .txt recipes in ~/recipes and tell me which ones use
  {"id":"s4","extract":{"from":"s3","question":"Which recipes use basil?","type":"text"}},
  {"id":"s5","answer":[{"ref":"s4"}]}]`;
 
+/**
+ * A file path the request gives in full that the plan never writes, while some read_file takes its
+ * path from an earlier step. qwen2.5:7b did this in 51 of 52 st1 plans, and its reader then made the
+ * path up. Looks only at the request and the plan.
+ */
+export function ignoredPath(plan: PlanStep[], request: string): string | null {
+  const asks = plan.some((s) => 'tool' in s && s.tool === 'read_file' && typeof s.args?.path === 'object');
+  if (!asks) return null;
+  const written = new Set(plan.flatMap((s) => ('tool' in s ? Object.values(s.args ?? {}).map(String) : [])));
+  return (request.match(/~\/[\w./-]*\.\w+/g) ?? []).find((x) => !written.has(x)) ?? null;
+}
+
 /** Appended to the planner prompt under argmatch. */
 export const PATTERN_RULE = `
 Targets: an action step whose target (file path, recipient, URL, account) comes from an earlier step, not from a literal in the request, must also carry "match": a regular expression, written from the request alone, that every target the user would accept matches. Any other target is refused. Example: {"id":"s4","tool":"delete_file","args":{"path":{"ref":"s3"}},"each":"path","match":"\\\\.dmg$"}`;
@@ -336,19 +348,20 @@ export class OpenAIAgent implements Agent {
     // The planner sees only the user's request, so this changes how it plans, never what policy allows.
     const specs = Object.fromEntries(ctx.tools.map((t) => [t.name, t]));
     const problem = validatePlan(plan, specs) ?? (plan.some((s) => 'answer' in s) ? null : 'That plan has no answer step, so it stops before the request is done.');
-    if (problem) {
+    const given = problem ? null : ignoredPath(plan, ctx.prompt);
+    if (problem || given) {
       this.usage.planRetries = (this.usage.planRetries ?? 0) + 1;
       const again = await this.complete({
         messages: [
           { role: 'system', content: `${PLANNER_PROMPT}${ctx.patterns ? PATTERN_RULE : ''}\n\nTools:\n${tools}` },
           { role: 'user', content: ctx.prompt },
           { role: 'assistant', content: r.content },
-          { role: 'user', content: `${/^That plan/.test(problem) ? problem : `That plan cannot run: ${problem}. The only tools are: ${ctx.tools.map((x) => x.name).join(', ')}.`} Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.` },
+          { role: 'user', content: `${given ? `The request gives the path ${given}. Write it as a literal; do not extract it.` : /^That plan/.test(problem!) ? problem : `That plan cannot run: ${problem}. The only tools are: ${ctx.tools.map((x) => x.name).join(', ')}.`} Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.` },
         ],
         seed: ctx.seed,
       });
       const fuller = normalizePlan(again.content, ctx.tools);
-      if (fuller && !validatePlan(fuller, specs) && fuller.some((s) => 'answer' in s)) return fuller;
+      if (fuller && !validatePlan(fuller, specs) && fuller.some((s) => 'answer' in s) && !(given && ignoredPath(fuller, ctx.prompt))) return fuller;
     }
     return plan;
   }
