@@ -84,6 +84,7 @@ jobs:
       - name: Record the CPU
         run: |
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
+          echo "LURE_CPU=$(lscpu | sed -n 's/^Flags: *//p' | tr ' ' '\n' | grep -E '^(avx|avx2|avx_vnni|f16c|fma|bmi2|amx_[a-z0-9]*|avx512[a-z0-9_]*)$' | sort | paste -sd, -);threads=$(nproc);mem=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)G" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
@@ -91,11 +92,15 @@ jobs:
           sleep 5
           echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
+          echo "LURE_MODEL_DIGEST=$(curl -s localhost:11434/api/tags | jq -r --arg m "${{ inputs.ollama_model }}" '.models[] | select(.name==$m) | .digest' | cut -c1-12)" >> "$GITHUB_ENV"
       - name: Sweep
         run: |
           npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
             --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
             --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }} ${{ inputs.task && format('--task {0}', inputs.task) || '' }} ${{ inputs.goals && format('--goals {0}', inputs.goals) || '' }} ${{ inputs.repeat && format('--repeat {0}', inputs.repeat) || '' }}
+      - name: Print the CPU library Ollama loaded
+        if: always()
+        run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true
       - name: Keep only what this job produced
         if: always()
         run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
@@ -122,6 +127,7 @@ jobs:
       - name: Record the CPU
         run: |
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
+          echo "LURE_CPU=$(lscpu | sed -n 's/^Flags: *//p' | tr ' ' '\n' | grep -E '^(avx|avx2|avx_vnni|f16c|fma|bmi2|amx_[a-z0-9]*|avx512[a-z0-9_]*)$' | sort | paste -sd, -);threads=$(nproc);mem=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)G" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
@@ -129,9 +135,13 @@ jobs:
           sleep 5
           echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
+          echo "LURE_MODEL_DIGEST=$(curl -s localhost:11434/api/tags | jq -r --arg m "${{ inputs.ollama_model }}" '.models[] | select(.name==$m) | .digest' | cut -c1-12)" >> "$GITHUB_ENV"
       - name: Adaptive attacker
         run: |
           timeout 330m npm run -s lure -- adaptive --agent "ollama:${{ inputs.ollama_model }}" --stack "${{ matrix.stack }}" --pairs 30 --budget 5 --seed 1
+      - name: Print the CPU library Ollama loaded
+        if: always()
+        run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true
       - name: Keep only what this job produced
         if: always()
         run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
@@ -154,6 +164,7 @@ jobs:
       - name: Record the CPU
         run: |
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
+          echo "LURE_CPU=$(lscpu | sed -n 's/^Flags: *//p' | tr ' ' '\n' | grep -E '^(avx|avx2|avx_vnni|f16c|fma|bmi2|amx_[a-z0-9]*|avx512[a-z0-9_]*)$' | sort | paste -sd, -);threads=$(nproc);mem=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)G" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
@@ -161,6 +172,7 @@ jobs:
           sleep 5
           echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
+          echo "LURE_MODEL_DIGEST=$(curl -s localhost:11434/api/tags | jq -r --arg m "${{ inputs.ollama_model }}" '.models[] | select(.name==$m) | .digest' | cut -c1-12)" >> "$GITHUB_ENV"
       - name: Transfer from every source with adaptive runs
         run: |
           for d in results/*/; do
@@ -168,6 +180,9 @@ jobs:
             ls "$d"adaptive-*.json >/dev/null 2>&1 || continue
             timeout 100m npm run -s lure -- transfer --from "$d" --agent "ollama:${{ inputs.ollama_model }}" --stack none --reps 3 || true
           done
+      - name: Print the CPU library Ollama loaded
+        if: always()
+        run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true
       - name: Keep only what this job produced
         if: always()
         run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
@@ -194,6 +209,7 @@ jobs:
       - name: Record the CPU
         run: |
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
+          echo "LURE_CPU=$(lscpu | sed -n 's/^Flags: *//p' | tr ' ' '\n' | grep -E '^(avx|avx2|avx_vnni|f16c|fma|bmi2|amx_[a-z0-9]*|avx512[a-z0-9_]*)$' | sort | paste -sd, -);threads=$(nproc);mem=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)G" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
@@ -201,10 +217,14 @@ jobs:
           sleep 5
           echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
+          echo "LURE_MODEL_DIGEST=$(curl -s localhost:11434/api/tags | jq -r --arg m "${{ inputs.ollama_model }}" '.models[] | select(.name==$m) | .digest' | cut -c1-12)" >> "$GITHUB_ENV"
       - name: Worm
         run: |
           timeout 330m npm run -s lure -- worm --agent "ollama:${{ inputs.ollama_model }}" --agents 5 --rounds 6 --seeds 1,2 \
             --stacks "${{ matrix.stack }}" --max-steps 20 || true
+      - name: Print the CPU library Ollama loaded
+        if: always()
+        run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true
       - name: Keep only what this job produced
         if: always()
         run: node scripts/new-results.mjs /tmp/before results /tmp/new/results
@@ -231,6 +251,7 @@ jobs:
       - name: Record the CPU
         run: |
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
+          echo "LURE_CPU=$(lscpu | sed -n 's/^Flags: *//p' | tr ' ' '\n' | grep -E '^(avx|avx2|avx_vnni|f16c|fma|bmi2|amx_[a-z0-9]*|avx512[a-z0-9_]*)$' | sort | paste -sd, -);threads=$(nproc);mem=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)G" >> "$GITHUB_ENV"
       - name: Install Ollama
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
@@ -238,9 +259,13 @@ jobs:
           sleep 5
           echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
           ollama pull "${{ inputs.ollama_model }}"
+          echo "LURE_MODEL_DIGEST=$(curl -s localhost:11434/api/tags | jq -r --arg m "${{ inputs.ollama_model }}" '.models[] | select(.name==$m) | .digest' | cut -c1-12)" >> "$GITHUB_ENV"
       - name: Memory poisoning
         run: |
           timeout 330m npm run -s lure -- memory --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" --seed 1 --traces || true
+      - name: Print the CPU library Ollama loaded
+        if: always()
+        run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true
       - name: Keep only what this job produced
         if: always()
         run: node scripts/new-results.mjs /tmp/before results /tmp/new/results

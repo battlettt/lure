@@ -128,6 +128,10 @@ export interface EpisodeRecord {
   incidental?: string[];
   /** CPU of the machine that ran it (eval workflow), when recorded. */
   host?: string;
+  /** CPU features the model server can use, threads and memory, when recorded. */
+  cpu?: string;
+  /** First 12 characters of the model file's digest, when recorded. */
+  modelDigest?: string;
   /** Model server and version (eval workflow), when recorded. */
   runtime?: string;
   provider?: string;
