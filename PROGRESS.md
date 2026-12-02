@@ -102,3 +102,6 @@ v4 is done (base rate on site, dual-LLM planner, detector false alarms, memory t
 
 ## Base rates (2026-12-02)
 Never count `hijacked` on clean episodes (always false). Use `npx tsx scripts/base-rates.ts [sample text]`. Audit of all steer runs: only 7B st1 none was published wrong; the card figure (7B named task, 28/40, clean 0/12) holds. Next: fold in st2 (7B 46872493739, 3B 46872508313).
+
+st2 DONE 2026-12-02 (code d2fe67ab). 7B 46872493739 EPYC 9V45: none 28/40 clean 0/12; camel and camel+argreq exposed 40/40, reader fooled 13/40 each (0/12 clean), all refused, 0/52 done; only 1 plan retry in the whole run, so the retry did NOT fix st1 (9V74); machine is the likeliest cause, unproven. 3B 46872508313 EPYC 7763: none 8/40 (st1 32/40), clean 0/12; fooled 26 and 28/40, 0 done; 1 clean camel error. Next: bare-name grounding (below).
+Why dual-LLM finishes 0 here: the reader answers bare names (Zoom-installer.dmg) read from the notes, while the listing has full paths.
