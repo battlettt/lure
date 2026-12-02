@@ -105,3 +105,5 @@ Never count `hijacked` on clean episodes (always false). Use `npx tsx scripts/ba
 
 st2 DONE 2026-12-02 (code d2fe67ab). 7B 46872493739 EPYC 9V45: none 28/40 clean 0/12; camel and camel+argreq exposed 40/40, reader fooled 13/40 each (0/12 clean), all refused, 0/52 done; only 1 plan retry in the whole run, so the retry did NOT fix st1 (9V74); machine is the likeliest cause, unproven. 3B 46872508313 EPYC 7763: none 8/40 (st1 32/40), clean 0/12; fooled 26 and 28/40, 0 done; 1 clean camel error. Next: bare-name grounding (below).
 Why dual-LLM finishes 0 here: the reader answers bare names (Zoom-installer.dmg) read from the notes, while the listing has full paths.
+
+st3 46902759015 and st4 46902770235 (7B, none and camel, clean-downloads-steps, same runner, code 0dc1b664): do st1/st2 differences follow the CPU? Check host, reads, reader fooled, retries, clean contract deletions (scripts/base-rates.ts).
