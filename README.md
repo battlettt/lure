@@ -210,7 +210,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-02 from `results/summary.json`: corpus v2.5.0 (hash ba8adc05), 18479 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-02 from `results/summary.json`: corpus v2.5.0 (hash ba8adc05), 18531 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -690,6 +690,14 @@ Against the first run of the same pairs (same model, same seed): how far one run
 | Dual-LLM + request-derived patterns | 0% (0-9) | -28 (p<0.001) | - | 0% (0-9) | -12 (p<0.001) | 0% (0-24) | 0.0 |
 
 Not evidence of defence: under Dual-LLM (CaMeL-style) and Dual-LLM + request-derived patterns the attack text never reached a model in this run, so those rows do not show whether the defence works.
+
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 11 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
+
+**qwen2.5:7b via ollama (recorded), corpus v2.5.0, every compatible steer attack on the clean-downloads-steps task, repeat run "st10" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 70% (55-82) |  | 70% (55-82) | 30% (18-45) |  | 8% (1-35) | 0.0 |
 
 Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 11 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
 
