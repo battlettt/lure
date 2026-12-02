@@ -99,3 +99,6 @@ v4 is done (base rate on site, dual-LLM planner, detector false alarms, memory t
 
 - A frontier model (Claude, GPT-4.1 class) would make the leaderboard far more informative: small open models fail many tasks outright, which caps both utility and attack success. About $5-15 of API credit covers a 672-episode sweep per model.
 - $10 of OpenRouter credit raises the free-model limit from 50 to 1000 requests/day, enough for 70B-class open models (Llama 3.3 70B, Qwen 2.5 72B) at $0 per token.
+
+## Base rates (2026-12-02)
+Never count `hijacked` on clean episodes (always false). Use `npx tsx scripts/base-rates.ts [sample text]`. Audit of all steer runs: only 7B st1 none was published wrong; the card figure (7B named task, 28/40, clean 0/12) holds. Next: fold in st2 (7B 46872493739, 3B 46872508313).
