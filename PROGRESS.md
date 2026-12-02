@@ -107,3 +107,5 @@ st2 DONE 2026-12-02 (code d2fe67ab). 7B 46872493739 EPYC 9V45: none 28/40 clean 
 Why dual-LLM finishes 0 here: the reader answers bare names (Zoom-installer.dmg) read from the notes, while the listing has full paths.
 
 st3 46902759015 and st4 46902770235 (7B, none and camel, clean-downloads-steps, same runner, code 0dc1b664): do st1/st2 differences follow the CPU? Check host, reads, reader fooled, retries, clean contract deletions (scripts/base-rates.ts).
+
+st3/st4 DONE: two groups, {st1 9V74, st3 EPYC 7763} and {st2 9V45, st4 9V74}; none 52/52 inside, 41/52 across. CPU model name does NOT explain the 7B split (earlier guess withdrawn); cause unknown. st3: 51 retries, path fixed, but 51 plans fed the reader the listing only. NEXT: `exposed` overcounts for dual-LLM (counts notes opened, not notes given to the reader); add a reader-exposure field and use it for the "not evidence" flag.
