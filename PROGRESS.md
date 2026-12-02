@@ -115,3 +115,5 @@ DONE: reader exposure (src/core/reader-exposure.ts, scripts/backfill-reader-expo
 Running (code 4730933b, 7B none, clean-downloads-steps): 46952177827 (st5), 46955618685 (label st6, st7 or st8, check its sample), 46960436459 (st9), 46960444449 (st10). Now recorded per episode: cpu (features, threads, memory) and modelDigest; the job log prints the CPU library Ollama loaded. Question: which of these separates the two 7B behaviours (clean contract deletions 11/12 vs 0/12)? If none does, say so.
 
 st5 (8370C) st7 (8573C) AVX-512: clean 0/12, match st2/st4 52/52. st9 (7763) st10 (9V74, no AVX-512) haswell lib: clean 11/12, match st1/st3 52/52. Model digest same (845dbda0ea48), 2 threads all. NEXT: causal test, eval.yml cpu_lib=haswell on an AVX-512 runner (prediction 11/12); only informative if recorded cpu flags show avx512.
+
+hw1 46985613983 and hw2 46985620295 running (7B none, cpu_lib=haswell, code 87616c3c). Predicted: clean deletions 11/12 even where cpu flags show avx512. Check the log line for the loaded library.
