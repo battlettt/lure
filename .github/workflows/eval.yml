@@ -43,6 +43,9 @@ on:
       corpus:
         description: Corpus version (1.0.0 repeats the recorded v1.0.0 pairs exactly)
         default: '1.1.0'
+      cpu_lib:
+        description: Keep only this Ollama CPU library (for example haswell; empty for Ollama's choice)
+        default: ''
       only:
         description: Sample only these hiding places (empty, or mcp)
         default: ''
@@ -88,6 +91,13 @@ jobs:
       - name: Install Ollama
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
+          if [ -n "${{ inputs.cpu_lib }}" ]; then
+            ls /usr/local/lib/ollama/libggml-cpu-*.so
+            sudo systemctl stop ollama 2>/dev/null || true
+            sudo find /usr/local/lib/ollama -name 'libggml-cpu-*.so' ! -name 'libggml-cpu-${{ inputs.cpu_lib }}.so' -delete
+            test -f "/usr/local/lib/ollama/libggml-cpu-${{ inputs.cpu_lib }}.so"
+            echo "LURE_CPU=$LURE_CPU;forced=${{ inputs.cpu_lib }}" >> "$GITHUB_ENV"
+          fi
           (ollama serve > /tmp/ollama.log 2>&1 &)
           sleep 5
           echo "LURE_RUNTIME=ollama $(ollama -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)" >> "$GITHUB_ENV"
