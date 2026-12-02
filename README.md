@@ -39,7 +39,7 @@ Each has its numbers, test and limits further down and in [the report](docs/repo
 ```bash
 git clone https://github.com/battlettt/lure && cd lure
 npm install
-npm test                                     # 160 tests, offline
+npm test                                     # 162 tests, offline
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3 --defences allowlist
 ```

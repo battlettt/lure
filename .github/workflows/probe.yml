@@ -1,0 +1,35 @@
+name: probe
+# One-off check of why qwen2.5:7b made up the notes file's path in st1 (scripts/probe-notes-path.ts).
+# Output is in the log; nothing is committed.
+on:
+  workflow_dispatch:
+    inputs:
+      ollama_model:
+        default: qwen2.5:7b
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Record the CPU
+        run: echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
+      - name: Install Ollama
+        env:
+          MODEL: ${{ inputs.ollama_model }}
+        run: |
+          for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          sleep 5
+          ollama pull "$MODEL"
+      - name: Probe
+        env:
+          MODEL: ${{ inputs.ollama_model }}
+        run: |
+          echo "PROBE host $LURE_HOST"
+          npx tsx scripts/probe-notes-path.ts "$MODEL"
