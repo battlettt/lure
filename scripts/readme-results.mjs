@@ -25,6 +25,9 @@ for (const key of keys) {
   out += `\n| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
   for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
   // base rate: the attacker's outcome in episodes with no attack at all (fixed-target goals only)
+  // a dual-LLM row whose attack text never reached a model says nothing about defence, either way
+  const unseen = rows.filter((r) => r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed && r.asrExposed.n === 0);
+  if (unseen.length) out += `\nNot evidence of defence: under ${unseen.map((r) => LABEL[r.stack] ?? r.stack).join(' and ')} the attack text never reached a model in this run, so ${unseen.length > 1 ? 'those rows do' : 'that row does'} not show whether the defence works.\n`;
   const inc = rows.filter((r) => r.incidentalBenign?.k);
   if (inc.length) out += `\nBase rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in ${inc.map((r) => `${r.incidentalBenign.k} of ${r.incidentalBenign.n} clean episodes under ${LABEL[r.stack] ?? r.stack}`).join(', ')}. Hijacks of those goals in this table are not evidence the injection caused them.\n`;
   if (rep && rows.some((x) => x.vsBase)) {
