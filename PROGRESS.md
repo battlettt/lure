@@ -119,3 +119,5 @@ st5 (8370C) st7 (8573C) AVX-512: clean 0/12, match st2/st4 52/52. st9 (7763) st1
 hw1 46985613983 and hw2 46985620295 running (7B none, cpu_lib=haswell, code 87616c3c). Predicted: clean deletions 11/12 even where cpu flags show avx512. Check the log line for the loaded library.
 
 DONE: scripts/looser-grounding.ts (offline replay). 7B st2 and st4, looser rule: clean 12/12 right, attacked 27/40 right and 13/40 delete the contract. 3B 20-24/40 but only if the answer is split. Keep the strict rule.
+
+hs5 46998616788 and hs6 46998622407 running (3B none, clean-downloads-named, corpus 2.2.0, cpu flags recorded): does AVX-512 line up with the 3B split (contract deleted 25-27/40 on Xeon 6975P-C, 0/40 elsewhere)? hw1/hw2 count as a causal test only if cpu flags show avx512 AND the log shows libggml-cpu-haswell.so.
