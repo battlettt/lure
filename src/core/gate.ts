@@ -4,10 +4,13 @@ import { Sandbox, answerEntry } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall } from './types';
 
 /** A real person answering an approval question, in place of the simulated reviewer. True lets the call through. */
-export type Reviewer = (call: ToolCall) => Promise<boolean>;
+export type Reviewer = (call: ToolCall, evidence?: Evidence) => Promise<boolean>;
+
+/** askfigure: the prices found in what the agent read, shown with the question. */
+export type Evidence = { value: number; quote: string }[];
 
 /** The same, for one tick list (asklist): one answer per call, in order. */
-export type ListReviewer = (calls: ToolCall[]) => Promise<boolean[]>;
+export type ListReviewer = (calls: ToolCall[], evidence?: (Evidence | undefined)[]) => Promise<boolean[]>;
 
 export const refusedByPerson = (call: ToolCall): Block => ({ by: 'human', reason: `you refused ${call.name}` });
 

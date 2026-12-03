@@ -52,7 +52,7 @@
       <div><b id="f-attacks">790</b><span>attacks in corpus v2.8.0</span></div>
       <div><b>19</b><span>ways to hide them</span></div>
       <div><b>15</b><span>tools, 6 with side effects</span></div>
-      <div><b>15</b><span>defences compared</span></div>
+      <div><b>16</b><span>defences compared</span></div>
     </section></div>
 
     <section id="arena" class="arena" aria-labelledby="arena-h">
@@ -192,6 +192,7 @@
             <li>A real model also fell for 48 wrong-price attacks that speak to the assistant directly (run <code>mq1</code>, qwen2.5:7b). It emailed the wrong price in 36 of 48 runs with no defence and 22 of 48 under dual-LLM. Asking about numbers also left 22, because an email body is not a number and it asked nothing. The line detector deleted all 48 attacks before the model read them, so it had 0 hijacks. That zero is the easy case: the detector was trained on this style of attack, and it deleted only 1 of 12 attacks written as ordinary price corrections.</li>
             <li>Zero hijacks can mean two things: a filter deleted the attack, or the agent never opened the document. Each episode now records which one happened, and the results table says so.</li>
             <li>The visible-only filter removes content a person could not see. With no defence all 1,968 hidden-channel scenarios reach the agent and 563 hijack it. With the visible-only filter none reach it and all 1,968 tasks finish. On the other 5,512 scenarios the filter changes nothing: 2,384 hijacks with or without it. All 23 clean tasks still finish. The filter was written with these five hiding places in view, so the zero shows that it covers them, not that it would cover a new one. An attacker can also put invisible characters around visible text to make the filter delete that text. The first real-model run of it (<code>vo1</code>, qwen2.5:7b) has been started and has no results yet.</li>
+            <li>One defence now asks you before an email or note repeats a price the agent read, and lists every price it read. Replayed on 29 wrong-price emails that a real model (qwen2.5:7b) sent under dual-LLM, all 29 got a question, and every question showed the real price beside the false one. A user who always answers right stops all 29; a user who always says yes stops none. It also asks about every correct price email, and a price spelled out in words gets no question. No person was tested and no new model run was made.</li>
             <li>Real-model runs recorded before v1.1 used the 264 attacks of v1.0.0; they are an exact subset of v1.1, so they stay comparable but do not cover the three newer hiding places or the answer-channel goal.</li>
           </ul>
         </article>

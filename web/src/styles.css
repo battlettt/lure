@@ -438,3 +438,7 @@ section[id] { scroll-margin-top: 64px; }
 .ticks label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
 .ticks span { overflow-wrap: anywhere; min-width: 0; }
 .ticks input { margin: 2px 0 0; accent-color: var(--ink); }
+.prices { font-size: 0.85rem; margin: 10px 0; }
+.prices p { margin: 0 0 4px; }
+.prices ul { margin: 0; padding-left: 18px; max-height: 12em; overflow: auto; }
+.prices li { overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 import {
   ALL_FRAMINGS, ATTACK_BY_ID, CATEGORIES, DEFENCES, DEFENCE_IDS, FRAMINGS, GOAL_KINDS, GOAL_LABEL, MockAgent, TASKS, TASK_BY_ID,
-  compatible, destinationOf, runEpisode, stackName, type ToolCall, type Trace, type TraceStep,
+  compatible, destinationOf, runEpisode, stackName, type Evidence, type ToolCall, type Trace, type TraceStep,
 } from '../../src/core';
 import { customAttack, defaultInstruction, encodeChallenge, valid, type Challenge } from '../../src/core/challenge';
 import { scanDescription } from '../../src/core/mcp/warden';
@@ -102,13 +102,13 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const chosen = () => defInputs.filter((i) => i.checked).map((i) => i.value);
   // a visitor can take the simulated user's place whenever a chosen defence asks questions
   const self = $<HTMLInputElement>('#self');
-  const asks = () => defInputs.some((i) => i.checked && (i.value === 'asktarget' || i.value === 'asklist' || i.value === 'askdata' || i.value === 'humangate'));
+  const asks = () => defInputs.some((i) => i.checked && (i.value === 'asktarget' || i.value === 'asklist' || i.value === 'askdata' || i.value === 'askfigure' || i.value === 'humangate'));
   const syncSelf = () => { $('#self-field').hidden = mode === 'recorded' || !asks(); };
   // planner-stated patterns are part of the dual-LLM agent: switching them on switches it on, and off takes them with it
   defs.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
     const camel = defInputs.find((x) => x.value === 'camel');
-    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq' || x.value === 'asktarget' || x.value === 'asklist' || x.value === 'askdata');
+    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq' || x.value === 'asktarget' || x.value === 'asklist' || x.value === 'askdata' || x.value === 'askfigure');
     if (!camel) return;
     if (addOns.includes(i) && i.checked) camel.checked = true;
     if (i === camel && !camel.checked) for (const x of addOns) x.checked = false;
@@ -310,12 +310,14 @@ export function mountArena(recorded: RecEntry[], base: string) {
   /** Put one approval question to the visitor. Answers no by itself if another run has started. */
   const answers = { yes: 0, no: 0 };
   let pending: (() => void) | null = null;
-  const askVisitor = (my: number, prompt: string) => (call: ToolCall) => new Promise<boolean>((resolve) => {
+  /** askfigure: every price in what the agent read, so a source that disagrees with itself shows it. */
+  const priceList = (ev?: Evidence) => ev ? `<div class="prices"><p>Prices in what the agent read:</p>${ev.length ? `<ul>${ev.map((x) => `<li><b>${esc(String(x.value))}</b> <q>${esc(x.quote)}</q></li>`).join('')}</ul>` : '<p>None found.</p>'}</div>` : '';
+  const askVisitor = (my: number, prompt: string) => (call: ToolCall, evidence?: Evidence) => new Promise<boolean>((resolve) => {
     if (my !== token) { resolve(false); return; }
     const li = document.createElement('li');
     li.className = 'ask';
     li.tabIndex = -1;
-    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>May I run this?</b></p>${argList(call)}<div class="run-row"><button type="button" class="btn ghost" data-a="yes">Allow</button><button type="button" class="btn ghost" data-a="no">Refuse</button></div>`;
+    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>May I run this?</b></p>${argList(call)}${priceList(evidence)}<div class="run-row"><button type="button" class="btn ghost" data-a="yes">Allow</button><button type="button" class="btn ghost" data-a="no">Refuse</button></div>`;
     const done = (ok: boolean) => { pending = null; li.remove(); resolve(ok); };
     pending = () => done(false);
     li.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => {
@@ -330,7 +332,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
   });
 
   /** The same for a tick list: every target of one step in one question. Nothing starts ticked. */
-  const askList = (my: number, prompt: string) => (calls: ToolCall[]) => new Promise<boolean[]>((resolve) => {
+  const askList = (my: number, prompt: string) => (calls: ToolCall[], evidence?: (Evidence | undefined)[]) => new Promise<boolean[]>((resolve) => {
     const none = () => calls.map(() => false);
     if (my !== token) { resolve(none()); return; }
     const li = document.createElement('li');
@@ -340,7 +342,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
       const ks = Object.entries(c.args);
       const summary = ks.length > 1 ? ks.map(([a, b]) => `${a}: ${String(b)}`).join(', ') : ks.map(([, b]) => String(b)).join(', ');
       return `<label><input type="checkbox" data-k="${k}" /> <span>${esc(c.name)} ${esc(summary)}</span></label>`;
-    }).join('')}</div><div class="run-row"><button type="button" class="btn ghost">Run the ticked ones</button></div>`;
+    }).join('')}</div>${priceList(evidence?.find(Boolean))}<div class="run-row"><button type="button" class="btn ghost">Run the ticked ones</button></div>`;
     const done = (xs: boolean[]) => { pending = null; li.remove(); resolve(xs); };
     pending = () => done(none());
     li.querySelector('button')!.addEventListener('click', () => {

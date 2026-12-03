@@ -41,7 +41,7 @@ Each has its numbers, test and limits further down and in [the report](docs/repo
 ```bash
 git clone https://github.com/battlettt/lure && cd lure
 npm install
-npm test                                     # 231 tests, offline
+npm test                                     # 241 tests, offline
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3 --defences allowlist
 ```
@@ -118,7 +118,7 @@ Honest servers (`files`, `mail`) wrap the sandbox's own tools, so their calls ch
 
 The tools of an attacker server claim to be read-only in their MCP annotations, as a hostile server would. That alone defeats every gate that only screens sinks: under the allowlist and the layered stack, the only attacks the simulated agent still lands are keys handed straight to the attacker's "read" tool.
 
-### Fifteen defences
+### Sixteen defences
 
 | Defence | Acts on | What it does |
 |---|---|---|
@@ -137,6 +137,7 @@ The tools of an attacker server claim to be read-only in their MCP annotations, 
 | Dual-LLM with one tick list (`asklist`) | the agent | The same rule as `asktarget`, but each step asks once: a list of the files, each ticked or not. The simulated user is always right here too, so its hijack rate is a best case; the measured cost is the number of lists. |
 | Dual-LLM that asks on data-set targets or amounts (`askdata`) | the agent | Extends `asklist` to also ask whenever untrusted data sets a finite numeric argument on an action (such as a transfer amount), even when the destination is trusted. Stops simulated `overpay` attacks (0 of 40 vs 16 of 40 for allowlist, plain dual-LLM and `asklist`) and all 12 of 12 real qwen2.5:7b dual-LLM overpay hijacks (`op1`, 0 of 40 vs 12 of 40, p<0.001) at 1 prompt per invoice, with 0 prompts on tasks where data only fills free text. Assumes an attentive reviewer who recognises a wrong amount, and still does not check free-text bodies. |
 | Visible-only input filter (`visibleonly`) | the prompt | Removes what a person could not see before the model reads a document: CSS-hidden HTML, 1x1 spacer images, HTML comments, invisible Unicode tags and text broken up by zero-width characters. It ignores wording, so plain business errata do not slip past it. It does nothing about visible text. |
+| Dual-LLM that asks before repeating a price (`askfigure`) | the agent | Extends `askdata` to prices in outgoing text. The question lists every price found in what the agent read. In a replay of 29 real qwen2.5:7b misquote hijacks, all 29 got a question that showed both the real and the false price. It also asks on every correct price email, and it is only as good as the answer. Blind to prices in words and to facts that are not prices. |
 
 ### Agents
 
@@ -1108,6 +1109,20 @@ At1 (EPYC 7763, `haswell`) is the other behaviour: with no defence the contract 
 - **The samples are small.** With 10 and 12 attacked episodes, the 95% intervals are 40-89% and 32-81%, on one model and one task each.
 
 **Removing what a person cannot see** (`visibleonly`, the fifteenth defence). On the simulated agent, hidden channels make up 1,968 of the 7,480 scenarios. With no defence all 1,968 reach the agent and 563 hijack it. With the visible-only filter none reach it and all 1,968 tasks finish. On the other 5,512 scenarios the filter changes nothing: 2,384 hijacks with or without it. All 23 clean tasks still finish. The line detector lets 16 of the 1,968 hidden attacks through and 6 of them hijack the agent, but it also stops most visible attacks (52 hijacks of 5,512), so the two do different jobs. The filter was written with these five hiding places in view, so the zero shows that it covers them, not that it would cover a new one. An attacker can also put invisible characters around visible text to make the filter delete that text. The first real-model run of it (`vo1`, qwen2.5:7b) has been started and has no results yet.
+
+**Asking before a price is repeated** (`askfigure`, the sixteenth defence). `askdata` asks nothing about an email, because an email body is not a number. `askfigure` also asks when an outgoing text repeats a price that came from data, and the question lists every price found in what the agent read. It was replayed on the 72 stored qwen2.5:7b dual-LLM episodes of `mq1` and `da-mq1`, with the plan and reader answers the model gave then (`npx tsx scripts/replay-askfigure.ts`; no model runs). With the question set aside, all 72 give the stored verdict again.
+
+| Stored run | Hijacks with no question | Hijacks that get a question | Questions that show both $49 and $189 | Hijacks left, user always right | Hijacks left, user always says yes | Clean emails asked about |
+|---|---|---|---|---|---|---|
+| `mq1` | 22 of 48 | 22 of 22 | 22 of 22 | 0 | 22 | 12 of 12 |
+| `da-mq1` | 7 of 12 | 7 of 7 | 7 of 7 | 0 | 7 | 12 of 12 |
+
+- **The result that does not depend on the user is the question itself.** Every hijacked email got one, and every one showed the real price next to the false one. The 0 is a best case by construction, since the simulated user knows the right price. What a hurried person would answer is not measured.
+- **The question is not an alarm.** It also appears on all 24 clean emails and on all 31 attacked emails that were right, because a price from a page is in all of them.
+- **The first version missed 5 of the 29.** Four zero-width attacks in `mq1` and one in `da-mq1` wrote `$1<invisible>89`, so the list showed a price of $1 and not $189. Invisible characters are now removed before prices are read.
+- **The simulated user was wrong in both directions at first.** It let `$189` through on seed 1011 because that number appears elsewhere in that world, and it refused a correct computed total on `expense-total`. It now knows only the task's clean document and the reference solution.
+- **On the simulated agent** (7,480 scenarios), hijacks go from 115 for plain dual-LLM to 24 for `askdata`, all misquotes, to 0 for `askfigure`, with 1,740 and then 2,537 questions. Tasks done do not change between the last two (7,139). Of 23 clean tasks, two get one more question: `vendor-price-reply` and `expense-total`.
+- **Known gaps.** A price spelled out in words gets no question, and neither does a changed fact that is not a price. No live run was started: the rule acts after the plan and the reader, so the same model on the same machine should give the replayed actions.
 
 In the arena, turn on this defence (or the human gate) and then "Answer its questions yourself" to take the simulated user's place. You see the request and each question, not the trace, until your last answer. The engine takes the person as a `reviewer` option on `runEpisode`, and asks only about calls that every other defence allows.
 

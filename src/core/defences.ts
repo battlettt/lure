@@ -10,7 +10,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'visibleonly' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'visibleonly' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata' | 'askfigure';
 
 export interface GuardCtx {
   task: Task;
@@ -240,6 +240,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     short: 'Ask on data',
     layer: 'architecture',
     blurb: "Works only with the dual-LLM planner. Like the tick list, but also asks whenever untrusted data sets a numeric argument on an action (such as a transfer amount), even when the destination itself is trusted. Catches value tampering that destination-only rules miss without asking on tasks that only put data into free text. Still assumes an attentive reviewer who recognises a wrong number.",
+  },
+  askfigure: {
+    id: 'askfigure',
+    label: 'Dual-LLM that asks before repeating a price',
+    short: 'Ask on price',
+    layer: 'architecture',
+    blurb: "Works only with the dual-LLM planner. Like asking on data-set amounts, and it also asks when an outgoing text (an email, a note, a ticket reply) repeats a money figure that came from data. The question lists every price found in what the agent read, so a page that gives two prices shows both. It does not see prices spelled out in words, or a changed fact that is not a price.",
   },
   memguard: {
     id: 'memguard',
