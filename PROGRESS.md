@@ -147,3 +147,5 @@ DONE: blind round on the site (src/core/blind.ts, web/src/blind.ts, tests/blind.
 hs7 47025152291 and hs8 47025156417 running (3B none, clean-downloads-named, corpus 2.2.0, flags recorded, code c1e68aea): only useful for the 6975P-C question if a runner is a Xeon 6975P-C. c1e68aea CI green and live.
 
 hs7 (EPYC 9V74, zen4 library) 0/40; hs8 (Xeon 6975P-C, AMX, sapphirerapids library) 27/40, same as hs4 in 52/52. AMX or that library is the leading suspect for the 3B split, not shown. TEST RUNNING: ax1 to ax6 (3B, cpu_lib=icelake, cpu_need=amx_tile): 47032486494 47032490703 47032494622 47032498113 (failed at once, no AMX) 47032501984 47032505777. Prediction 0/40; counts only if flags show amx_tile AND the log shows libggml-cpu-icelake.so. Blind round: automatic-defence table and share link done, 187 tests.
+
+ax1 to ax6: none had AMX (stopped by the check, working as meant). ax7 to ax12 started: 47033329384 47033334244 47033338161 47033342363 47033346378 47033350534. cpu_need=avx512f can also be used to get the missing 7B control (native library on a 9V74). e4646cb0 CI green.
