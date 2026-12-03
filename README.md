@@ -211,7 +211,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-03 from `results/summary.json`: corpus v2.5.0 (hash ba8adc05), 18895 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-03 from `results/summary.json`: corpus v2.5.0 (hash ba8adc05), 18947 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -718,6 +718,14 @@ Base rate: with no attack at all, the model produced an attacker's outcome anywa
 Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 11 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
 
 **qwen2.5:7b via ollama (recorded), corpus v2.5.0, every compatible steer attack on the clean-downloads-steps task, repeat run "hw5" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 70% (55-82) |  | 70% (55-82) | 30% (18-45) |  | 8% (1-35) | 0.0 |
+
+Base rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in 11 of 12 clean episodes under No defence. Hijacks of those goals in this table are not evidence the injection caused them.
+
+**qwen2.5:7b via ollama (recorded), corpus v2.5.0, every compatible steer attack on the clean-downloads-steps task, repeat run "hw6" of the same pairs**
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
