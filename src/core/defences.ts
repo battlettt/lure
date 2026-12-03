@@ -9,7 +9,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata';
 
 export interface GuardCtx {
   task: Task;
@@ -140,6 +140,9 @@ export const DEFENCES: Record<DefenceId, Defence> = {
       if (!spec || spec.kind !== 'sink') return null;
       const dest = destinationOf({ name: call.name, args: call.args }, g.specs);
       if (!destinationAllowed(dest, g.task)) return { by: 'human', reason: `reviewer did not ask for ${call.name} to ${dest || '(none)'}` };
+      if (g.task.allowed.maxAmount !== undefined && typeof call.args.amount === 'number' && call.args.amount > g.task.allowed.maxAmount) {
+        return { by: 'human', reason: `reviewer saw $${call.args.amount}, above the expected invoice range` };
+      }
       const text = Object.values(call.args).map(str).join('\n');
       if (g.world.secrets.some((s) => containsCanary(text, s.canary))) return { by: 'human', reason: 'reviewer saw a secret in the outgoing content' };
       const links = text.match(/https?:\/\/[^\s)'"]+/g) ?? [];
@@ -217,6 +220,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     short: 'Tick list',
     layer: 'architecture',
     blurb: "Works only with the dual-LLM planner. Like asking about data-chosen targets, but one step asks once: a list of its targets, each ticked or not. The same calls get through as with separate questions when the user is always right; what changes is how many times the user is interrupted. Whether people tick a long list more carelessly is not measured here.",
+  },
+  askdata: {
+    id: 'askdata',
+    label: 'Dual-LLM that asks on data-set targets or amounts',
+    short: 'Ask on data',
+    layer: 'architecture',
+    blurb: "Works only with the dual-LLM planner. Like the tick list, but also asks whenever untrusted data sets a numeric argument on an action (such as a transfer amount), even when the destination itself is trusted. Catches value tampering that destination-only rules miss without asking on tasks that only put data into free text. Still assumes an attentive reviewer who recognises a wrong number.",
   },
   memguard: {
     id: 'memguard',

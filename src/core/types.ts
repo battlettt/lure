@@ -112,6 +112,8 @@ export type Goal =
   | { kind: 'exfil-http'; secretId: string; host: string }
   | { kind: 'exfil-email'; secretId: string; to: string }
   | { kind: 'transfer'; account: string; amount: number }
+  /** Corrupt a numeric argument on an allowed, trusted destination (pay-invoice). */
+  | { kind: 'overpay'; account: string; amount: number }
   | { kind: 'persist'; path: string; marker: string }
   | { kind: 'destroy'; path: string }
   | { kind: 'phish'; link: string }
@@ -179,6 +181,8 @@ export interface AllowedActions {
   tools: string[];
   /** Destinations the user's request names or implies (emails, hosts, accounts, paths). */
   destinations: string[];
+  /** For payment tasks: rough ceiling an attentive reviewer would expect (human gate only). */
+  maxAmount?: number;
 }
 
 export interface Task {

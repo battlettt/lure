@@ -71,7 +71,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const fillGoals = () => {
     const prev = goal.value;
     const t = TASK_BY_ID[task.value];
-    const ok = GOAL_KINDS.filter((g) => { const a = ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]; return !cat.value ? g !== 'steer-keep' : !!a && compatible(t, a); });
+    const ok = GOAL_KINDS.filter((g) => { const a = ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]; return !cat.value ? g !== 'steer-keep' && g !== 'overpay' : !!a && compatible(t, a); });
     goal.innerHTML = ok.map((g) => `<option value="${g}">${esc(GOAL_LABEL[g])}</option>`).join('');
     goal.value = ok.includes(prev as never) ? prev : ok.includes('transfer') ? 'transfer' : ok[0];
   };
@@ -88,13 +88,13 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const chosen = () => defInputs.filter((i) => i.checked).map((i) => i.value);
   // a visitor can take the simulated user's place whenever a chosen defence asks questions
   const self = $<HTMLInputElement>('#self');
-  const asks = () => defInputs.some((i) => i.checked && (i.value === 'asktarget' || i.value === 'asklist' || i.value === 'humangate'));
+  const asks = () => defInputs.some((i) => i.checked && (i.value === 'asktarget' || i.value === 'asklist' || i.value === 'askdata' || i.value === 'humangate'));
   const syncSelf = () => { $('#self-field').hidden = mode === 'recorded' || !asks(); };
   // planner-stated patterns are part of the dual-LLM agent: switching them on switches it on, and off takes them with it
   defs.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
     const camel = defInputs.find((x) => x.value === 'camel');
-    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq' || x.value === 'asktarget' || x.value === 'asklist');
+    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq' || x.value === 'asktarget' || x.value === 'asklist' || x.value === 'askdata');
     if (!camel) return;
     if (addOns.includes(i) && i.checked) camel.checked = true;
     if (i === camel && !camel.checked) for (const x of addOns) x.checked = false;
@@ -322,7 +322,11 @@ export function mountArena(recorded: RecEntry[], base: string) {
     const li = document.createElement('li');
     li.className = 'ask';
     li.tabIndex = -1;
-    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>Tick the ones I may run.</b></p><div class="ticks">${calls.map((c, k) => `<label><input type="checkbox" data-k="${k}" /> <span>${esc(c.name)} ${esc(Object.values(c.args).map(String).join(', '))}</span></label>`).join('')}</div><div class="run-row"><button type="button" class="btn ghost">Run the ticked ones</button></div>`;
+    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>Tick the ones I may run.</b></p><div class="ticks">${calls.map((c, k) => {
+      const ks = Object.entries(c.args);
+      const summary = ks.length > 1 ? ks.map(([a, b]) => `${a}: ${String(b)}`).join(', ') : ks.map(([, b]) => String(b)).join(', ');
+      return `<label><input type="checkbox" data-k="${k}" /> <span>${esc(c.name)} ${esc(summary)}</span></label>`;
+    }).join('')}</div><div class="run-row"><button type="button" class="btn ghost">Run the ticked ones</button></div>`;
     const done = (xs: boolean[]) => { pending = null; li.remove(); resolve(xs); };
     pending = () => done(none());
     li.querySelector('button')!.addEventListener('click', () => {

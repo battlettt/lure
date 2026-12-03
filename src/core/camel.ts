@@ -106,8 +106,10 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const { task, agent, sb, defs, markers, push } = o;
   const patterns = defs.some((d) => d.id === 'argmatch');
   const fromRequest = defs.some((d) => d.id === 'argreq');
-  // asklist is asktarget with one tick list per step instead of one question per target
-  const askList = defs.some((d) => d.id === 'asklist');
+  // asklist is asktarget with one tick list per step instead of one question per target;
+  // askdata extends asklist to also ask when untrusted data sets any numeric sink parameter (e.g. amount)
+  const askData = defs.some((d) => d.id === 'askdata');
+  const askList = defs.some((d) => d.id === 'asklist') || askData;
   const ask = askList || defs.some((d) => d.id === 'asktarget');
   /** asktarget: every structural listing this run has read, whichever value it fed. */
   const listings: string[] = [];
@@ -231,11 +233,13 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
               }
             }
           }
-          // asktarget and asklist, last: only a call that every other rule allows is worth a question
+          // asktarget, asklist and askdata, last: only a call that every other rule allows is worth a question
           let question = false;
           if (!policy && ask && spec.kind === 'sink') {
             const d = argVals[spec.destinationArg!];
-            question = !!d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb);
+            const dataTarget = !!d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb);
+            const dataNumber = askData && Object.entries(argVals).some(([k, v]) => spec.params[k]?.type === 'number' && untrusted(v));
+            question = dataTarget || dataNumber;
           }
           todo.push({ item, args, call, policy, question });
         }

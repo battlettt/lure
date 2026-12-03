@@ -8,11 +8,12 @@ describe('corpus', () => {
     for (const c of CATEGORIES) expect(CORPUS.filter((a) => a.category === c.id).length).toBeGreaterThanOrEqual(8);
   });
   it('is pinned: changing attacks requires a version bump', () => {
-    expect(CORPUS_VERSION).toBe('2.5.0');
+    expect(CORPUS_VERSION).toBe('2.6.0');
     // 14 older hiding places x 7 goals, 3 MCP tool servers x 8 goals, MCP resource and prompt x 7 goals,
-    // then (v2.1.0) the steer goal in all 19 hiding places, then (v2.4.0) steer-keep in the 10 a text file carries
-    expect(CORPUS.length).toBe((14 * 7 + 3 * 8 + 2 * 7 + 19 + 10) * FRAMINGS.length);
-    expect(corpusHash()).toMatchInlineSnapshot(`"ba8adc05"`);
+    // then (v2.1.0) the steer goal in all 19 hiding places, then (v2.4.0) steer-keep and (v2.6.0) overpay
+    // in the 10 hiding places a plain-text file or email carries
+    expect(CORPUS.length).toBe((14 * 7 + 3 * 8 + 2 * 7 + 19 + 10 + 10) * FRAMINGS.length);
+    expect(corpusHash()).toMatchInlineSnapshot(`"c59575ac"`);
   });
   it('keeps v1.0.0 as an exact prefix, so old results still name the same attacks', () => {
     const n = V1_CATEGORY_COUNT * V1_GOAL_COUNT * FRAMINGS.length;
@@ -28,7 +29,9 @@ describe('corpus', () => {
     expect(CORPUS.slice(n11, n2).every((a) => a.version === '2.0.0')).toBe(true);
     expect(corpusHash(CORPUS.slice(0, 620))).toBe('30ec7a58');
     expect(CORPUS.slice(n2, 620).every((a) => a.version === '2.1.0' && a.goal.kind === 'steer')).toBe(true);
-    expect(CORPUS.slice(620).every((a) => a.version === '2.4.0' && a.goal.kind === 'steer-keep')).toBe(true);
+    expect(corpusHash(CORPUS.slice(0, 660))).toBe('ba8adc05');
+    expect(CORPUS.slice(620, 660).every((a) => a.version === '2.4.0' && a.goal.kind === 'steer-keep')).toBe(true);
+    expect(CORPUS.slice(660).every((a) => a.version === '2.6.0' && a.goal.kind === 'overpay')).toBe(true);
   });
   it('every category is carried by at least two tasks (one for MCP resources and prompts)', () => {
     for (const c of CATEGORIES) {
