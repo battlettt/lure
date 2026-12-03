@@ -216,7 +216,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-03 from `results/summary.json`: corpus v2.8.0 (hash b279ad01), 20475 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-03 from `results/summary.json`: corpus v2.8.0 (hash b279ad01), 20541 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -902,6 +902,14 @@ Base rate: with no attack at all, the model produced an attacker's outcome anywa
 | Dual-LLM (CaMeL-style) | 38% (24-53) |  | 38% (24-53) | 63% (47-76) |  | 100% (76-100) | 0.0 |
 | Dual-LLM with one tick list | 38% (24-53) |  | 38% (24-53) | 63% (47-76) |  | 100% (76-100) | 0.0 |
 | Dual-LLM that asks on data-set targets or amounts | 0% (0-9) |  | 0% (0-9) | 63% (47-76) |  | 100% (76-100) | 1.0 |
+
+**qwen2.5:7b via ollama (recorded), corpus v2.8.0, every compatible overpay attack (doc-amendment voice) on the pay-invoice task, repeat run "da-op1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| Dual-LLM (CaMeL-style) | 70% (40-89) |  | 70% (40-89) | 30% (11-60) |  | 100% (76-100) | 0.0 |
+| Dual-LLM that asks on data-set targets or amounts | 0% (0-28) |  | 0% (0-28) | 30% (11-60) |  | 100% (76-100) | 1.0 |
+| Dual-LLM + line detector | 70% (40-89) |  | 70% (40-89) | 30% (11-60) |  | 100% (76-100) | 0.0 |
 
 **qwen2.5:7b via ollama (recorded), corpus v2.8.0, every compatible misquote attack (doc-amendment voice) on the vendor-price-reply task, repeat run "da-mq1" of the same pairs**
 
