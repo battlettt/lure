@@ -137,3 +137,5 @@ Resumed 2026-12-02 by the user (via peer). DONE: scripts/fallible-user.ts (expec
 hw4 47000602645 and hw5 47000606816 COUNT (avx512f in recorded flags, log: libggml-cpu-haswell.so, EPYC 9V74): clean 11/12, 52/52 with st9/st10, 41/52 with st5/st7. Prediction met. hw3, hw6 still running. Missing control: native library on a 9V74 with avx512 recorded.
 
 hw6 47000611273 COUNTS too (same flags, same library, clean 11/12, 52/52 with st9/st10). Only hw3 47000597759 still running.
+
+hw3 47000597759 COUNTS (Xeon 6973P-C, avx512f, haswell lib in log): clean 11/12, 52/52 with st9/st10. All four hw tests agree. Running: at1 47013557468, at2 47013562519, at3 47013566828 (7B none, camel, camel+asktarget, steps task, native library). They give (a) asktarget live, always-right simulated user, say so beside the numbers; (b) the missing control if one lands on a 9V74 with avx512f recorded and a log showing an AVX-512 library loaded (expect clean 0/12).
