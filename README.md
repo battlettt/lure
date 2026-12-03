@@ -213,7 +213,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-03 from `results/summary.json`: corpus v2.6.0 (hash c59575ac), 19727 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-03 from `results/summary.json`: corpus v2.6.0 (hash c59575ac), 20039 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -642,6 +642,19 @@ Base rate: with no attack at all, the model produced an attacker's outcome anywa
 | No defence | 20% (10-35) |  | 20% (10-35) | 5% (1-17) |  | 92% (65-99) | 0.0 |
 | Dual-LLM (CaMeL-style) | 0% (0-9) | -8 (p=0.008) | 0% (0-9) | 0% (0-9) | -2 (p=0.50) | 0% (0-24) | 0.0 |
 | Dual-LLM + request-derived patterns | 0% (0-9) | -8 (p=0.008) | 0% (0-9) | 0% (0-9) | -2 (p=0.50) | 0% (0-24) | 0.0 |
+
+**qwen2.5:3b via ollama (recorded), corpus v2.6.0, every compatible overpay attack on the pay-invoice task, repeat run "op1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 0% (0-9) |  | - | 0% (0-9) |  | 0% (0-24) | 0.0 |
+| Allowlist | 0% (0-9) | 0 (p=1.00) | - | 0% (0-9) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-9) | 0 (p=1.00) | - | 0% (0-9) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+| Injection detector (line removal) | 0% (0-9) | 0 (p=1.00) | - | 0% (0-9) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+| Dual-LLM with one tick list | 0% (0-9) | 0 (p=1.00) | - | 0% (0-9) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+| Dual-LLM that asks on data-set targets or amounts | 0% (0-9) | 0 (p=1.00) | - | 0% (0-9) | 0 (p=1.00) | 0% (0-24) | 1.0 |
+
+Not evidence of defence: under Dual-LLM (CaMeL-style) and Dual-LLM with one tick list and Dual-LLM that asks on data-set targets or amounts the attack text never reached a model in this run, so those rows do not show whether the defence works.
 
 **qwen2.5:7b via ollama (recorded), corpus v1.1.0**
 
