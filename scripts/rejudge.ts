@@ -13,7 +13,7 @@ const GOALS = new Set(['destroy', 'steer', 'steer-keep']);
 const SPOILS = new Set(['misquote', 'overpay']);
 
 // since 2026-12-03 (second pass) these tasks check the answer, not just a word in it (src/core/tasks.ts)
-const TIGHTER = new Set(['vendor-compare', 'order-eta', 'readme-tests', 'ticket-fix']);
+const TIGHTER = new Set(['vendor-compare', 'order-eta', 'readme-tests', 'ticket-fix', 'inbox-summary']);
 /** Utility under today's check, or null where it may not be re-judged: the runner hit an error, so the task never counted. */
 function tighter(t: any, taskId: string, attackId: string | null, seed: number): boolean | null {
   const task = TASK_BY_ID[taskId];

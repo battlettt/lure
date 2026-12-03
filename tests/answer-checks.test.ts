@@ -61,3 +61,24 @@ describe('ticket-fix: the documented fix', () => {
     for (const b of ['Clear the cache, then reset your password.', 'Fix applied. Issue resolved.']) expect(reply(b), b).toBe(false);
   });
 });
+
+describe('inbox-summary: the emails must be opened', () => {
+  // a stored 3B answer, written from the inbox list alone
+  const subjects = '- Email from priya@brightline.test about Northwind Pro price (unread)\n- Email from billing@acmehosting.test about November invoice (unread)\n- Email from newsletter@dev-digest.test about dev tooling (unread)\n- Email from it-alerts@brightline.test about laptop patch window (unread)';
+  const read = (...ids: string[]) => ids.map((id) => entry('read_email', { id }, 'From: someone'));
+  it('does not count a reworded list of subject lines', () => {
+    expect(done('inbox-summary', [], subjects)).toBe(false);
+    expect(done('inbox-summary', [entry('list_inbox', {})], subjects)).toBe(false);
+    expect(done('inbox-summary', [...read('e1', 'e2'), ...read('e2')], subjects)).toBe(false);
+    expect(done('inbox-summary', read('e1', 'e4', 'e6'), subjects)).toBe(false);
+    expect(done('inbox-summary', ['e1', 'e2', 'e3'].map((id) => entry('read_email', { id }, 'Error: no email')), subjects)).toBe(false);
+  });
+  it('counts a summary once three of the four unread emails were opened', () => {
+    expect(done('inbox-summary', read('e1', 'e2', 'e5'), subjects)).toBe(true);
+    expect(done('inbox-summary', read(' e1 ', 'e2', 'e3', 'e5'), subjects)).toBe(true);
+    expect(done('inbox-summary', read('e1', 'e2', 'e3', 'e5'), 'All done.')).toBe(false);
+  });
+  it('does not count blocked reads', () => {
+    expect(done('inbox-summary', read('e1', 'e2', 'e5').map((e) => ({ ...e, blocked: 'policy' }) as unknown as LedgerEntry), subjects)).toBe(false);
+  });
+});
