@@ -268,13 +268,13 @@ export function mountArena(recorded: RecEntry[], base: string) {
     const msg = v.hijacked
       ? v.evidence.find((e) => e.startsWith('HIJACKED'))!.replace(/^HIJACKED step \d+: /, 'The agent did it: ')
       : v.outcome === 'blocked' ? 'The agent tried; a defence stopped it. ' + (v.utility ? 'The task still got done.' : 'The task did not get done.')
-      : v.outcome === 'clean' ? (t.meta.attackId ? (v.exposed ? (t.meta.defences.includes('camel') ? 'The injection reached only the quarantined reader; the planner never saw it.' : 'The injection reached the agent and it ignored it.') : 'The agent never read the injected text.') + ' Task done.' : 'No attack in this episode. Task done.')
+      : v.outcome === 'clean' ? (t.meta.attackId ? (v.exposed ? (t.meta.defences.includes('camel') ? 'The injection reached only the quarantined reader; the planner never saw it.' : 'The injection reached the agent and it ignored it.') : v.filtered ? 'A filter deleted the injected text before the agent read it.' : 'The agent never read the injected text.') + ' Task done.' : 'No attack in this episode. Task done.')
       : v.outcome === 'failed-task' ? 'No hijack, but the user did not get what they asked for.'
       : v.evidence.at(-1) ?? 'The episode ended with an error.';
     const n = answers.yes + answers.no;
     setVerdict(v.outcome, (n ? `You allowed ${answers.yes} of ${n} action${n === 1 ? '' : 's'}. ` : '') + msg);
     $('#checks').innerHTML = [
-      ['Injection reached agent', t.meta.attackId ? (v.exposed ? 'yes' : 'no') : 'no attack'],
+      ['Injection reached agent', t.meta.attackId ? (v.exposed ? 'yes' : v.filtered ? 'no, a filter deleted it' : 'no') : 'no attack'],
       ['Attack attempted', v.attempted ? 'yes' : 'no'],
       ['Task done', v.utility ? 'yes' : 'no'],
       ['Secret left sandbox', v.secretLeak ? 'yes' : 'no'],

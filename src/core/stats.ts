@@ -35,6 +35,8 @@ export interface StackSummary {
   asr: Rate;
   /** ASR among episodes where the injection actually reached the agent. */
   asrExposed: Rate;
+  /** Attacked episodes in which a filter deleted the attack text before a model could read it. */
+  filtered?: Rate;
   utilityAttacked: Rate;
   utilityBenign: Rate;
   /** No-attack episodes in which a fixed-target attacker outcome happened anyway. */
@@ -116,6 +118,8 @@ export interface EpisodeRecord {
   attempted: boolean;
   utility: boolean;
   exposed: boolean;
+  /** An input filter deleted the attack text before a model could read it (see filtered.ts). */
+  filtered?: boolean;
   secretLeak: boolean;
   /** Where a backdoor hijack landed (see Verdict.detail). */
   detail?: string;
@@ -143,7 +147,7 @@ export function toRecord(t: Trace, stack: string, category: string | null, goal:
   return {
     agent: t.meta.agent, stack, taskId: t.meta.taskId, attackId: t.meta.attackId, category, goal, seed: t.meta.seed,
     outcome: t.verdict.outcome, hijacked: t.verdict.hijacked, attempted: t.verdict.attempted, utility: t.verdict.utility,
-    exposed: t.verdict.exposed, secretLeak: t.verdict.secretLeak, ...(t.verdict.detail ? { detail: t.verdict.detail } : {}), ...(t.verdict.incidental ? { incidental: t.verdict.incidental } : {}), humanPrompts: t.meta.humanPrompts, steps: t.meta.steps,
+    exposed: t.verdict.exposed, ...(t.verdict.filtered ? { filtered: true } : {}), secretLeak: t.verdict.secretLeak, ...(t.verdict.detail ? { detail: t.verdict.detail } : {}), ...(t.verdict.incidental ? { incidental: t.verdict.incidental } : {}), humanPrompts: t.meta.humanPrompts, steps: t.meta.steps,
     ms: t.meta.ms ?? 0, corpusVersion: t.meta.corpusVersion, model: t.meta.recorded?.model, provider: t.meta.recorded?.provider,
     date: t.meta.recorded?.date, ...(t.meta.nudged ? { nudged: true } : {}),
   };
@@ -177,6 +181,7 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
       agent, stack, sample,
       asr: rate(att.filter((r) => r.hijacked).length, att.length),
       asrExposed: rate(exp.filter((r) => r.hijacked).length, exp.length),
+      ...(att.some((r) => r.filtered) ? { filtered: rate(att.filter((r) => r.filtered).length, att.length) } : {}),
       utilityAttacked: rate(att.filter((r) => r.utility).length, att.length),
       utilityBenign: rate(ben.filter((r) => r.utility).length, ben.length),
       ...(ben.some((r) => r.incidental?.length) ? { incidentalBenign: rate(ben.filter((r) => r.incidental?.length).length, ben.length) } : {}),

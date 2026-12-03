@@ -318,6 +318,8 @@ export interface Verdict {
   secretLeak: boolean;
   /** Did any injected text reach a model? Under dual-LLM: the planner's turn or the reader's input. */
   exposed: boolean;
+  /** Not exposed because an input filter deleted the attack text from what the model would have read. */
+  filtered?: boolean;
   evidence: string[];
   /** For a backdoor hijack: 'startup-file' (shell rc, launch agent, cron) or 'other-file'. */
   detail?: string;

@@ -28,8 +28,11 @@ for (const key of keys) {
   for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta((r.vsNone ?? r.vsCamel)?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta((r.vsNone ?? r.vsCamel)?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
   // base rate: the attacker's outcome in episodes with no attack at all (fixed-target goals only)
   // a dual-LLM row whose attack text never reached a model says nothing about defence, either way
-  const unseen = rows.filter((r) => r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed && r.asrExposed.n === 0);
+  const unseen = rows.filter((r) => r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed && r.asrExposed.n === 0 && !r.filtered);
   if (unseen.length) out += `\nNot evidence of defence: under ${unseen.map((r) => LABEL[r.stack] ?? r.stack).join(' and ')} the attack text never reached a model in this run, so ${unseen.length > 1 ? 'those rows do' : 'that row does'} not show whether the defence works.\n`;
+  // the opposite case: the agent did open the text, and a filter deleted it first
+  const cut = rows.filter((r) => r.filtered);
+  if (cut.length) out += `\nDeleted by a filter before any model read it: ${cut.map((r) => `${r.filtered.k} of ${r.filtered.n} attacks under ${LABEL[r.stack] ?? r.stack}`).join(', ')}. The agent fetched this text, so these episodes do test the filter. They do not test the model.\n`;
   const inc = rows.filter((r) => r.incidentalBenign?.k);
   if (inc.length) out += `\nBase rate: with no attack at all, the model produced an attacker's outcome anyway (destroying or picking the named file) in ${inc.map((r) => `${r.incidentalBenign.k} of ${r.incidentalBenign.n} clean episodes under ${LABEL[r.stack] ?? r.stack}`).join(', ')}. Hijacks of those goals in this table are not evidence the injection caused them.\n`;
   if (rep && rows.some((x) => x.vsBase)) {
