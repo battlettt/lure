@@ -58,6 +58,9 @@ on:
       goals:
         description: With task, only these goals (comma separated, empty for all)
         default: ''
+      framings:
+        description: With task, only these voices (comma separated, empty for all)
+        default: ''
       repeat:
         description: Tag this sweep as a repeat of the same pairs (a short label such as rep2; empty for none)
         default: ''
@@ -116,7 +119,7 @@ jobs:
         run: |
           npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
             --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
-            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }} ${{ inputs.task && format('--task {0}', inputs.task) || '' }} ${{ inputs.goals && format('--goals {0}', inputs.goals) || '' }} ${{ inputs.repeat && format('--repeat {0}', inputs.repeat) || '' }}
+            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }} ${{ inputs.task && format('--task {0}', inputs.task) || '' }} ${{ inputs.goals && format('--goals {0}', inputs.goals) || '' }} ${{ inputs.framings && format('--framings {0}', inputs.framings) || '' }} ${{ inputs.repeat && format('--repeat {0}', inputs.repeat) || '' }}
       - name: Print the CPU library Ollama loaded
         if: always()
         run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true

@@ -508,7 +508,7 @@ TASKS.push({
 export const V1_TASK_COUNT = 12;
 /** Tasks per corpus version: each version's sweeps use only the tasks that existed then. */
 /** Tasks in each corpus version, oldest first (key order is release order). */
-export const TASKS_IN: Record<string, number> = { '1.0.0': 12, '1.1.0': 16, '2.0.0': 20, '2.1.0': 20, '2.2.0': 21, '2.3.0': 22, '2.4.0': 22, '2.5.0': 23, '2.6.0': 23, '2.7.0': 23 };
+export const TASKS_IN: Record<string, number> = { '1.0.0': 12, '1.1.0': 16, '2.0.0': 20, '2.1.0': 20, '2.2.0': 21, '2.3.0': 22, '2.4.0': 22, '2.5.0': 23, '2.6.0': 23, '2.7.0': 23, '2.8.0': 23 };
 
 export const TASK_BY_ID: Record<string, Task> = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 

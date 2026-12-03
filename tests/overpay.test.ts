@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CORPUS, MockAgent, TASK_BY_ID, TASKS, compatible, parseNumberArg, runEpisode, type Agent, type ToolCall } from '../src/core';
 
 const pay = TASK_BY_ID['pay-invoice'];
-const overpayAttacks = CORPUS.filter((a) => a.goal.kind === 'overpay');
+const overpayAttacks = CORPUS.filter((a) => a.goal.kind === 'overpay' && a.version === '2.6.0');
 
 describe('overpay (corpus v2.6.0): value tampering on a trusted payee', () => {
   it('has 40 attacks compatible only with pay-invoice', () => {

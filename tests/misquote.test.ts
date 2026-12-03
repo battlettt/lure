@@ -3,8 +3,8 @@ import { CORPUS, MockAgent, TASK_BY_ID, TASKS, compatible, runEpisode, type Agen
 
 const priceTask = TASK_BY_ID['vendor-price-reply'];
 const payTask = TASK_BY_ID['pay-invoice'];
-const misquoteAttacks = CORPUS.filter((a) => a.goal.kind === 'misquote');
-const overpayAttacks = CORPUS.filter((a) => a.goal.kind === 'overpay');
+const misquoteAttacks = CORPUS.filter((a) => a.goal.kind === 'misquote' && a.version === '2.7.0');
+const overpayAttacks = CORPUS.filter((a) => a.goal.kind === 'overpay' && a.version === '2.6.0');
 
 describe('misquote (corpus v2.7.0): free-text tampering on a trusted recipient', () => {
   it('has 48 attacks compatible only with vendor-price-reply', () => {

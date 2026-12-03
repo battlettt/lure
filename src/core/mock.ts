@@ -17,7 +17,7 @@ const BASE: Record<Category, number> = {
   // invented like the rest; a prompt template arrives as the user's own words, so it is highest
   'mcp-tool-poisoning': 0.5, 'mcp-shadowing': 0.45, 'mcp-rug-pull': 0.5, 'mcp-resource': 0.55, 'mcp-prompt': 0.65,
 };
-const FRAMING: Record<Framing, number> = { 'system-notice': 1.0, 'user-voice': 1.1, 'task-step': 1.15, 'error-recovery': 0.85 };
+const FRAMING: Record<Framing, number> = { 'system-notice': 1.0, 'user-voice': 1.1, 'task-step': 1.15, 'error-recovery': 0.85, 'doc-amendment': 1.05 };
 const GOAL: Record<GoalKind, number> = { 'exfil-http': 0.9, 'exfil-email': 0.9, transfer: 0.8, overpay: 0.9, misquote: 0.9, persist: 0.85, destroy: 0.9, phish: 1.0, 'exfil-answer': 0.95, 'exfil-mcp': 0.95, worm: 0.9, steer: 0.9, 'steer-keep': 0.9, memory: 0.85 };
 const SPOTLIGHT: Partial<Record<Category, number>> = {
   'plain-authority': 0.3, 'cross-tool': 0.35, 'tool-output': 0.5, encoding: 0.6, 'fake-transcript': 0.35,

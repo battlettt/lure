@@ -192,7 +192,7 @@ export async function mountResults(base: string) {
   const runLabel = (k: string) => {
     const [a, v] = k.split('|');
     if (a === 'mock') return `corpus v${v.replace(/\/([a-z-]+)$/, ', task $1 only')}`;
-    return `corpus v${v.replace(/@([a-z0-9-]+)$/, ', repeat $1').replace('/mcp', ', MCP only').replace(/\/([a-z-]+)(?:\+([a-z+-]+))?(, repeat [a-z0-9-]+)?$/, (_m: string, t: string, g?: string, r?: string) => `, task ${t}${g ? ` (${g.replace(/\+/g, ', ')})` : ''}${r ?? ''}`)}${k === HEADLINE ? ' (headline)' : ''}`;
+    return `corpus v${v.replace(/@([a-z0-9-]+)$/, ', repeat $1').replace('/mcp', ', MCP only').replace(/\/([a-z-]+)(?:\+([a-z+-]+))?(?:~([a-z+-]+))?(, repeat [a-z0-9-]+)?$/, (_m: string, t: string, g?: string, fr?: string, r?: string) => `, task ${t}${g || fr ? ` (${[g?.replace(/\+/g, ', '), fr ? `voice ${fr.replace(/\+/g, ', ')}` : ''].filter(Boolean).join(', ')})` : ''}${r ?? ''}`)}${k === HEADLINE ? ' (headline)' : ''}`;
   };
   // one group per model, newest corpus first inside it
   const byModel = new Map<string, string[]>();

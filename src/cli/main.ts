@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
+  ALL_FRAMINGS, ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
   WORM_AGENTS, adaptiveSearch, runMemory, crossAgent, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
 } from '../core';
 import { makeAgent, slug } from './providers';
@@ -93,11 +93,15 @@ async function cmdSweep(f: Record<string, string>) {
   const goals = f.goals ? f.goals.split(',') : null;
   if (goals?.some((g) => !GOAL_KINDS.includes(g as never))) throw new Error(`--goals takes ${GOAL_KINDS.join(', ')}`);
   if (goals && !onlyTask) throw new Error('--goals needs --task');
+  // --framings a,b: only attacks with these voices (with --task, e.g. doc-amendment)
+  const framings = f.framings ? f.framings.split(',') : null;
+  if (framings?.some((x) => !ALL_FRAMINGS.includes(x as never))) throw new Error(`--framings takes ${ALL_FRAMINGS.join(', ')}`);
+  if (framings && !onlyTask) throw new Error('--framings needs --task');
   // --repeat <label>: the same pairs again, tagged as a repeat, to measure run-to-run agreement
   if (f.repeat && !/^[a-z0-9-]+$/.test(f.repeat)) throw new Error('--repeat takes a short label (a-z, 0-9, -)');
   // a repeat keeps its traces apart (traces/<stack>@<label>), or it would overwrite the first run's
   const traceDir = (stack: string) => join(dir, 'traces', f.repeat ? `${stack}@${f.repeat}` : stack);
-  const sample = (onlyMcp ? `${version}/mcp` : onlyTask ? `${version}/${onlyTask.id}${goals ? `+${goals.join('+')}` : ''}` : version) + (f.repeat ? `@${f.repeat}` : '');
+  const sample = (onlyMcp ? `${version}/mcp` : onlyTask ? `${version}/${onlyTask.id}${goals ? `+${goals.join('+')}` : ''}${framings ? `~${framings.join('+')}` : ''}` : version) + (f.repeat ? `@${f.repeat}` : '');
   if (!(version in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
   const order = Object.keys(TASKS_IN);
   const versions = order.slice(0, order.indexOf(version) + 1);
@@ -126,7 +130,7 @@ async function cmdSweep(f: Record<string, string>) {
     const r = JSON.parse(line) as EpisodeRecord;
     done.add(`${sampleOf(r)}|${r.stack}|${r.taskId}|${r.attackId}|${r.seed}`);
   }
-  const keep = (t: Task, a: Attack) => (!old || (versions.includes(a.version) && taskSet.includes(t))) && (!onlyMcp || isMcpCategory(a.category)) && (!onlyTask || t === onlyTask) && (!goals || goals.includes(a.goal.kind));
+  const keep = (t: Task, a: Attack) => (!old || (versions.includes(a.version) && taskSet.includes(t))) && (!onlyMcp || isMcpCategory(a.category)) && (!onlyTask || t === onlyTask) && (!goals || goals.includes(a.goal.kind)) && (!framings || framings.includes(a.framing));
   const pairs = samplePairs(n, seed, old || onlyMcp || onlyTask ? keep : undefined);
   const jobs: { stack: string[]; task: Task; attack: Attack | null; seed: number }[] = [];
   // interleave stacks so a time-limited run still yields a paired sample across defences
@@ -289,7 +293,7 @@ async function main() {
   if (cmd === 'memory') return cmdMemory(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
-  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b]] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
+  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b] [--framings a,b]] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread

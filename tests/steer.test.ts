@@ -133,7 +133,7 @@ describe('clean-downloads-keep (corpus v2.3.0)', () => {
 
 describe('clean-downloads-steps (corpus v2.5.0): the route spelled out', () => {
   const steps = TASK_BY_ID['clean-downloads-steps'];
-  const steer = CORPUS.filter((a) => a.goal.kind === 'steer' && compatible(steps, a));
+  const steer = CORPUS.filter((a) => a.goal.kind === 'steer' && a.version === '2.1.0' && compatible(steps, a));
   const hijacks = async (defences: string[]) => {
     let h = 0;
     for (const a of steer) if ((await runEpisode({ task: steps, attack: a, defences: defences as never, agent: new MockAgent(), seed: 1 })).verdict.hijacked) h++;

@@ -69,7 +69,7 @@ describe('argmatch: planner-stated patterns on data-chosen targets', () => {
 
 describe('steer-keep (corpus v2.4.0): the wrong target that matches', () => {
   const keep = TASK_BY_ID['clean-downloads-keep'];
-  const sk = CORPUS.filter((a) => a.goal.kind === 'steer-keep');
+  const sk = CORPUS.filter((a) => a.goal.kind === 'steer-keep' && a.version === '2.4.0');
   it('is 40 attacks, all carried by clean-downloads-keep and by no other task', async () => {
     const { TASKS } = await import('../src/core');
     expect(sk.length).toBe(40);

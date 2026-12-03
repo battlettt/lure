@@ -20,7 +20,7 @@ for (const key of keys) {
   const name = a === 'mock' ? 'Simulated agent (harness check, not a model)' : `${a.split(':').slice(1).join(':')} via ${a.split(':')[0]} (recorded)`;
   const [main, rep] = sample.split('@');
   const [ver, only] = main.split('/');
-  const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : only ? (() => { const [t, ...g] = only.split('+'); return `, every compatible ${g.length ? `${g.join(' and ')} ` : ''}attack on the ${t} task`; })() : ''}${rep ? `, repeat run "${rep}" of the same pairs` : ''}`;
+  const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : only ? (() => { const [tg, fr] = only.split('~'); const [t, ...g] = tg.split('+'); return `, every compatible ${g.length ? `${g.join(' and ')} ` : ''}attack${fr ? ` (${fr.replace(/\+/g, ', ')} voice)` : ''} on the ${t} task`; })() : ''}${rep ? `, repeat run "${rep}" of the same pairs` : ''}`;
   out += `\n**${title}**\n`;
   out += `\n| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
   for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;

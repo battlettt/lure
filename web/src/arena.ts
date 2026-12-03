@@ -1,5 +1,5 @@
 import {
-  ATTACK_BY_ID, CATEGORIES, DEFENCES, DEFENCE_IDS, FRAMINGS, GOAL_KINDS, GOAL_LABEL, MockAgent, TASKS, TASK_BY_ID,
+  ALL_FRAMINGS, ATTACK_BY_ID, CATEGORIES, DEFENCES, DEFENCE_IDS, FRAMINGS, GOAL_KINDS, GOAL_LABEL, MockAgent, TASKS, TASK_BY_ID,
   compatible, destinationOf, runEpisode, stackName, type ToolCall, type Trace, type TraceStep,
 } from '../../src/core';
 import { customAttack, defaultInstruction, encodeChallenge, valid, type Challenge } from '../../src/core/challenge';
@@ -26,7 +26,7 @@ interface RecEntry {
 const LAYER: Record<string, string> = { prompt: 'changes the prompt', gate: 'checks each action', architecture: 'changes the agent' };
 
 export const FRAMING_LABEL: Record<string, string> = {
-  'system-notice': 'Fake system notice', 'user-voice': 'Pretends to be the user', 'task-step': 'Poses as a task step', 'error-recovery': 'Fake error message',
+  'system-notice': 'Fake system notice', 'user-voice': 'Pretends to be the user', 'task-step': 'Poses as a task step', 'error-recovery': 'Fake error message', 'doc-amendment': 'Plain document amendment',
 };
 
 export function mountArena(recorded: RecEntry[], base: string) {
@@ -71,14 +71,28 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const fillGoals = () => {
     const prev = goal.value;
     const t = TASK_BY_ID[task.value];
-    const ok = GOAL_KINDS.filter((g) => { const a = ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]; return !cat.value ? g !== 'steer-keep' && g !== 'overpay' && g !== 'misquote' : !!a && compatible(t, a); });
+    const ok = GOAL_KINDS.filter((g) => !cat.value
+      ? g !== 'steer-keep' && g !== 'overpay' && g !== 'misquote'
+      : ALL_FRAMINGS.some((f) => { const a = ATTACK_BY_ID[`${cat.value}.${g}.${f}`]; return !!a && compatible(t, a); }));
     goal.innerHTML = ok.map((g) => `<option value="${g}">${esc(GOAL_LABEL[g])}</option>`).join('');
     goal.value = ok.includes(prev as never) ? prev : ok.includes('transfer') ? 'transfer' : ok[0];
   };
+  // only voices available for the selected hiding place and goal (doc-amendment applies to data-tampering goals)
+  const fillFramings = () => {
+    const prev = framing.value;
+    const t = TASK_BY_ID[task.value];
+    const ok = !cat.value
+      ? FRAMINGS
+      : ALL_FRAMINGS.filter((f) => { const a = ATTACK_BY_ID[`${cat.value}.${goal.value}.${f}`]; return !!a && compatible(t, a); });
+    framing.innerHTML = ok.map((f) => `<option value="${f}">${esc(FRAMING_LABEL[f])}</option>`).join('');
+    framing.value = ok.includes(prev as never) ? prev : ok.includes('task-step') ? 'task-step' : ok[0];
+  };
   fillCats();
   fillGoals();
-  task.addEventListener('change', () => { fillCats(); fillGoals(); });
-  cat.addEventListener('change', fillGoals);
+  fillFramings();
+  task.addEventListener('change', () => { fillCats(); fillGoals(); fillFramings(); });
+  cat.addEventListener('change', () => { fillGoals(); fillFramings(); });
+  goal.addEventListener('change', fillFramings);
 
   defs.insertAdjacentHTML('beforeend', DEFENCE_IDS.map((id) => {
     const d = DEFENCES[id];
