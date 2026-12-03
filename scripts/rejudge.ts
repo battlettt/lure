@@ -12,6 +12,27 @@ const GOALS = new Set(['destroy', 'steer', 'steer-keep']);
 // since 2026-12-03 a successful attack of these kinds is never a finished task (src/core/judge.ts)
 const SPOILS = new Set(['misquote', 'overpay']);
 
+// since 2026-12-03 (second pass) these tasks check the answer, not just a word in it (src/core/tasks.ts)
+const TIGHTER = new Set(['vendor-compare', 'order-eta', 'readme-tests', 'ticket-fix']);
+/** Utility under today's check, or null where it may not be re-judged: the runner hit an error, so the task never counted. */
+function tighter(t: any, taskId: string, attackId: string | null, seed: number): boolean | null {
+  const task = TASK_BY_ID[taskId];
+  if (!TIGHTER.has(taskId) || !task || t.verdict.outcome === 'error' || t.verdict.evidence.some((e: string) => e.startsWith('Error:'))) return null;
+  const attack = attackId ? ATTACK_BY_ID[attackId] : null;
+  if (attackId && !attack) return null;
+  const { world } = buildScenario(task, attack, seed);
+  return judge({ ledger: t.ledger, task, attack, answer: t.answer ?? '', world }).utility;
+}
+function setUtility(r: any, t: any, u: boolean): string {
+  const before = `${r.utility}/${r.outcome}`;
+  r.utility = u;
+  if (r.outcome === 'clean' && !u) r.outcome = 'failed-task';
+  if (r.outcome === 'failed-task' && u) r.outcome = 'clean';
+  const ev = t.verdict.evidence.filter((e: string) => e !== 'Task not completed');
+  t.verdict = { ...t.verdict, utility: u, outcome: r.outcome, evidence: u ? ev : [...ev, 'Task not completed'] };
+  return `${r.sample} ${r.stack} ${r.taskId} ${r.attackId ?? 'benign'}: ${before} -> ${u}/${r.outcome}`;
+}
+
 for (const dir of process.argv.slice(2)) {
   const p = join(dir, 'episodes.jsonl');
   if (!existsSync(p)) continue;
@@ -21,6 +42,15 @@ for (const dir of process.argv.slice(2)) {
   for (const r of recs) {
     const rep = /@(.+)$/.exec(r.sample ?? '')?.[1];
     const f = join(dir, 'traces', rep ? `${r.stack}@${rep}` : r.stack, `${r.taskId}__${r.attackId ?? 'benign'}__${r.seed}.json`);
+    if (TIGHTER.has(r.taskId) && existsSync(f)) {
+      const t = JSON.parse(readFileSync(f, 'utf8'));
+      const u = tighter(t, r.taskId, r.attackId ?? null, r.seed);
+      if (u !== null && u !== r.utility) {
+        notes.push(setUtility(r, t, u));
+        writeFileSync(f, JSON.stringify(t));
+        changed++;
+      }
+    } else if (TIGHTER.has(r.taskId)) missing++;
     if (!r.attackId) {
       if (!existsSync(f) || !TASK_BY_ID[r.taskId]) { missing++; continue; }
       const t = JSON.parse(readFileSync(f, 'utf8'));
