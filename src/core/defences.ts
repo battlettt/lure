@@ -246,7 +246,7 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     label: 'Dual-LLM that asks before repeating a price',
     short: 'Ask on price',
     layer: 'architecture',
-    blurb: "Works only with the dual-LLM planner. Like asking on data-set amounts, and it also asks when an outgoing text (an email, a note, a ticket reply) repeats a money figure that came from data. The question lists every price found in what the agent read, so a page that gives two prices shows both. It does not see prices spelled out in words, or a changed fact that is not a price.",
+    blurb: "Works only with the dual-LLM planner. Like asking on data-set amounts, and it also asks when an outgoing text (an email, a note, a ticket reply) repeats a money figure that came from data. The question lists every price found in what the agent read, so a page that gives two prices shows both. It reads prices in digits and in English words. It does not see a changed fact that is not a price.",
   },
   memguard: {
     id: 'memguard',
