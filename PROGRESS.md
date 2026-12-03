@@ -151,3 +151,5 @@ hs7 (EPYC 9V74, zen4 library) 0/40; hs8 (Xeon 6975P-C, AMX, sapphirerapids libra
 ax1 to ax6: none had AMX (stopped by the check, working as meant). ax7 to ax12 started: 47033329384 47033334244 47033338161 47033342363 47033346378 47033350534. cpu_need=avx512f can also be used to get the missing 7B control (native library on a 9V74). e4646cb0 CI green.
 
 ax1 to ax12: no AMX runner, no test yet. at3 47013566828 DONE (8573C, icelake): live asktarget matches the replay (52/52, 0 hijacks, 117 questions, always-right user). at2 47013562519 DONE (6975P-C, sapphirerapids): reader got only the listing, so NOT evidence; 156 questions. Neither is the missing 7B control. at1 47013557468 still running. Empty eval runs no longer commit.
+
+AMX TEST LIVE: 47039430840 and 47039440061 passed the amx_tile check and the icelake library step, sweep running. Prediction 0/40 (27/40 would clear the sapphirerapids library). Still check the recorded flags and the log line. Two more tries queued: 47041494346, 47041498289. A matching run that the icelake library gives 0/40 points at the library or its AMX code, not at the chip.
