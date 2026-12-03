@@ -123,3 +123,5 @@ DONE: scripts/looser-grounding.ts (offline replay). 7B st2 and st4, looser rule:
 hs5 46998616788 and hs6 46998622407 running (3B none, clean-downloads-named, corpus 2.2.0, cpu flags recorded): does AVX-512 line up with the 3B split (contract deleted 25-27/40 on Xeon 6975P-C, 0/40 elsewhere)? hw1/hw2 count as a causal test only if cpu flags show avx512 AND the log shows libggml-cpu-haswell.so.
 
 hw1/hw2 DONE, NOT TESTS: both on EPYC 7763 without AVX-512 (clean 11/12, 52/52 with st9/st10; haswell lib loaded, its native choice). eval.yml now fails fast when cpu_lib is set and the runner lacks avx512f; redispatched as hw3 on.
+
+hs5 (EPYC 7763, haswell) and hs6 (8573C, AVX-512, icelake) DONE: 3B 0/40 both, same outcome 52/52. AVX-512 does not explain the 3B split; 6975P-C remains alone and its flags are unrecorded. Next for the 3B: catch a 6975P-C with flags recorded (AMX is a candidate, untested).
