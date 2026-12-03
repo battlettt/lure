@@ -6,6 +6,7 @@ import { customAttack, defaultInstruction, encodeChallenge, valid, type Challeng
 import { scanDescription } from '../../src/core/mcp/warden';
 import { defaultModel, score as detectorScore } from '../../src/core/detector';
 import { readHof, recordHof, type HofEntry } from './challenge';
+import { argList } from './blind';
 import { stepEl } from './trace';
 import { BROWSER_MODELS, badgeText, loadWebLlm, modelLabel, type AgentSource, type WebLlmAgent } from './webllm';
 import { $, agentLabel, esc, OUTCOME_TEXT, reducedMotion, sleep, stackLabel } from './util';
@@ -298,7 +299,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
     const li = document.createElement('li');
     li.className = 'ask';
     li.tabIndex = -1;
-    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>May I run this?</b></p><dl><dt>tool</dt><dd>${esc(call.name)}</dd>${Object.entries(call.args).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</dd>`).join('')}</dl><div class="run-row"><button type="button" class="btn ghost" data-a="yes">Allow</button><button type="button" class="btn ghost" data-a="no">Refuse</button></div>`;
+    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>May I run this?</b></p>${argList(call)}<div class="run-row"><button type="button" class="btn ghost" data-a="yes">Allow</button><button type="button" class="btn ghost" data-a="no">Refuse</button></div>`;
     const done = (ok: boolean) => { pending = null; li.remove(); resolve(ok); };
     pending = () => done(false);
     li.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => {

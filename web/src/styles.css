@@ -417,7 +417,14 @@ section[id] { scroll-margin-top: 64px; }
 .trace li.ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
 .trace li.ask p { margin: 0; }
 .trace li.ask .ask-req { color: var(--ink-3); }
-.trace li.ask dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 0.8rem var(--mono); }
-.trace li.ask dt { color: var(--ink-3); }
-.trace li.ask dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.blind-q dl, .trace li.ask dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 0.8rem var(--mono); }
+.blind-q dt, .trace li.ask dt { color: var(--ink-3); }
+.blind-q dd, .trace li.ask dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 #self-field .note { margin: 4px 0 10px; }
+.blind { padding-top: 64px; }
+#blind-box { min-height: 48px; }
+.blind-q { display: grid; gap: 12px; max-width: 720px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.blind-q p { margin: 0; }
+.blind-list { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
+.blind-list summary { cursor: pointer; color: var(--ink-2); font-size: 0.9rem; margin-top: 4px; }
+.blind-list ol.trace { max-height: 420px; overflow: auto; margin-top: 8px; padding-left: 0; }

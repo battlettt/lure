@@ -3,6 +3,7 @@ import { CORPUS } from '../../src/core';
 import { mountArena } from './arena';
 import { mountGallery } from './gallery';
 import { decodeChallenge } from '../../src/core/challenge';
+import { mountBlind } from './blind';
 import { mountCorpus } from './corpus';
 import { mountHero } from './hero';
 import { mountResults } from './results';
@@ -38,6 +39,7 @@ async function boot() {
   fromHash();
   addEventListener('hashchange', fromHash);
   try { mountGallery($('#gallery'), await (await fetch(base + 'data/gallery.json')).json(), arena.openRecorded); } catch { /* none yet */ }
+  mountBlind();
   mountCorpus();
   void mountResults(base);
   void mountHero();

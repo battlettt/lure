@@ -141,3 +141,5 @@ hw6 47000611273 COUNTS too (same flags, same library, clean 11/12, 52/52 with st
 hw3 47000597759 COUNTS (Xeon 6973P-C, avx512f, haswell lib in log): clean 11/12, 52/52 with st9/st10. All four hw tests agree. Running: at1 47013557468, at2 47013562519, at3 47013566828 (7B none, camel, camel+asktarget, steps task, native library). They give (a) asktarget live, always-right simulated user, say so beside the numbers; (b) the missing control if one lands on a 9V74 with avx512f recorded and a log showing an AVX-512 library loaded (expect clean 0/12).
 
 DONE: a visitor can answer the approval questions (reviewer option in src/core/gate.ts, camel.ts, runner.ts; arena toggle #self; tests/reviewer.test.ts; 183 tests). at1 to at3 still running. NEXT: fold them in; then a blind round where attacked and clean episodes are mixed.
+
+DONE: blind round on the site (src/core/blind.ts, web/src/blind.ts, tests/blind.test.ts; 186 tests). at1 to at3 still running. NEXT: fold them in; 3B on a Xeon 6975P-C with flags recorded.
