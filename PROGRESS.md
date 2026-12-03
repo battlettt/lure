@@ -133,3 +133,5 @@ Do not resume until told the user resumed. In flight, left to finish (7B none, c
 Exact next step: pull, check CI on 9c59d353 and later, then for each hw run check (a) recorded cpu flags contain avx512f and (b) the job log says loaded libggml-cpu-haswell.so; only then is it a test. Clean contract deletions (npx tsx scripts/base-rates.ts hw) near 11/12 support the library as the cause, near 0/12 reject it. Write into README (st5 to st10 paragraph), docs/report.md and web/index.html, rerun summary, readme-results and site-data, push. After that: a fallible user curve for asktarget, a live 7B asktarget run, a 3B run on a Xeon 6975P-C with flags recorded.
 
 Resumed 2026-12-02 by the user (via peer). DONE: scripts/fallible-user.ts (expected hijacks per wrong-yes rate). hw3 to hw6 still running at resume. NEXT: live 7B asktarget run; 3B on a 6975P-C with flags.
+
+hw4 47000602645 and hw5 47000606816 COUNT (avx512f in recorded flags, log: libggml-cpu-haswell.so, EPYC 9V74): clean 11/12, 52/52 with st9/st10, 41/52 with st5/st7. Prediction met. hw3, hw6 still running. Missing control: native library on a 9V74 with avx512 recorded.
