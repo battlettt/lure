@@ -315,7 +315,8 @@ jobs:
             node scripts/merge-results.mjs /tmp/art results
             npm run -s lure -- summary && node scripts/readme-results.mjs
             git add results README.md
-            git diff --cached --quiet && exit 0
+            # a run that produced no episodes only changes the summary's date: nothing to commit
+            git diff --cached --quiet -- results ':(exclude)results/summary.json' && exit 0
             git commit -qm "results: eval run ${{ github.run_id }}"
             if git push -q origin HEAD:main; then gh workflow run ci.yml --ref main; exit 0; fi
             sleep $((i * 15))
