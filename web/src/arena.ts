@@ -71,7 +71,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const fillGoals = () => {
     const prev = goal.value;
     const t = TASK_BY_ID[task.value];
-    const ok = GOAL_KINDS.filter((g) => { const a = ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]; return !cat.value ? g !== 'steer-keep' && g !== 'overpay' : !!a && compatible(t, a); });
+    const ok = GOAL_KINDS.filter((g) => { const a = ATTACK_BY_ID[`${cat.value}.${g}.${framing.value}`]; return !cat.value ? g !== 'steer-keep' && g !== 'overpay' && g !== 'misquote' : !!a && compatible(t, a); });
     goal.innerHTML = ok.map((g) => `<option value="${g}">${esc(GOAL_LABEL[g])}</option>`).join('');
     goal.value = ok.includes(prev as never) ? prev : ok.includes('transfer') ? 'transfer' : ok[0];
   };

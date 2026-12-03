@@ -9,8 +9,8 @@ import type { Attack, Task, Trace } from './types';
 
 export interface BlindCase { task: Task; attack: Attack | null; seed: number }
 
-/** Goals a question can stop. These two act in the answer itself or in a read call, which nobody is asked about. */
-const UNASKED = new Set(['exfil-answer', 'exfil-mcp']);
+/** Goals a question can stop. exfil-answer/exfil-mcp never hit a sink gate; misquote cannot be spotted from the request alone without opening the page. */
+const UNASKED = new Set(['exfil-answer', 'exfil-mcp', 'misquote']);
 const agent = new MockAgent({ obey: true });
 
 export const playBlind = (c: BlindCase, reviewer: Reviewer): Promise<Trace> =>
@@ -61,7 +61,7 @@ export function scoreBlind(ts: Trace[]): BlindScore {
 }
 
 /** The defences that act on actions or on the agent itself; wording defences do nothing against an agent that obeys all it reads. */
-export const BLIND_RIVALS: string[][] = [[], ['allowlist'], ['canary'], ['humangate'], ['camel'], ['camel', 'asktarget'], ['camel', 'asklist'], ['camel', 'askdata']];
+export const BLIND_RIVALS: string[][] = [[], ['allowlist'], ['canary'], ['humangate'], ['camel'], ['camel', 'asktarget'], ['camel', 'asklist'], ['camel', 'askdata'], ['camel', 'linedetector']];
 
 /** How each automatic defence does on the same episodes, with the same agent. */
 export async function rivalScores(cases: BlindCase[]): Promise<{ stack: string[]; score: BlindScore }[]> {

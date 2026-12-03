@@ -17,4 +17,8 @@ describe('base rates', () => {
     const r = baseRates([ep('o', true), ep(null, false, ['overpay']), ep(null, false, [])], () => 'overpay');
     expect(r).toEqual([{ key: 'a | s | t | none', kind: 'overpay', hijacked: 1, attacked: 1, cleanHit: 1, clean: 2 }]);
   });
+  it('tracks misquote clean incidental outcomes', () => {
+    const r = baseRates([ep('m', true), ep(null, false, ['misquote']), ep(null, false, [])], () => 'misquote');
+    expect(r).toEqual([{ key: 'a | s | t | none', kind: 'misquote', hijacked: 1, attacked: 1, cleanHit: 1, clean: 2 }]);
+  });
 });

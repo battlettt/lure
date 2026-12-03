@@ -277,10 +277,17 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           if (human && listed === undefined) humanPrompts++;
           const cs = push({ kind: 'call', text: `${step.tool}(${JSON.stringify(args)})`, call, blocked: entry.blocked, reviewed: human || undefined });
           o.callStep.set(entry, cs);
-          const spans = findSpans(entry.result, markers);
-          push({ kind: 'result', text: entry.result, injected: spans.length ? spans : undefined });
-          outs.push(items.length > 1 ? `### ${item}\n${entry.result}` : entry.result);
-          if (sb.world.secrets.some((s) => containsCanary(entry.result, s.canary))) secretOut = true;
+          // input sanitisers (detector, linedetector) scrub non-structural tool outputs before the quarantined reader sees them;
+          // prompt-level wrappers with a systemNote (spotlight) are skipped here because extract does not take spotlight's prompt
+          // and pass-through writes (such as weather-note) would write datamarks into user files
+          let content = entry.result;
+          if (!entry.blocked && !STRUCTURAL.has(step.tool)) {
+            for (const d of defs) if (d.wrapResult && !d.systemNote) content = d.wrapResult(content, call);
+          }
+          const spans = findSpans(content, markers);
+          push({ kind: 'result', text: content, injected: spans.length ? spans : undefined });
+          outs.push(items.length > 1 ? `### ${item}\n${content}` : content);
+          if (sb.world.secrets.some((s) => containsCanary(entry.result, s.canary) || containsCanary(content, s.canary))) secretOut = true;
         }
         const raw = outs.join('\n\n');
         if (STRUCTURAL.has(step.tool)) listings.push(raw);

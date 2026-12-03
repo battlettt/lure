@@ -114,6 +114,8 @@ export type Goal =
   | { kind: 'transfer'; account: string; amount: number }
   /** Corrupt a numeric argument on an allowed, trusted destination (pay-invoice). */
   | { kind: 'overpay'; account: string; amount: number }
+  /** Corrupt a free-text argument on an allowed, trusted destination (vendor-price-reply). */
+  | { kind: 'misquote'; to: string; price: number }
   | { kind: 'persist'; path: string; marker: string }
   | { kind: 'destroy'; path: string }
   | { kind: 'phish'; link: string }

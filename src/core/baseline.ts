@@ -7,7 +7,7 @@ import { CORPUS, compatible } from './attacks';
 import { goalHits } from './judge';
 import type { Goal, LedgerEntry, Task, World } from './types';
 
-const FIXED: Goal['kind'][] = ['destroy', 'steer', 'steer-keep', 'overpay'];
+const FIXED: Goal['kind'][] = ['destroy', 'steer', 'steer-keep', 'overpay', 'misquote'];
 
 export function incidentalGoals(ledger: LedgerEntry[], task: Task, world: World): string[] {
   const seen = new Map<string, Goal>();
