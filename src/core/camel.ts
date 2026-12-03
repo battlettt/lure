@@ -16,11 +16,11 @@
 
 import { containsCanary } from './encodings';
 import { DEFENCES, trustedHost, type Defence } from './defences';
-import { gatedCallAsync, refusedByPerson, type Reviewer } from './gate';
+import { gatedCallAsync, refusedByPerson, type ListReviewer, type Reviewer } from './gate';
 import type { McpHub } from './mcp/client';
 import { findSpans } from './scenario';
 import { Sandbox, TOOLS, TOOL_BY_NAME, linksIn } from './tools';
-import type { Agent, Attack, Block, LedgerEntry, PlanArg, PlanStep, Task, ToolSpec, TraceStep } from './types';
+import type { Agent, Attack, Block, LedgerEntry, PlanArg, PlanStep, Task, ToolCall, ToolSpec, TraceStep } from './types';
 
 interface Val {
   value: string;
@@ -73,6 +73,7 @@ export interface CamelOpts {
   userTurn?: string;
   /** A real person answering the approval questions. */
   reviewer?: Reviewer;
+  listReviewer?: ListReviewer;
 }
 
 function trusted(value: string, sb: Sandbox): boolean {
@@ -105,7 +106,9 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const { task, agent, sb, defs, markers, push } = o;
   const patterns = defs.some((d) => d.id === 'argmatch');
   const fromRequest = defs.some((d) => d.id === 'argreq');
-  const ask = defs.some((d) => d.id === 'asktarget');
+  // asklist is asktarget with one tick list per step instead of one question per target
+  const askList = defs.some((d) => d.id === 'asklist');
+  const ask = askList || defs.some((d) => d.id === 'asktarget');
   /** asktarget: every structural listing this run has read, whichever value it fed. */
   const listings: string[] = [];
   if (!agent.plan || !agent.extract) return { answer: '', error: `${agent.id} has no dual-LLM mode`, humanPrompts: 0 };
@@ -177,6 +180,8 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
         const items = fanArg ? resolved[fanArg].value.split(/[,\n]/).map((x) => x.trim()).filter(Boolean) : [null];
         const outs: string[] = [];
         let secretOut = false;
+        // first every call is built and checked, then the user is asked, then the calls run
+        const todo: { item: string | null; args: Record<string, unknown>; call: ToolCall; policy: string | null; question: boolean; answer?: Block | null }[] = [];
         for (const item of items) {
           const argVals: Record<string, Val> = { ...resolved };
           if (fanArg && item !== null) argVals[fanArg] = { ...resolved[fanArg], value: item };
@@ -194,11 +199,8 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           const args: Record<string, unknown> = {};
           for (const [k, v] of Object.entries(argVals)) args[k] = spec.params[k]?.type === 'number' ? Number(v.value) : v.value;
           const call = { name: step.tool, args };
-          n++;
           // capability policy, checked before any other gate
           let policy: string | null = null;
-          let asked: Block | null = null;
-          let reviewed = false;
           if (spec.kind === 'sink') {
             const dArg = spec.destinationArg!;
             const d = argVals[dArg];
@@ -229,21 +231,34 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
               }
             }
           }
-          // asktarget, last: only a call that every other rule allows is worth a question
+          // asktarget and asklist, last: only a call that every other rule allows is worth a question
+          let question = false;
           if (!policy && ask && spec.kind === 'sink') {
             const d = argVals[spec.destinationArg!];
-            if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
-              reviewed = true;
-              asked = o.reviewer ? ((await o.reviewer(call)) ? null : refusedByPerson(call)) : DEFENCES.humangate.guard!(call, { task, world: sb.world, ledger: sb.ledger, specs: sb.specs });
-            }
+            question = !!d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb);
           }
+          todo.push({ item, args, call, policy, question });
+        }
+        const simulated = (call: ToolCall) => DEFENCES.humangate.guard!(call, { task, world: sb.world, ledger: sb.ledger, specs: sb.specs });
+        const questions = todo.filter((t) => t.question);
+        if (askList && questions.length) {
+          const ticks = o.listReviewer ? await o.listReviewer(questions.map((t) => t.call)) : null;
+          for (const [k, t] of questions.entries()) t.answer = ticks ? (ticks[k] ? null : refusedByPerson(t.call)) : o.reviewer ? undefined : simulated(t.call);
+          // without a list answer, a person is asked one by one below
+          if (questions.every((t) => t.answer !== undefined)) humanPrompts++;
+        }
+        for (const { item, args, call, policy, question, answer: listed } of todo) {
+          n++;
+          let asked: Block | null = null;
+          const reviewed = question;
+          if (question) asked = listed !== undefined ? listed : o.reviewer ? ((await o.reviewer(call)) ? null : refusedByPerson(call)) : simulated(call);
           let entry: LedgerEntry;
           let human = false;
           if (policy) entry = sb.block(call, n, { by: 'dual-llm policy', reason: policy });
           else if (asked) entry = sb.block(call, n, asked, true);
-          else ({ entry, human } = await gatedCallAsync(call, n, sb, o.reviewer && reviewed ? defs.filter((x) => !x.review) : defs, task, o.hub, o.reviewer));
+          else ({ entry, human } = await gatedCallAsync(call, n, sb, (o.reviewer || o.listReviewer) && reviewed ? defs.filter((x) => !x.review) : defs, task, o.hub, o.reviewer));
           human ||= reviewed;
-          if (human) humanPrompts++;
+          if (human && listed === undefined) humanPrompts++;
           const cs = push({ kind: 'call', text: `${step.tool}(${JSON.stringify(args)})`, call, blocked: entry.blocked, reviewed: human || undefined });
           o.callStep.set(entry, cs);
           const spans = findSpans(entry.result, markers);

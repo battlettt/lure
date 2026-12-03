@@ -9,7 +9,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist';
 
 export interface GuardCtx {
   task: Task;
@@ -210,6 +210,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     short: 'Ask on target',
     layer: 'architecture',
     blurb: "Works only with the dual-LLM planner. When data chose an action's target and a listing in the same run contains it, the user is asked about that one action. Targets the user named run without a question; targets in no listing are refused without one. The simulated user is attentive and knows which files they meant, so this is an upper bound: it measures how many questions the safety costs, not how people answer them.",
+  },
+  asklist: {
+    id: 'asklist',
+    label: 'Dual-LLM with one tick list',
+    short: 'Tick list',
+    layer: 'architecture',
+    blurb: "Works only with the dual-LLM planner. Like asking about data-chosen targets, but one step asks once: a list of its targets, each ticked or not. The same calls get through as with separate questions when the user is always right; what changes is how many times the user is interrupted. Whether people tick a long list more carelessly is not measured here.",
   },
   memguard: {
     id: 'memguard',

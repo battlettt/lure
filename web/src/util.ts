@@ -48,7 +48,7 @@ export function agentLabel(id: string): string {
 }
 
 export const STACK_LABEL: Record<string, string> = {
-  none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM', 'spotlight+allowlist+canary': 'Layered (3)', warden: 'MCP warden', detector: 'Detector', linedetector: 'Line detector', 'camel+argmatch': 'Dual-LLM + patterns', 'camel+argreq': 'Dual-LLM + request patterns', 'camel+asktarget': 'Dual-LLM + asks the user', 'spotlight+allowlist+canary+linedetector': 'Layered (4)', memguard: 'Memory guard',
+  none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM', 'spotlight+allowlist+canary': 'Layered (3)', warden: 'MCP warden', detector: 'Detector', linedetector: 'Line detector', 'camel+argmatch': 'Dual-LLM + patterns', 'camel+argreq': 'Dual-LLM + request patterns', 'camel+asktarget': 'Dual-LLM + asks the user', 'camel+asklist': 'Dual-LLM + tick list', 'spotlight+allowlist+canary+linedetector': 'Layered (4)', memguard: 'Memory guard',
 };
 // memory runs keep their traces under memory-<stack>; repeats under <stack>@<label>
 export const stackLabel = (s: string): string => STACK_LABEL[s] ?? (s.startsWith('memory-') ? `${stackLabel(s.slice(7))}, memory run` : s.includes('@') ? `${stackLabel(s.split('@')[0])}, repeat ${s.split('@')[1]}` : s);

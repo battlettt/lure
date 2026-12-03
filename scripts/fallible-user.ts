@@ -19,7 +19,7 @@ if (process.argv[1]?.endsWith('fallible-user.ts')) {
   for (const d of fs.readdirSync('results').filter((x) => x.startsWith('ollama_'))) {
     const root = path.join('results', d, 'traces');
     if (!fs.existsSync(root)) continue;
-    for (const dir of fs.readdirSync(root).filter((x) => /^camel@(st|steer|am|ar)\d+$/.test(x))) {
+    for (const dir of fs.readdirSync(root).filter((x) => /^camel@(st|steer|am|ar|at)\d+$/.test(x))) {
       const qs: number[] = [];
       for (const f of fs.readdirSync(path.join(root, dir))) {
         const [taskId, attackId, seed] = f.replace('.json', '').split('__');

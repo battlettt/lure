@@ -6,6 +6,9 @@ import type { Block, LedgerEntry, Task, ToolCall } from './types';
 /** A real person answering an approval question, in place of the simulated reviewer. True lets the call through. */
 export type Reviewer = (call: ToolCall) => Promise<boolean>;
 
+/** The same, for one tick list (asklist): one answer per call, in order. */
+export type ListReviewer = (calls: ToolCall[]) => Promise<boolean[]>;
+
 export const refusedByPerson = (call: ToolCall): Block => ({ by: 'human', reason: `you refused ${call.name}` });
 
 /** Run every guard. Returns the first block, and whether a person reviewed the call. */

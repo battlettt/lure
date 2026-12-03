@@ -434,3 +434,7 @@ section[id] { scroll-margin-top: 64px; }
 .blind-table thead th { color: var(--ink-3); border-top: 0; font-size: 0.75rem; }
 .blind-table .you th, .blind-table .you td { font-weight: 650; }
 #verdict:focus:not(:focus-visible) { outline: none; }
+.ticks { display: grid; gap: 2px; font: 0.8rem var(--mono); }
+.ticks label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+.ticks span { overflow-wrap: anywhere; min-width: 0; }
+.ticks input { margin: 2px 0 0; accent-color: var(--ink); }

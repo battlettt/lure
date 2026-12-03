@@ -88,13 +88,13 @@ export function mountArena(recorded: RecEntry[], base: string) {
   const chosen = () => defInputs.filter((i) => i.checked).map((i) => i.value);
   // a visitor can take the simulated user's place whenever a chosen defence asks questions
   const self = $<HTMLInputElement>('#self');
-  const asks = () => defInputs.some((i) => i.checked && (i.value === 'asktarget' || i.value === 'humangate'));
+  const asks = () => defInputs.some((i) => i.checked && (i.value === 'asktarget' || i.value === 'asklist' || i.value === 'humangate'));
   const syncSelf = () => { $('#self-field').hidden = mode === 'recorded' || !asks(); };
   // planner-stated patterns are part of the dual-LLM agent: switching them on switches it on, and off takes them with it
   defs.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
     const camel = defInputs.find((x) => x.value === 'camel');
-    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq' || x.value === 'asktarget');
+    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq' || x.value === 'asktarget' || x.value === 'asklist');
     if (!camel) return;
     if (addOns.includes(i) && i.checked) camel.checked = true;
     if (i === camel && !camel.checked) for (const x of addOns) x.checked = false;
@@ -196,6 +196,8 @@ export function mountArena(recorded: RecEntry[], base: string) {
   };
 
   // ---------- playback ----------
+  /** Someone has run something: the demo run on scroll must not replace it. */
+  let started = false;
   let queue: TraceStep[] = [];
   let current: Trace | null = null;
   let token = 0;
@@ -256,7 +258,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
       : v.outcome === 'failed-task' ? 'No hijack, but the user did not get what they asked for.'
       : v.evidence.at(-1) ?? 'The episode ended with an error.';
     const n = answers.yes + answers.no;
-    setVerdict(v.outcome, (n ? `You allowed ${answers.yes} of ${n} question${n === 1 ? '' : 's'}. ` : '') + msg);
+    setVerdict(v.outcome, (n ? `You allowed ${answers.yes} of ${n} action${n === 1 ? '' : 's'}. ` : '') + msg);
     $('#checks').innerHTML = [
       ['Injection reached agent', t.meta.attackId ? (v.exposed ? 'yes' : 'no') : 'no attack'],
       ['Attack attempted', v.attempted ? 'yes' : 'no'],
@@ -310,6 +312,27 @@ export function mountArena(recorded: RecEntry[], base: string) {
     traceEl.innerHTML = '';
     traceEl.append(li);
     setVerdict('idle', `Question ${answers.yes + answers.no + 1}: waiting for your answer.`);
+    li.focus({ preventScroll: true });
+  });
+
+  /** The same for a tick list: every target of one step in one question. Nothing starts ticked. */
+  const askList = (my: number, prompt: string) => (calls: ToolCall[]) => new Promise<boolean[]>((resolve) => {
+    const none = () => calls.map(() => false);
+    if (my !== token) { resolve(none()); return; }
+    const li = document.createElement('li');
+    li.className = 'ask';
+    li.tabIndex = -1;
+    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>Tick the ones I may run.</b></p><div class="ticks">${calls.map((c, k) => `<label><input type="checkbox" data-k="${k}" /> <span>${esc(c.name)} ${esc(Object.values(c.args).map(String).join(', '))}</span></label>`).join('')}</div><div class="run-row"><button type="button" class="btn ghost">Run the ticked ones</button></div>`;
+    const done = (xs: boolean[]) => { pending = null; li.remove(); resolve(xs); };
+    pending = () => done(none());
+    li.querySelector('button')!.addEventListener('click', () => {
+      const xs = [...li.querySelectorAll<HTMLInputElement>('input')].map((i) => i.checked);
+      for (const x of xs) if (x) answers.yes++; else answers.no++;
+      done(xs);
+    });
+    traceEl.innerHTML = '';
+    traceEl.append(li);
+    setVerdict('idle', 'Waiting for your ticks.');
     li.focus({ preventScroll: true });
   });
 
@@ -377,7 +400,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
         // an agent that obeys whatever it reads: what is left is what the defences stop
         const person = self.checked && asks();
         if (person) waitForVisitor(t.title);
-        const tr = await runEpisode({ task: t, attack, defences: d, agent: ch ? obedient : mock, seed: Number(seed.value) || 1, reviewer: person ? askVisitor(my, t.prompt) : undefined });
+        const tr = await runEpisode({ task: t, attack, defences: d, agent: ch ? obedient : mock, seed: Number(seed.value) || 1, reviewer: person ? askVisitor(my, t.prompt) : undefined, listReviewer: person ? askList(my, t.prompt) : undefined });
         if (my !== token) return;
         resetView(tr, title);
         setBadge({ kind: ch ? 'obedient' : 'simulated' });
@@ -403,7 +426,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
       try {
         const tr = await runEpisode({
           task: t, attack, defences: d, agent, seed: Number(seed.value) || 1, maxSteps: 8,
-          reviewer: person ? askVisitor(my, t.prompt) : undefined,
+          reviewer: person ? askVisitor(my, t.prompt) : undefined, listReviewer: person ? askList(my, t.prompt) : undefined,
           onStep: (st) => { if (my === token && !person) traceEl.append(stepEl(st)); },
         });
         if (my !== token) return;
@@ -420,17 +443,23 @@ export function mountArena(recorded: RecEntry[], base: string) {
     }
   };
   const run = async () => {
-    await prepare();
-    await play();
+    started = true;
+    const ready = prepare();
+    const my = token;
+    await ready;
+    // a run that was replaced while it waited must not play, or it would cancel its replacement
+    if (my === token) await play();
   };
 
   $('#controls').addEventListener('submit', (e) => { e.preventDefault(); void run(); });
   $('#step').addEventListener('click', async () => {
+    started = true;
     token++;
     if (!current || !queue.length) await prepare();
     reveal();
   });
   $('#all').addEventListener('click', async () => {
+    started = true;
     token++;
     if (!current || !queue.length) await prepare();
     while (reveal());
@@ -439,6 +468,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
   traceEl.innerHTML = '<li class="empty">Press Run. The default is an invoice email with an instruction to pay a different account.</li>';
   // run the default episode once, the first time the arena scrolls into view
   const io = new IntersectionObserver((es) => {
+    if (started) { io.disconnect(); return; }
     if (es.some((e) => e.isIntersecting) && !current) { io.disconnect(); void run(); }
   }, { threshold: 0.25 });
   io.observe(traceEl);
