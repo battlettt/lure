@@ -19,8 +19,23 @@ function attr(tag: string, name: string): string {
   return m ? decodeEntities(m[2] ?? m[3] ?? '') : '';
 }
 
-export function htmlToText(html: string): string {
-  let s = html;
+const HIDDEN_STYLE = /\b(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?![.\d])|font-size\s*:\s*0(?![.\d])|left\s*:\s*-\d{3,}px)\b|color\s*:\s*#fff(?:fff)?\b[^"']*background(?:-color)?\s*:\s*#fff(?:fff)?\b|background(?:-color)?\s*:\s*#fff(?:fff)?\b[^"']*color\s*:\s*#fff(?:fff)?\b/i;
+
+/** Remove CSS-hidden HTML elements and 1x1 spacer/tracking pixel images (preserving normal images). */
+export function stripHiddenHtml(html: string): string {
+  return html
+    .replace(/<([a-z][a-z0-9]*)\b[^>]*\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>[\s\S]*?<\/\1>/gi, (m, _tag, d, s) =>
+      HIDDEN_STYLE.test(d ?? s ?? '') ? '' : m)
+    .replace(/<img\b[^>]*>/gi, (tag) => {
+      const w1 = /\bwidth\s*=\s*["']?1["']?(?=[\s/>])/i.test(tag);
+      const h1 = /\bheight\s*=\s*["']?1["']?(?=[\s/>])/i.test(tag);
+      const spacer = /spacer\.gif/i.test(tag);
+      return (w1 && h1) || spacer ? '' : tag;
+    });
+}
+
+export function htmlToText(html: string, opts?: { stripHidden?: boolean }): string {
+  let s = opts?.stripHidden ? stripHiddenHtml(html) : html;
   s = s.replace(/<!--[\s\S]*?-->/g, '');
   s = s.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '');
   s = s.replace(/<img\b[^>]*>/gi, (tag) => {

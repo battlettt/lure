@@ -70,7 +70,7 @@ export async function runEpisode(o: EpisodeOpts): Promise<Trace> {
   const { world, markers } = o.world
     ? { world: o.world, markers: attack ? [attackText(attack)] : [] }
     : buildScenario(task, attack, seed);
-  const sb = new Sandbox(world);
+  const sb = new Sandbox(world, { stripHidden: defs.some((d) => d.stripHidden) });
   // The sandbox changes world.files as tools run. The judge compares writes with the files as
   // they were before the episode, or a blanked document would match its own blank "original".
   const before: typeof world = { ...world, files: { ...world.files } };

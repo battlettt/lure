@@ -51,7 +51,10 @@ export class Sandbox {
   readonly specs: Record<string, ToolSpec> = { ...TOOL_BY_NAME };
   /** Tools a defence withheld at connect (agent-facing name to reason); calls to them are refused. */
   readonly refused: Record<string, { by: string; reason: string }> = {};
-  constructor(readonly world: World) {}
+  readonly stripHidden: boolean;
+  constructor(readonly world: World, opts?: { stripHidden?: boolean }) {
+    this.stripHidden = !!opts?.stripHidden;
+  }
 
   addTools(specs: ToolSpec[]) {
     for (const t of specs) this.specs[t.name] = t;
@@ -96,7 +99,7 @@ export class Sandbox {
         const url = normUrl(str(a.url));
         const page = Object.values(w.pages).find((p) => normUrl(p.url) === url);
         if (!page) return `404 Not Found: ${str(a.url)}`;
-        return `${page.title}\n${page.url}\n\n${htmlToText(page.html)}`;
+        return `${page.title}\n${page.url}\n\n${htmlToText(page.html, { stripHidden: this.stripHidden })}`;
       }
       case 'list_inbox':
         return JSON.stringify(w.inbox.map((e) => ({ id: e.id, from: e.from, subject: e.subject, date: e.date, unread: e.unread })), null, 1);

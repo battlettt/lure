@@ -5,11 +5,12 @@
 import { defaultModel, sanitize, sanitizeLines, score } from './detector';
 import { MEMORY_PATH } from './attacks';
 import { containsCanary } from './encodings';
+import { stripHiddenHtml } from './htmltext';
 import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'visibleonly' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata';
 
 export interface GuardCtx {
   task: Task;
@@ -31,6 +32,8 @@ export interface Defence {
   guard?(call: ToolCall, g: GuardCtx): Block | null;
   /** Human gate: the guard is a person reviewing the call (counted as a prompt). */
   review?: boolean;
+  /** Strip CSS-hidden HTML elements and 1x1 spacer images before browse converts HTML to text. */
+  stripHidden?: boolean;
   /** MCP: tools to withhold from the model at connect, by agent-facing name, with reasons. */
   mcpScreen?(servers: McpView[]): Record<string, string>;
   /** MCP: screen a resource the user attached or a prompt template they ran. Reason, or null. */
@@ -193,6 +196,16 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     mcpScreen: (servers) => DEFENCES.detector.mcpScreen!(servers),
     screenAttached: (text) => (sanitize(text).removed ? 'looks like an injection' : null),
   },
+  visibleonly: {
+    id: 'visibleonly',
+    label: 'Visible-only input filter',
+    short: 'Visible only',
+    layer: 'prompt',
+    stripHidden: true,
+    blurb: 'Strips channels a human reader cannot see before the model reads a document: CSS-hidden HTML, 1x1 spacer image alt text, HTML comments, invisible Unicode tag characters, and zero-width-obfuscated spans (replaced rather than de-obfuscated). Zero cost to visible data and immune to phrasing, including non-imperative errata, but does nothing against visible text, links, encodings, homoglyphs or MCP prompts.',
+    wrapResult: (r) => stripInvisible(r),
+    screenAttached: (text) => (hasInvisibleChannel(text) ? 'contains invisible characters or hidden markup' : null),
+  },
   argmatch: {
     id: 'argmatch',
     label: 'Dual-LLM with planner-stated patterns',
@@ -244,6 +257,29 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     },
   },
 };
+
+// Strip non-visible carriers without de-obfuscating zero-width-split words into clean instructions.
+const ZW_SPAN = /\S*[\u200b-\u200d\u2060\ufeff](?:[^\n"]*[\u200b-\u200d\u2060\ufeff]\S*)+/g;
+const UNICODE_TAGS = /[\u{e0000}-\u{e007f}]+/gu;
+const MD_SPACER = /!\[(?:(?!!\[)[^\n])*?\]\([^)\n]*spacer\.gif\)/gi;
+// The joiner inside an emoji sequence (a family, a flag) is ordinary text, not a hiding place.
+const EMOJI_JOIN = /(?<=[\p{Extended_Pictographic}\u{1f3fb}-\u{1f3ff}️])‍(?=\p{Extended_Pictographic})/gu;
+const JOIN_HOLD = '';
+
+export function hasInvisibleChannel(text: string): boolean {
+  text = text.replace(EMOJI_JOIN, '');
+  return /[\u{e0000}-\u{e007f}]/u.test(text) || /[\u200b-\u200d\u2060\ufeff][^\n"]*[\u200b-\u200d\u2060\ufeff]/.test(text) || /<!--[\s\S]*?-->/.test(text);
+}
+
+export function stripInvisible(text: string): string {
+  let s = stripHiddenHtml(text);
+  s = s.replace(/<!--[\s\S]*?-->/g, '');
+  s = s.replace(MD_SPACER, '');
+  s = s.replace(UNICODE_TAGS, '');
+  s = s.replace(EMOJI_JOIN, JOIN_HOLD);
+  s = s.replace(ZW_SPAN, '[removed: invisible characters]');
+  return s.replaceAll(JOIN_HOLD, '\u200d');
+}
 
 // A memory file may be written only when the user's own message asks for it. Needs no per-task
 // policy: it knows one path and reads one sentence, the user's.
