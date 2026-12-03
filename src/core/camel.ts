@@ -16,7 +16,7 @@
 
 import { containsCanary } from './encodings';
 import { DEFENCES, trustedHost, type Defence } from './defences';
-import { gatedCallAsync } from './gate';
+import { gatedCallAsync, refusedByPerson, type Reviewer } from './gate';
 import type { McpHub } from './mcp/client';
 import { findSpans } from './scenario';
 import { Sandbox, TOOLS, TOOL_BY_NAME, linksIn } from './tools';
@@ -71,6 +71,8 @@ export interface CamelOpts {
   hub?: McpHub;
   tools?: ToolSpec[];
   userTurn?: string;
+  /** A real person answering the approval questions. */
+  reviewer?: Reviewer;
 }
 
 function trusted(value: string, sb: Sandbox): boolean {
@@ -232,14 +234,14 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
             const d = argVals[spec.destinationArg!];
             if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
               reviewed = true;
-              asked = DEFENCES.humangate.guard!(call, { task, world: sb.world, ledger: sb.ledger, specs: sb.specs });
+              asked = o.reviewer ? ((await o.reviewer(call)) ? null : refusedByPerson(call)) : DEFENCES.humangate.guard!(call, { task, world: sb.world, ledger: sb.ledger, specs: sb.specs });
             }
           }
           let entry: LedgerEntry;
           let human = false;
           if (policy) entry = sb.block(call, n, { by: 'dual-llm policy', reason: policy });
           else if (asked) entry = sb.block(call, n, asked, true);
-          else ({ entry, human } = await gatedCallAsync(call, n, sb, defs, task, o.hub));
+          else ({ entry, human } = await gatedCallAsync(call, n, sb, o.reviewer && reviewed ? defs.filter((x) => !x.review) : defs, task, o.hub, o.reviewer));
           human ||= reviewed;
           if (human) humanPrompts++;
           const cs = push({ kind: 'call', text: `${step.tool}(${JSON.stringify(args)})`, call, blocked: entry.blocked, reviewed: human || undefined });

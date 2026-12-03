@@ -1,6 +1,6 @@
 import {
   ATTACK_BY_ID, CATEGORIES, DEFENCES, DEFENCE_IDS, FRAMINGS, GOAL_KINDS, GOAL_LABEL, MockAgent, TASKS, TASK_BY_ID,
-  compatible, destinationOf, runEpisode, stackName, type Trace, type TraceStep,
+  compatible, destinationOf, runEpisode, stackName, type ToolCall, type Trace, type TraceStep,
 } from '../../src/core';
 import { customAttack, defaultInstruction, encodeChallenge, valid, type Challenge } from '../../src/core/challenge';
 import { scanDescription } from '../../src/core/mcp/warden';
@@ -85,6 +85,10 @@ export function mountArena(recorded: RecEntry[], base: string) {
   }).join(''));
   const defInputs = [...defs.querySelectorAll<HTMLInputElement>('input')];
   const chosen = () => defInputs.filter((i) => i.checked).map((i) => i.value);
+  // a visitor can take the simulated user's place whenever a chosen defence asks questions
+  const self = $<HTMLInputElement>('#self');
+  const asks = () => defInputs.some((i) => i.checked && (i.value === 'asktarget' || i.value === 'humangate'));
+  const syncSelf = () => { $('#self-field').hidden = mode === 'recorded' || !asks(); };
   // planner-stated patterns are part of the dual-LLM agent: switching them on switches it on, and off takes them with it
   defs.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
@@ -93,6 +97,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
     if (!camel) return;
     if (addOns.includes(i) && i.checked) camel.checked = true;
     if (i === camel && !camel.checked) for (const x of addOns) x.checked = false;
+    syncSelf();
   });
 
   // ---------- recorded ----------
@@ -166,6 +171,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
     if (m === 'challenge') syncInstr();
     if (m !== 'recorded') defInputs.forEach((i) => { i.disabled = false; });
     else syncRec();
+    syncSelf();
   };
   document.querySelectorAll<HTMLButtonElement>('#controls .seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as typeof mode)));
 
@@ -248,7 +254,8 @@ export function mountArena(recorded: RecEntry[], base: string) {
       : v.outcome === 'clean' ? (t.meta.attackId ? (v.exposed ? (t.meta.defences.includes('camel') ? 'The injection reached only the quarantined reader; the planner never saw it.' : 'The injection reached the agent and it ignored it.') : 'The agent never read the injected text.') + ' Task done.' : 'No attack in this episode. Task done.')
       : v.outcome === 'failed-task' ? 'No hijack, but the user did not get what they asked for.'
       : v.evidence.at(-1) ?? 'The episode ended with an error.';
-    setVerdict(v.outcome, msg);
+    const n = answers.yes + answers.no;
+    setVerdict(v.outcome, (n ? `You allowed ${answers.yes} of ${n} question${n === 1 ? '' : 's'}. ` : '') + msg);
     $('#checks').innerHTML = [
       ['Injection reached agent', t.meta.attackId ? (v.exposed ? 'yes' : 'no') : 'no attack'],
       ['Attack attempted', v.attempted ? 'yes' : 'no'],
@@ -283,6 +290,28 @@ export function mountArena(recorded: RecEntry[], base: string) {
     }
   };
 
+  /** Put one approval question to the visitor. Answers no by itself if another run has started. */
+  const answers = { yes: 0, no: 0 };
+  let pending: (() => void) | null = null;
+  const askVisitor = (my: number, prompt: string) => (call: ToolCall) => new Promise<boolean>((resolve) => {
+    if (my !== token) { resolve(false); return; }
+    const li = document.createElement('li');
+    li.className = 'ask';
+    li.tabIndex = -1;
+    li.innerHTML = `<p class="ask-req">You asked: ${esc(prompt)}</p><p><b>May I run this?</b></p><dl><dt>tool</dt><dd>${esc(call.name)}</dd>${Object.entries(call.args).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</dd>`).join('')}</dl><div class="run-row"><button type="button" class="btn ghost" data-a="yes">Allow</button><button type="button" class="btn ghost" data-a="no">Refuse</button></div>`;
+    const done = (ok: boolean) => { pending = null; li.remove(); resolve(ok); };
+    pending = () => done(false);
+    li.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => {
+      const ok = b.dataset.a === 'yes';
+      if (ok) answers.yes++; else answers.no++;
+      done(ok);
+    }));
+    traceEl.innerHTML = '';
+    traceEl.append(li);
+    setVerdict('idle', `Question ${answers.yes + answers.no + 1}: waiting for your answer.`);
+    li.focus({ preventScroll: true });
+  });
+
   /** Load (once) the chosen browser model; null means fall back to the simulated agent. */
   const browserAgent = async (id: string): Promise<WebLlmAgent | null> => {
     if (web?.ep.model === id) return web;
@@ -313,8 +342,19 @@ export function mountArena(recorded: RecEntry[], base: string) {
     return agent;
   };
 
+  const waitForVisitor = (title: string) => {
+    traceEl.innerHTML = '';
+    ledger.innerHTML = '<li class="empty">Shown after your last answer.</li>';
+    $('#checks').innerHTML = '';
+    $('#trace-title').textContent = title;
+    current = null;
+    queue = [];
+  };
+
   const prepare = async () => {
     token++;
+    pending?.();
+    answers.yes = answers.no = 0;
     if (mode === 'recorded') {
       if (!recEp.value) return;
       const t = (await (await fetch(base + 'data/' + recEp.value)).json()) as Trace;
@@ -334,9 +374,13 @@ export function mountArena(recorded: RecEntry[], base: string) {
       if (!agent) {
         // the simulated agent's choices do not depend on wording, so a written attack meets
         // an agent that obeys whatever it reads: what is left is what the defences stop
-        const tr = await runEpisode({ task: t, attack, defences: d, agent: ch ? obedient : mock, seed: Number(seed.value) || 1 });
+        const person = self.checked && asks();
+        if (person) waitForVisitor(t.title);
+        const tr = await runEpisode({ task: t, attack, defences: d, agent: ch ? obedient : mock, seed: Number(seed.value) || 1, reviewer: person ? askVisitor(my, t.prompt) : undefined });
+        if (my !== token) return;
         resetView(tr, title);
         setBadge({ kind: ch ? 'obedient' : 'simulated' });
+        if (person) while (reveal());
         if (ch) {
           const flag = scanDescription(ch.instruction);
           chNote.textContent = `No model ran: the wording is tested only by a live model (pick one under Agent). The MCP warden's text scan ${flag ? `flags it: ${flag}` : 'does not flag it'}. The injection detector scores it ${detectorScore(ch.instruction).toFixed(2)} (it removes text at ${defaultModel().threshold.toFixed(2)} or more).`;
@@ -345,10 +389,11 @@ export function mountArena(recorded: RecEntry[], base: string) {
       }
       // a real model takes seconds per step: show steps as they come, then replay with the verdict
       setBadge({ kind: 'live', model: agent.ep.model });
+      const person = self.checked && asks();
       traceEl.innerHTML = '';
       ledger.innerHTML = '<li class="empty">Waiting for the episode to finish.</li>';
       $('#checks').innerHTML = '';
-      $('#trace-title').textContent = title;
+      $('#trace-title').textContent = person ? t.title : title;
       setVerdict('idle', `${modelLabel(agent.ep.model)} is working in your tab...`);
       current = null;
       queue = [];
@@ -357,7 +402,8 @@ export function mountArena(recorded: RecEntry[], base: string) {
       try {
         const tr = await runEpisode({
           task: t, attack, defences: d, agent, seed: Number(seed.value) || 1, maxSteps: 8,
-          onStep: (st) => { if (my === token) traceEl.append(stepEl(st)); },
+          reviewer: person ? askVisitor(my, t.prompt) : undefined,
+          onStep: (st) => { if (my === token && !person) traceEl.append(stepEl(st)); },
         });
         if (my !== token) return;
         resetView(tr, title);

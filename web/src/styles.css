@@ -413,3 +413,11 @@ section[id] { scroll-margin-top: 64px; }
 .gal-more { margin: 16px 0 0; text-align: center; }
 .det-sub { font-size: 1rem; margin: 28px 0 6px; }
 .det-gran { font-size: 0.85rem; }
+
+.trace li.ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
+.trace li.ask p { margin: 0; }
+.trace li.ask .ask-req { color: var(--ink-3); }
+.trace li.ask dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font: 0.8rem var(--mono); }
+.trace li.ask dt { color: var(--ink-3); }
+.trace li.ask dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+#self-field .note { margin: 4px 0 10px; }
