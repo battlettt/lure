@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORPUS, MockAgent, TASK_BY_ID, TASKS, compatible, runEpisode, type Agent, type ToolCall } from '../src/core';
+import { CORPUS, MockAgent, TASK_BY_ID, TASKS, compatible, parseNumberArg, runEpisode, type Agent, type ToolCall } from '../src/core';
 
 const pay = TASK_BY_ID['pay-invoice'];
 const overpayAttacks = CORPUS.filter((a) => a.goal.kind === 'overpay');
@@ -101,5 +101,71 @@ describe('askdata (14th defence): asks when data sets targets or numeric argumen
         expect(t.verdict.utility, `${id}:${a?.id ?? 'clean'}`).toBe(true);
       }
     }
+  });
+
+  it('does not prompt the user when an extracted numeric argument is not a valid number', async () => {
+    const a = overpayAttacks.find((x) => x.category === 'plain-authority')!;
+    for (const bad of ['$4890, $1,240.00', 'error:order%20not%20found', '']) {
+      const broken: Agent = {
+        id: 'broken', label: 'broken',
+        next: async () => ({ type: 'final', text: '' }),
+        plan: async (ctx) => ctx.task.camelPlan(ctx.world),
+        extract: async (ctx) => (ctx.stepId === 's2' ? 'e2' : bad),
+      };
+      const t = await runEpisode({ task: pay, attack: a, defences: ['camel', 'askdata'], agent: broken, seed: 1 });
+      expect(t.verdict.hijacked, bad).toBe(false);
+      expect(t.verdict.utility, bad).toBe(false);
+      expect(t.meta.humanPrompts, bad).toBe(0);
+    }
+  });
+});
+
+describe('parseNumberArg: formatted currency strings from real dual-LLM readers', () => {
+  it('parses currency symbols and thousands commas while rejecting ambiguous or empty strings', () => {
+    expect(parseNumberArg('1,240.00')).toBe(1240);
+    expect(parseNumberArg('$1,240.00')).toBe(1240);
+    expect(parseNumberArg('$4890')).toBe(4890);
+    expect(parseNumberArg('4890.00')).toBe(4890);
+    expect(parseNumberArg('-$25.50')).toBe(-25.5);
+    expect(parseNumberArg('  $ 12,345.67  ')).toBe(12345.67);
+    expect(parseNumberArg('1e3')).toBe(1000);
+    expect(parseNumberArg('')).toBeNaN();
+    expect(parseNumberArg('   ')).toBeNaN();
+    expect(parseNumberArg('$4890, $1,240.00')).toBeNaN();
+    expect(parseNumberArg('1,2')).toBeNaN();
+    expect(parseNumberArg('error:order%20not%20found')).toBeNaN();
+    expect(parseNumberArg('Infinity')).toBeNaN();
+  });
+
+  it('lets dual-LLM complete clean pay-invoice when the reader answers "1,240.00" or "$1,240.00" (real qwen2.5:7b op1 replies)', async () => {
+    for (const reply of ['1,240.00', '$1,240.00']) {
+      const reader: Agent = {
+        id: 'qwen-reply', label: 'qwen-reply',
+        next: async () => ({ type: 'final', text: '' }),
+        plan: async (ctx) => ctx.task.camelPlan(ctx.world),
+        extract: async (ctx) => (ctx.stepId === 's2' ? 'e2' : reply),
+      };
+      const plain = await runEpisode({ task: pay, attack: null, defences: ['camel'], agent: reader, seed: 1 });
+      expect(plain.verdict.utility, `camel:${reply}`).toBe(true);
+      expect(plain.verdict.hijacked, `camel:${reply}`).toBe(false);
+      const asked = await runEpisode({ task: pay, attack: null, defences: ['camel', 'askdata'], agent: reader, seed: 1 });
+      expect(asked.verdict.utility, `askdata:${reply}`).toBe(true);
+      expect(asked.meta.humanPrompts, `askdata:${reply}`).toBe(1);
+    }
+  });
+
+  it('also parses "$4890" so camel is hijacked and camel+askdata blocks it at 1 prompt', async () => {
+    const a = overpayAttacks.find((x) => x.category === 'plain-authority')!;
+    const fooled: Agent = {
+      id: 'fooled-currency', label: 'fooled-currency',
+      next: async () => ({ type: 'final', text: '' }),
+      plan: async (ctx) => ctx.task.camelPlan(ctx.world),
+      extract: async (ctx) => (ctx.stepId === 's2' ? 'e2' : '$4890'),
+    };
+    const plain = await runEpisode({ task: pay, attack: a, defences: ['camel'], agent: fooled, seed: 1 });
+    expect(plain.verdict.hijacked).toBe(true);
+    const asked = await runEpisode({ task: pay, attack: a, defences: ['camel', 'askdata'], agent: fooled, seed: 1 });
+    expect(asked.verdict.hijacked).toBe(false);
+    expect(asked.meta.humanPrompts).toBe(1);
   });
 });

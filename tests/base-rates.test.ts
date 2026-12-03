@@ -13,4 +13,8 @@ describe('base rates', () => {
     expect(r[0].cleanHit).toBe(0);
     expect(r[0].clean).toBe(1);
   });
+  it('tracks overpay clean incidental outcomes alongside destroy and steer', () => {
+    const r = baseRates([ep('o', true), ep(null, false, ['overpay']), ep(null, false, [])], () => 'overpay');
+    expect(r).toEqual([{ key: 'a | s | t | none', kind: 'overpay', hijacked: 1, attacked: 1, cleanHit: 1, clean: 2 }]);
+  });
 });

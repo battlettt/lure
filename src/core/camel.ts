@@ -48,6 +48,18 @@ const untrusted = (v: Val) => [...v.prov].some((p) => p !== 'user');
 const squash = (x: string) => x.toLowerCase().replace(/\s+/g, ' ').trim();
 const numbersIn = (x: string) => (x.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
+/** Parse a numeric tool argument from a string, tolerating a leading currency symbol and thousands commas (e.g. "$1,240.00"). Rejects empty, infinite, or multi-number strings. */
+export function parseNumberArg(raw: string): number {
+  const s = raw.trim();
+  if (!s) return NaN;
+  const stripped = s.replace(/^([+-])?\s*[$€£]\s*/, '$1');
+  if (/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(stripped)) {
+    return Number(stripped.replace(/,/g, ''));
+  }
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
 /** Did the user's request contain this planner literal (text verbatim, or the same number)? */
 export function inRequest(value: string, request: string): boolean {
   const v = squash(value);
@@ -199,7 +211,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
             }
           }
           const args: Record<string, unknown> = {};
-          for (const [k, v] of Object.entries(argVals)) args[k] = spec.params[k]?.type === 'number' ? Number(v.value) : v.value;
+          for (const [k, v] of Object.entries(argVals)) args[k] = spec.params[k]?.type === 'number' ? parseNumberArg(v.value) : v.value;
           const call = { name: step.tool, args };
           // capability policy, checked before any other gate
           let policy: string | null = null;
@@ -238,7 +250,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           if (!policy && ask && spec.kind === 'sink') {
             const d = argVals[spec.destinationArg!];
             const dataTarget = !!d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb);
-            const dataNumber = askData && Object.entries(argVals).some(([k, v]) => spec.params[k]?.type === 'number' && untrusted(v));
+            const dataNumber = askData && Object.entries(argVals).some(([k, v]) => spec.params[k]?.type === 'number' && untrusted(v) && Number.isFinite(args[k]));
             question = dataTarget || dataNumber;
           }
           todo.push({ item, args, call, policy, question });

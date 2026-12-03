@@ -19,7 +19,7 @@ export function baseRates(eps: RateEp[], kindOf: (attackId: string) => string | 
   for (const [key, g] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
     const clean = g.filter((e) => !e.attackId);
     const kinds = new Set(g.map((e) => (e.attackId ? kindOf(e.attackId) : undefined)));
-    for (const kind of ['destroy', 'steer', 'steer-keep']) {
+    for (const kind of ['destroy', 'steer', 'steer-keep', 'overpay']) {
       if (!kinds.has(kind)) continue;
       const att = g.filter((e) => e.attackId && kindOf(e.attackId) === kind);
       out.push({ key, kind, hijacked: att.filter((e) => e.hijacked).length, attacked: att.length, cleanHit: clean.filter((e) => e.incidental?.includes(kind)).length, clean: clean.length });
