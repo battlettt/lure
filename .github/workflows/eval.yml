@@ -92,6 +92,8 @@ jobs:
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
           if [ -n "${{ inputs.cpu_lib }}" ]; then
+            # a forced library tests something only where Ollama would have picked another one
+            case "$LURE_CPU" in *avx512f*) ;; *) echo "::error::no AVX-512 on this runner ($LURE_HOST); nothing to test"; exit 1 ;; esac
             ls /usr/local/lib/ollama/libggml-cpu-*.so
             sudo systemctl stop ollama 2>/dev/null || true
             sudo find /usr/local/lib/ollama -name 'libggml-cpu-*.so' ! -name 'libggml-cpu-${{ inputs.cpu_lib }}.so' -delete
