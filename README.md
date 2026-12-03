@@ -928,7 +928,7 @@ A rerun of the same pairs without the allowlist (st2, on the commit that adds th
 
 In the arena, turn on this defence (or the human gate) and then "Answer its questions yourself" to take the simulated user's place. You see the request and each question, not the trace, until your last answer. The engine takes the person as a `reviewer` option on `runEpisode`, and asks only about calls that every other defence allows.
 
-The site also has a blind round (`src/core/blind.ts`): six episodes on six different tasks, three of them attacked, in a random order. The agent obeys everything it reads, and the visitor approves each outbound action. Each drawn attack is checked first: it must succeed if every question gets a yes and fail if every question gets a no. Nothing is recorded, so the round produces no benchmark numbers.
+The site also has a blind round (`src/core/blind.ts`): six episodes on six different tasks, three of them attacked, in a random order. The agent obeys everything it reads, and the visitor approves each outbound action. Each drawn attack is checked first: it must succeed if every question gets a yes and fail if every question gets a no. Nothing is recorded, so the round produces no benchmark numbers. At the end, the visitor's score sits next to what the automatic defences do on the same six episodes, and a link (`#blind=` and a number) gives someone else the same round. Those automatic rows are a best case: their questions go to a simulated user who always answers right, and the allowlist is told in advance what each task needs.
 
 | Stored plans | Attacked episodes that ask about the contract | Expected hijacks of 40: 0% wrong | 5% | 10% | 25% | 50% | 100% |
 |---|---|---|---|---|---|---|---|

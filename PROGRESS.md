@@ -145,3 +145,5 @@ DONE: a visitor can answer the approval questions (reviewer option in src/core/g
 DONE: blind round on the site (src/core/blind.ts, web/src/blind.ts, tests/blind.test.ts; 186 tests). at1 to at3 still running. NEXT: fold them in; 3B on a Xeon 6975P-C with flags recorded.
 
 hs7 47025152291 and hs8 47025156417 running (3B none, clean-downloads-named, corpus 2.2.0, flags recorded, code c1e68aea): only useful for the 6975P-C question if a runner is a Xeon 6975P-C. c1e68aea CI green and live.
+
+hs7 (EPYC 9V74, zen4 library) 0/40; hs8 (Xeon 6975P-C, AMX, sapphirerapids library) 27/40, same as hs4 in 52/52. AMX or that library is the leading suspect for the 3B split, not shown. TEST RUNNING: ax1 to ax6 (3B, cpu_lib=icelake, cpu_need=amx_tile): 47032486494 47032490703 47032494622 47032498113 (failed at once, no AMX) 47032501984 47032505777. Prediction 0/40; counts only if flags show amx_tile AND the log shows libggml-cpu-icelake.so. Blind round: automatic-defence table and share link done, 187 tests.

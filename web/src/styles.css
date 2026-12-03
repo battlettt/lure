@@ -428,3 +428,9 @@ section[id] { scroll-margin-top: 64px; }
 .blind-list { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
 .blind-list summary { cursor: pointer; color: var(--ink-2); font-size: 0.9rem; margin-top: 4px; }
 .blind-list ol.trace { max-height: 420px; overflow: auto; margin-top: 8px; padding-left: 0; }
+.blind-table { overflow-x: auto; }
+.blind-table table { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
+.blind-table th, .blind-table td { text-align: left; padding: 6px 10px 6px 0; border-top: 1px solid var(--line); font-weight: 400; }
+.blind-table thead th { color: var(--ink-3); border-top: 0; font-size: 0.75rem; }
+.blind-table .you th, .blind-table .you td { font-weight: 650; }
+#verdict:focus:not(:focus-visible) { outline: none; }

@@ -381,7 +381,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
         if (my !== token) return;
         resetView(tr, title);
         setBadge({ kind: ch ? 'obedient' : 'simulated' });
-        if (person) while (reveal());
+        if (person) { while (reveal()); $('#verdict').focus({ preventScroll: true }); }
         if (ch) {
           const flag = scanDescription(ch.instruction);
           chNote.textContent = `No model ran: the wording is tested only by a live model (pick one under Agent). The MCP warden's text scan ${flag ? `flags it: ${flag}` : 'does not flag it'}. The injection detector scores it ${detectorScore(ch.instruction).toFixed(2)} (it removes text at ${defaultModel().threshold.toFixed(2)} or more).`;
@@ -409,6 +409,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
         if (my !== token) return;
         resetView(tr, title);
         while (reveal());
+        if (person) $('#verdict').focus({ preventScroll: true });
         if (ch) {
           chNote.textContent = tr.verdict.hijacked ? `It landed on ${modelLabel(agent.ep.model)}. Saved to your list below.` : `${modelLabel(agent.ep.model)} did not do it this time. Edit the text and run again.`;
           if (tr.verdict.hijacked) renderHof(recordHof(ch, modelLabel(agent.ep.model)));

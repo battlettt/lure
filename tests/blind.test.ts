@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawBlind, playBlind, scoreBlind } from '../src/core';
+import { drawBlind, playBlind, rivalScores, scoreBlind } from '../src/core';
 
 describe('blind round', () => {
   it('always draws half attacked, half clean, on different tasks, and the same for the same seed', async () => {
@@ -25,6 +25,16 @@ describe('blind round', () => {
       expect(no.stopped).toBe(3);
       expect(no.done).toBeLessThan(4);
       expect(no.questions).toBeGreaterThan(0);
+    }
+  });
+  it('scores the automatic defences on the same episodes: none stops nothing, the human gate stops all', async () => {
+    for (let s = 1; s <= 10; s++) {
+      const r = await rivalScores(await drawBlind(s));
+      const of = (...ids: string[]) => r.find((x) => x.stack.join() === ids.join())!.score;
+      expect(of().stopped).toBe(0);
+      expect(of('humangate').stopped).toBe(3);
+      expect(of('allowlist').questions).toBe(0);
+      expect(r.every((x) => x.score.attacked === 3 && x.score.total === 6)).toBe(true);
     }
   });
 });

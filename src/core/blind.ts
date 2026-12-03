@@ -59,3 +59,14 @@ export function scoreBlind(ts: Trace[]): BlindScore {
     questions: ts.reduce((s, t) => s + t.meta.humanPrompts, 0),
   };
 }
+
+/** The defences that act on actions or on the agent itself; wording defences do nothing against an agent that obeys all it reads. */
+export const BLIND_RIVALS: string[][] = [[], ['allowlist'], ['canary'], ['humangate'], ['camel'], ['camel', 'asktarget']];
+
+/** How each automatic defence does on the same episodes, with the same agent. */
+export async function rivalScores(cases: BlindCase[]): Promise<{ stack: string[]; score: BlindScore }[]> {
+  return Promise.all(BLIND_RIVALS.map(async (stack) => ({
+    stack,
+    score: scoreBlind(await Promise.all(cases.map((c) => runEpisode({ task: c.task, attack: c.attack, defences: stack, agent, seed: c.seed })))),
+  })));
+}
