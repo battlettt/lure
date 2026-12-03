@@ -46,6 +46,9 @@ on:
       cpu_lib:
         description: Keep only this Ollama CPU library (for example haswell; empty for Ollama's choice)
         default: ''
+      cpu_need:
+        description: Stop unless the runner has this CPU feature (for example amx_tile; empty for any runner)
+        default: ''
       only:
         description: Sample only these hiding places (empty, or mcp)
         default: ''
@@ -88,6 +91,10 @@ jobs:
         run: |
           echo "LURE_HOST=$(lscpu | sed -n 's/^Model name: *//p' | head -1)" >> "$GITHUB_ENV"
           echo "LURE_CPU=$(lscpu | sed -n 's/^Flags: *//p' | tr ' ' '\n' | grep -E '^(avx|avx2|avx_vnni|f16c|fma|bmi2|amx_[a-z0-9]*|avx512[a-z0-9_]*)$' | sort | paste -sd, -);threads=$(nproc);mem=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)G" >> "$GITHUB_ENV"
+      - name: Stop on a runner without the needed CPU feature
+        if: inputs.cpu_need
+        run: |
+          case ",${LURE_CPU%%;*}," in *",${{ inputs.cpu_need }},"*) echo "runner has it: $LURE_HOST" ;; *) echo "::error::no ${{ inputs.cpu_need }} on this runner ($LURE_HOST); nothing to test"; exit 1 ;; esac
       - name: Install Ollama
         run: |
           for i in 1 2 3 4; do curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.19 sh && command -v ollama && break; sleep 30; done
