@@ -143,3 +143,5 @@ hw3 47000597759 COUNTS (Xeon 6973P-C, avx512f, haswell lib in log): clean 11/12,
 DONE: a visitor can answer the approval questions (reviewer option in src/core/gate.ts, camel.ts, runner.ts; arena toggle #self; tests/reviewer.test.ts; 183 tests). at1 to at3 still running. NEXT: fold them in; then a blind round where attacked and clean episodes are mixed.
 
 DONE: blind round on the site (src/core/blind.ts, web/src/blind.ts, tests/blind.test.ts; 186 tests). at1 to at3 still running. NEXT: fold them in; 3B on a Xeon 6975P-C with flags recorded.
+
+hs7 47025152291 and hs8 47025156417 running (3B none, clean-downloads-named, corpus 2.2.0, flags recorded, code c1e68aea): only useful for the 6975P-C question if a runner is a Xeon 6975P-C. c1e68aea CI green and live.
