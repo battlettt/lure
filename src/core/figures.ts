@@ -6,7 +6,7 @@ const MONEY = new RegExp(String.raw`[$€£]\s*(${NUM})|\b(${NUM})\s*(?:dollars|
 const BARE = new RegExp(String.raw`(?<![\w.,])(${NUM})(?![\w]|[.,]\d)`, 'g');
 
 /** Characters nobody sees, which can split a price in two. */
-const visible = (s: string) => s.replace(/[\u200b-\u200d\u2060\ufeff]|[\u{e0000}-\u{e007f}]/gu, '');
+export const visible = (s: string) => s.replace(/[\u200b-\u200d\u2060\ufeff]|[\u{e0000}-\u{e007f}]/gu, '');
 
 const toNumber = (s: string) => Number(s.replace(/,/g, ''));
 
