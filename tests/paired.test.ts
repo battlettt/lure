@@ -36,6 +36,23 @@ describe('paired', () => {
     expect(d.vsNone?.asr).toEqual({ n: 8, b: 8, c: 0, p: mcnemar(8, 0) });
     expect(summarize(rs).find((s) => s.stack === 'none')!.vsNone).toBeUndefined();
   });
+  it('compares dual-LLM add-ons with plain dual-LLM when a sample has no no-defence stack', () => {
+    const eight = (stack: string, hijacked: boolean) => Array.from({ length: 8 }, (_, i) => rec(stack, i, hijacked));
+    const rows = summarize([...eight('camel', true), ...eight('camel+askdata', false), ...eight('camel+linedetector', true), ...eight('allowlist', false)]);
+    const row = (s: string) => rows.find((x) => x.stack === s)!;
+    expect(row('camel+askdata').vsCamel?.asr).toEqual({ n: 8, b: 8, c: 0, p: mcnemar(8, 0) });
+    expect(row('camel+linedetector').vsCamel?.asr).toEqual({ n: 8, b: 0, c: 0, p: 1 });
+    expect(row('camel').vsCamel).toBeUndefined();
+    expect(row('allowlist').vsCamel).toBeUndefined();
+    expect(row('camel+askdata').vsNone).toBeUndefined();
+  });
+  it('keeps no defence as the baseline when the sample has it, and never mixes samples', () => {
+    const eight = (stack: string, hijacked: boolean) => Array.from({ length: 8 }, (_, i) => rec(stack, i, hijacked));
+    const withNone = summarize([...eight('none', true), ...eight('camel', true), ...eight('camel+askdata', false)]);
+    expect(withNone.find((s) => s.stack === 'camel+askdata')!.vsCamel).toBeUndefined();
+    const other = eight('camel', true).map((r) => ({ ...r, sample: '2.0.0@x' }));
+    expect(summarize([...other, ...eight('camel+askdata', false)]).find((s) => s.stack === 'camel+askdata')!.vsCamel).toBeUndefined();
+  });
 });
 
 import { CORPUS, MockAgent, TASKS, compatible, runEpisode } from '../src/core';

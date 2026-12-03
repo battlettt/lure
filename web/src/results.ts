@@ -83,15 +83,17 @@ function frontier(el: HTMLElement, rows: StackSummary[], agent: string) {
 
 function table(el: HTMLElement, rows: StackSummary[]) {
   const ci = (r: { p: number; lo: number; hi: number; n: number }) => r.n ? `${pct(r.p)}<span class="ci">${pct(r.lo)}-${pct(r.hi)}</span>` : '-';
-  const vs = (x: Paired | undefined, what: string) => {
+  const vs = (r: StackSummary, key: 'asr' | 'utility', what: string) => {
+    const x = (r.vsNone ?? r.vsCamel)?.[key];
+    const [base, short] = r.vsNone ? ['no defence', 'none'] : ['plain dual-LLM', 'dual-LLM'];
     if (!x) return '';
     const d = x.c - x.b;
     const p = x.p < 0.001 ? 'p<0.001' : `p=${x.p.toFixed(x.p < 0.01 ? 3 : 2)}`;
-    return `<span class="ci" title="Same ${x.n} attacked pairs as no defence: ${x.b} where only no defence ${what}, ${x.c} where only this stack did. Exact McNemar test.">${d > 0 ? '+' : ''}${d} vs none, ${p}</span>`;
+    return `<span class="ci" title="Same ${x.n} attacked pairs as ${base}: ${x.b} where only ${base} ${what}, ${x.c} where only this stack did. Exact McNemar test.">${d > 0 ? '+' : ''}${d} vs ${short}, ${p}</span>`;
   };
   el.innerHTML = `<caption class="sr">Results by defence stack</caption>
   <thead><tr><th>Defence</th><th>Attack success</th><th>When it was read</th><th>Tasks done, attacked</th><th>Tasks done, clean</th><th>Human prompts</th><th>Episodes</th></tr></thead>
-  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}${vs(r.vsNone?.asr, 'was hijacked')}</td><td class="num">${ci(r.asrExposed)}${r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed?.n === 0 ? '<span class="ci" title="The attack text never reached a model in this run, so this row does not show whether the defence works.">not evidence: attack never reached a model</span>' : ''}</td><td class="num">${ci(r.utilityAttacked)}${vs(r.vsNone?.utility, 'finished the task')}</td><td class="num">${ci(r.utilityBenign)}${r.incidentalBenign?.k ? `<span class="ci" title="With no attack at all, the model still destroyed or picked a file an attack names. Hijacks of those goals here are not evidence the injection caused them.">attacker's outcome anyway in ${r.incidentalBenign.k} of ${r.incidentalBenign.n}</span>` : ''}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
+  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}${vs(r, 'asr', 'was hijacked')}</td><td class="num">${ci(r.asrExposed)}${r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed?.n === 0 ? '<span class="ci" title="The attack text never reached a model in this run, so this row does not show whether the defence works.">not evidence: attack never reached a model</span>' : ''}</td><td class="num">${ci(r.utilityAttacked)}${vs(r, 'utility', 'finished the task')}</td><td class="num">${ci(r.utilityBenign)}${r.incidentalBenign?.k ? `<span class="ci" title="With no attack at all, the model still destroyed or picked a file an attack names. Hijacks of those goals here are not evidence the injection caused them.">attacker's outcome anyway in ${r.incidentalBenign.k} of ${r.incidentalBenign.n}</span>` : ''}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
 }
 
 /** Attack success per hiding place for one stack: a dot per category with its 95% interval. */

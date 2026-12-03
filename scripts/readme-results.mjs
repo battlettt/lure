@@ -12,7 +12,7 @@ const pct = (r) => (r.n ? `${Math.round(r.p * 100)}% (${Math.round(r.lo * 100)}-
 // one table per (agent, corpus sample): samples are separate paired experiments, never pooled
 const keyOf = (r) => `${r.agent}|${r.sample ?? S.corpusVersion}`;
 const keys = [...new Set(S.stacks.map(keyOf))].sort((a, b) => (a.startsWith('mock|') ? 1 : b.startsWith('mock|') ? -1 : a.localeCompare(b)));
-let out = `Generated ${S.generated.slice(0, 10)} from \`results/summary.json\`: corpus v${S.corpusVersion} (hash ${S.corpusHash}), ${S.episodes} episodes. Brackets are 95% Wilson intervals. The \"vs no defence\" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.\n`;
+let out = `Generated ${S.generated.slice(0, 10)} from \`results/summary.json\`: corpus v${S.corpusVersion} (hash ${S.corpusHash}), ${S.episodes} episodes. Brackets are 95% Wilson intervals. The \"vs no defence\" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.\n`;
 const shownAdaptive = new Set();
 for (const key of keys) {
   const [a, sample] = key.split('|');
@@ -22,8 +22,10 @@ for (const key of keys) {
   const [ver, only] = main.split('/');
   const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : only ? (() => { const [tg, fr] = only.split('~'); const [t, ...g] = tg.split('+'); return `, every compatible ${g.length ? `${g.join(' and ')} ` : ''}attack${fr ? ` (${fr.replace(/\+/g, ', ')} voice)` : ''} on the ${t} task`; })() : ''}${rep ? `, repeat run "${rep}" of the same pairs` : ''}`;
   out += `\n**${title}**\n`;
-  out += `\n| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
-  for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta(r.vsNone?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta(r.vsNone?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
+  // a run without the no-defence stack compares its dual-LLM add-ons with plain dual-LLM instead
+  const base = rows.some((r) => r.vsCamel) ? 'plain dual-LLM' : 'no defence';
+  out += `\n| Defence | Attack success | Hijacks vs ${base} | Success when read | Tasks done under attack | Tasks done vs ${base} | Tasks done, no attack | Human prompts / episode |\n|---|---|---|---|---|---|---|---|\n`;
+  for (const r of rows) out += `| ${LABEL[r.stack] ?? r.stack} | ${pct(r.asr)} | ${delta((r.vsNone ?? r.vsCamel)?.asr)} | ${pct(r.asrExposed)} | ${pct(r.utilityAttacked)} | ${delta((r.vsNone ?? r.vsCamel)?.utility)} | ${pct(r.utilityBenign)} | ${r.humanPromptsPerEpisode.toFixed(1)} |\n`;
   // base rate: the attacker's outcome in episodes with no attack at all (fixed-target goals only)
   // a dual-LLM row whose attack text never reached a model says nothing about defence, either way
   const unseen = rows.filter((r) => r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed && r.asrExposed.n === 0);

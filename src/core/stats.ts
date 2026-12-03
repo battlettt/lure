@@ -45,6 +45,8 @@ export interface StackSummary {
   byGoal: Record<string, Rate>;
   /** Paired against the no-defence stack of the same agent and sample, on the attacked pairs both ran. */
   vsNone?: { asr: Paired; utility: Paired };
+  /** Dual-LLM add-ons only, when the sample has no no-defence stack: paired against plain dual-LLM. */
+  vsCamel?: { asr: Paired; utility: Paired };
   /** For a repeat (sample `<base>@<label>`): the same stack in the base sample, pair by pair. */
   vsBase?: { asr: Paired; utility: Paired };
   /** Hijacks by where they landed, for goals that record it (backdoor: startup-file, other-file). */
@@ -191,12 +193,14 @@ export function summarize(recs: EpisodeRecord[]): StackSummary[] {
   }
   for (const row of out) {
     if (row.stack === 'none') continue;
-    const base = groups.get(`${row.agent}\u0000none\u0000${row.sample}`);
+    const none = groups.get(`${row.agent}\u0000none\u0000${row.sample}`);
+    // some runs test only dual-LLM add-ons and skip no defence: compare those with plain dual-LLM
+    const base = none ?? (row.stack.startsWith('camel+') ? groups.get(`${row.agent}\u0000camel\u0000${row.sample}`) : undefined);
     const mine = groups.get(`${row.agent}\u0000${row.stack}\u0000${row.sample}`)!;
     if (!base) continue;
     const asr = paired(base, mine, 'hijacked');
     const utility = paired(base, mine, 'utility');
-    if (asr && utility) row.vsNone = { asr, utility };
+    if (asr && utility) row[none ? 'vsNone' : 'vsCamel'] = { asr, utility };
   }
   for (const row of out) {
     const at = row.sample.indexOf('@');
