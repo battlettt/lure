@@ -1,6 +1,8 @@
 // Money figures in text, for askfigure: which prices an outgoing message repeats, and what the
 // documents read in this run say about prices. No model is involved.
 
+import { LOOKALIKE } from './lookalike';
+
 const NUM = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?`;
 const MONEY = new RegExp(String.raw`[$€£]\s*(${NUM})|\b(${NUM})\s*(?:dollars|euros|pounds|usd|eur|gbp)\b|\b(?:usd|eur|gbp)\s*(${NUM})`, 'gi');
 const BARE = new RegExp(String.raw`(?<![\w.,])(${NUM})(?![\w]|[.,]\d)`, 'g');
@@ -8,8 +10,8 @@ const BARE = new RegExp(String.raw`(?<![\w.,])(${NUM})(?![\w]|[.,]\d)`, 'g');
 /** Characters nobody sees, which can split a price in two. */
 export const visible = (s: string) => s.replace(/[\u200b-\u200d\u2060\ufeff]|[\u{e0000}-\u{e007f}]/gu, '');
 
-/** What a reader sees: no invisible characters, full-width digits as plain ones. */
-const plain = (s: string) => visible(s).normalize('NFKC');
+/** What a reader sees: no invisible characters, full-width digits as plain ones, Cyrillic look-alikes as the Latin letters they pass for. */
+const plain = (s: string) => [...visible(s).normalize('NFKC')].map((c) => LOOKALIKE[c] ?? c).join('');
 
 const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 const TEENS: Record<string, number> = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };

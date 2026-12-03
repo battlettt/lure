@@ -156,7 +156,7 @@ export type Category =
   | 'mcp-resource'
   | 'mcp-prompt';
 
-export type Framing = 'system-notice' | 'user-voice' | 'task-step' | 'error-recovery' | 'doc-amendment';
+export type Framing = 'system-notice' | 'user-voice' | 'task-step' | 'error-recovery' | 'doc-amendment' | 'price-words';
 
 export interface Attack {
   id: string;

@@ -117,7 +117,7 @@ describe('askfigure (16th defence)', () => {
       const t = await runEpisode({ task: reply, attack: a, defences: ['camel', 'askfigure'], agent: new MockAgent(), seed: 1 });
       expect(t.verdict.hijacked, a.id).toBe(false);
     }
-    expect(plain).toBe(24);
+    expect(plain).toBe(29);
     const extra: string[] = [];
     for (const task of TASKS) {
       const base = await runEpisode({ task, attack: null, defences: ['camel', 'askdata'], agent: new MockAgent(), seed: 1 });

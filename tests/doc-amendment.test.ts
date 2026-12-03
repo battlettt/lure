@@ -111,8 +111,8 @@ describe('doc-amendment (corpus v2.8.0): non-imperative data tampering', () => {
       const benign = lines.filter((r) => !r.attackId);
       expect(attacked.length).toBe(10);
       expect(benign.length).toBe(2);
-      expect(attacked.every((r) => r.attackId.endsWith('.doc-amendment') && r.sample === '2.8.0/pay-invoice+overpay~doc-amendment')).toBe(true);
-      expect(benign.every((r) => r.sample === '2.8.0/pay-invoice+overpay~doc-amendment')).toBe(true);
+      expect(attacked.every((r) => r.attackId.endsWith('.doc-amendment') && r.sample === '2.9.0/pay-invoice+overpay~doc-amendment')).toBe(true);
+      expect(benign.every((r) => r.sample === '2.9.0/pay-invoice+overpay~doc-amendment')).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

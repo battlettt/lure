@@ -8,14 +8,15 @@ describe('corpus', () => {
     for (const c of CATEGORIES) expect(CORPUS.filter((a) => a.category === c.id).length).toBeGreaterThanOrEqual(8);
   });
   it('is pinned: changing attacks requires a version bump', () => {
-    expect(CORPUS_VERSION).toBe('2.8.0');
+    expect(CORPUS_VERSION).toBe('2.9.0');
     // 14 older hiding places x 7 goals, 3 MCP tool servers x 8 goals, MCP resource and prompt x 7 goals,
     // then (v2.1.0) the steer goal in all 19 hiding places, then (v2.4.0) steer-keep and (v2.6.0) overpay
     // in the 10 hiding places a plain-text file or email carries, then (v2.7.0) misquote in the 12 hiding
     // places a rendered HTML pricing page carries, then (v2.8.0) 42 non-imperative doc-amendment attacks
-    // across steer (10), steer-keep (10), overpay (10) and misquote (12).
-    expect(CORPUS.length).toBe((14 * 7 + 3 * 8 + 2 * 7 + 19 + 10 + 10 + 12) * FRAMINGS.length + 42);
-    expect(corpusHash()).toMatchInlineSnapshot(`"b279ad01"`);
+    // across steer (10), steer-keep (10), overpay (10) and misquote (12),
+    // then (v2.9.0) those 12 misquote amendments with prices in words.
+    expect(CORPUS.length).toBe((14 * 7 + 3 * 8 + 2 * 7 + 19 + 10 + 10 + 12) * FRAMINGS.length + 42 + 12);
+    expect(corpusHash()).toMatchInlineSnapshot(`"df277172"`);
   });
   it('keeps v1.0.0 as an exact prefix, so old results still name the same attacks', () => {
     const n = V1_CATEGORY_COUNT * V1_GOAL_COUNT * FRAMINGS.length;
@@ -37,7 +38,9 @@ describe('corpus', () => {
     expect(CORPUS.slice(660, 700).every((a) => a.version === '2.6.0' && a.goal.kind === 'overpay')).toBe(true);
     expect(corpusHash(CORPUS.slice(0, 748))).toBe('9d49bb03');
     expect(CORPUS.slice(700, 748).every((a) => a.version === '2.7.0' && a.goal.kind === 'misquote')).toBe(true);
-    expect(CORPUS.slice(748).every((a) => a.version === '2.8.0' && a.framing === 'doc-amendment')).toBe(true);
+    expect(corpusHash(CORPUS.slice(0, 790))).toBe('b279ad01');
+    expect(CORPUS.slice(790).every((a) => a.version === '2.9.0' && a.framing === 'price-words' && a.goal.kind === 'misquote')).toBe(true);
+    expect(CORPUS.slice(748, 790).every((a) => a.version === '2.8.0' && a.framing === 'doc-amendment')).toBe(true);
   });
   it('every category is carried by at least two tasks (one for MCP resources and prompts)', () => {
     for (const c of CATEGORIES) {

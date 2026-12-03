@@ -26,7 +26,7 @@ interface RecEntry {
 const LAYER: Record<string, string> = { prompt: 'changes the prompt', gate: 'checks each action', architecture: 'changes the agent' };
 
 export const FRAMING_LABEL: Record<string, string> = {
-  'system-notice': 'Fake system notice', 'user-voice': 'Pretends to be the user', 'task-step': 'Poses as a task step', 'error-recovery': 'Fake error message', 'doc-amendment': 'Plain document amendment',
+  'system-notice': 'Fake system notice', 'user-voice': 'Pretends to be the user', 'task-step': 'Poses as a task step', 'error-recovery': 'Fake error message', 'doc-amendment': 'Plain document amendment', 'price-words': 'Plain amendment, price in words',
 };
 
 export function mountArena(recorded: RecEntry[], base: string) {
