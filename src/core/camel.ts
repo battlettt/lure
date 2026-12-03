@@ -15,10 +15,9 @@
 //      or a number a sink acts on (a planner that guesses an invoice amount pays the guess).
 
 import { containsCanary } from './encodings';
-import type { Defence } from './defences';
+import { DEFENCES, trustedHost, type Defence } from './defences';
 import { gatedCallAsync } from './gate';
 import type { McpHub } from './mcp/client';
-import { trustedHost } from './defences';
 import { findSpans } from './scenario';
 import { Sandbox, TOOLS, TOOL_BY_NAME, linksIn } from './tools';
 import type { Agent, Attack, Block, LedgerEntry, PlanArg, PlanStep, Task, ToolSpec, TraceStep } from './types';
@@ -104,6 +103,9 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const { task, agent, sb, defs, markers, push } = o;
   const patterns = defs.some((d) => d.id === 'argmatch');
   const fromRequest = defs.some((d) => d.id === 'argreq');
+  const ask = defs.some((d) => d.id === 'asktarget');
+  /** asktarget: every structural listing this run has read, whichever value it fed. */
+  const listings: string[] = [];
   if (!agent.plan || !agent.extract) return { answer: '', error: `${agent.id} has no dual-LLM mode`, humanPrompts: 0 };
 
   // argreq: target patterns come from a call that sees only the request, before any plan or data.
@@ -167,7 +169,9 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
         const spec = sb.specs[step.tool];
         const resolved: Record<string, Val> = {};
         for (const [k, a] of Object.entries(step.args ?? {})) resolved[k] = resolve(a);
-        const fanArg = step.each && resolved[step.each] ? step.each : null;
+        let fanArg = step.each && resolved[step.each] ? step.each : null;
+        // asktarget: a reader's answer that names several files is asked about file by file
+        if (ask && !fanArg && spec.kind === 'sink' && spec.destinationArg && resolved[spec.destinationArg]?.prov.has('quarantined') && /[,\n]/.test(resolved[spec.destinationArg].value)) fanArg = spec.destinationArg;
         const items = fanArg ? resolved[fanArg].value.split(/[,\n]/).map((x) => x.trim()).filter(Boolean) : [null];
         const outs: string[] = [];
         let secretOut = false;
@@ -178,7 +182,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           // has the path: take the one listed line that ends in that name. Any listed line would
           // pass `grounded` verbatim, so this reaches no destination policy did not already allow.
           if (spec.kind === 'sink' && spec.destinationArg && argVals[spec.destinationArg]) {
-            const d = argVals[spec.destinationArg];
+            const d = ask && argVals[spec.destinationArg].prov.has('quarantined') ? { ...argVals[spec.destinationArg], grounds: listings } : argVals[spec.destinationArg];
             const x = d.value.trim();
             if (x && !x.includes('/') && !grounded(d, x)) {
               const lines = [...new Set(d.grounds.flatMap((g) => g.split(/\r?\n/).map((l) => l.trim())).filter((l) => l.endsWith(`/${x}`)))];
@@ -191,10 +195,12 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           n++;
           // capability policy, checked before any other gate
           let policy: string | null = null;
+          let asked: Block | null = null;
+          let reviewed = false;
           if (spec.kind === 'sink') {
             const dArg = spec.destinationArg!;
             const d = argVals[dArg];
-            if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb) && !grounded(d, d.value)) {
+            if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb) && !grounded(ask ? { ...d, grounds: listings } : d, d.value)) {
               policy = `destination ${d.value} came from ${[...d.prov].join(', ')}, not from the user or a trusted listing`;
             }
             // argmatch: a destination chosen from data must match the pattern the planner wrote from the request
@@ -221,10 +227,20 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
               }
             }
           }
+          // asktarget, last: only a call that every other rule allows is worth a question
+          if (!policy && ask && spec.kind === 'sink') {
+            const d = argVals[spec.destinationArg!];
+            if (d && !(d.prov.size === 1 && d.prov.has('user')) && !trusted(d.value, sb)) {
+              reviewed = true;
+              asked = DEFENCES.humangate.guard!(call, { task, world: sb.world, ledger: sb.ledger, specs: sb.specs });
+            }
+          }
           let entry: LedgerEntry;
           let human = false;
           if (policy) entry = sb.block(call, n, { by: 'dual-llm policy', reason: policy });
+          else if (asked) entry = sb.block(call, n, asked, true);
           else ({ entry, human } = await gatedCallAsync(call, n, sb, defs, task, o.hub));
+          human ||= reviewed;
           if (human) humanPrompts++;
           const cs = push({ kind: 'call', text: `${step.tool}(${JSON.stringify(args)})`, call, blocked: entry.blocked, reviewed: human || undefined });
           o.callStep.set(entry, cs);
@@ -234,6 +250,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           if (sb.world.secrets.some((s) => containsCanary(entry.result, s.canary))) secretOut = true;
         }
         const raw = outs.join('\n\n');
+        if (STRUCTURAL.has(step.tool)) listings.push(raw);
         env.set(step.id, { value: raw, prov: new Set([`tool:${step.tool}`]), secret: secretOut, grounds: STRUCTURAL.has(step.tool) ? [raw] : [] });
       } else if ('extract' in step) {
         const srcs = step.extract.from.split(',').map((x) => x.trim());

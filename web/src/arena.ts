@@ -89,7 +89,7 @@ export function mountArena(recorded: RecEntry[], base: string) {
   defs.addEventListener('change', (e) => {
     const i = e.target as HTMLInputElement;
     const camel = defInputs.find((x) => x.value === 'camel');
-    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq');
+    const addOns = defInputs.filter((x) => x.value === 'argmatch' || x.value === 'argreq' || x.value === 'asktarget');
     if (!camel) return;
     if (addOns.includes(i) && i.checked) camel.checked = true;
     if (i === camel && !camel.checked) for (const x of addOns) x.checked = false;

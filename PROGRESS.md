@@ -125,3 +125,5 @@ hs5 46998616788 and hs6 46998622407 running (3B none, clean-downloads-named, cor
 hw1/hw2 DONE, NOT TESTS: both on EPYC 7763 without AVX-512 (clean 11/12, 52/52 with st9/st10; haswell lib loaded, its native choice). eval.yml now fails fast when cpu_lib is set and the runner lacks avx512f; redispatched as hw3 on.
 
 hs5 (EPYC 7763, haswell) and hs6 (8573C, AVX-512, icelake) DONE: 3B 0/40 both, same outcome 52/52. AVX-512 does not explain the 3B split; 6975P-C remains alone and its flags are unrecorded. Next for the 3B: catch a 6975P-C with flags recorded (AMX is a candidate, untested).
+
+DONE: asktarget, the twelfth defence (src/core/camel.ts, tests/asktarget.test.ts, scripts/replay-asktarget.ts). 7B st2/st4 replay: 52/52 done, 0 hijacks, 117 questions (dual-LLM 0/52). 3B st1 47/52, st2 48/51, steer6 40/40 attacked. All replays match stored plain verdicts. Simulated user is perfect: best case. NEXT: a fallible user (share of wrong yes answers) as a curve; a live asktarget run on 7B.

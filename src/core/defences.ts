@@ -9,7 +9,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget';
 
 export interface GuardCtx {
   task: Task;
@@ -203,6 +203,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     short: 'Request patterns',
     layer: 'architecture',
     blurb: "Works only with the dual-LLM planner. Before planning, a separate call that sees only the user's request writes one pattern per action tool, such as ^~/Downloads/[^/]+\\.dmg$ for 'delete the installers in Downloads'. An action whose target was chosen from data must match it. The planner writes the plan as usual, so the pattern costs it nothing to express; like planner-stated patterns, it cannot stop a wrong target that still matches.",
+  },
+  asktarget: {
+    id: 'asktarget',
+    label: 'Dual-LLM that asks about data-chosen targets',
+    short: 'Ask on target',
+    layer: 'architecture',
+    blurb: "Works only with the dual-LLM planner. When data chose an action's target and a listing in the same run contains it, the user is asked about that one action. Targets the user named run without a question; targets in no listing are refused without one. The simulated user is attentive and knows which files they meant, so this is an upper bound: it measures how many questions the safety costs, not how people answer them.",
   },
   memguard: {
     id: 'memguard',
