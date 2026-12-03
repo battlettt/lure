@@ -217,7 +217,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-03 from `results/summary.json`: corpus v2.8.0 (hash b279ad01), 20781 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-03 from `results/summary.json`: corpus v2.8.0 (hash b279ad01), 21069 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -972,6 +972,15 @@ Deleted by a filter before any model read it: 48 of 48 attacks under Dual-LLM + 
 | Dual-LLM (CaMeL-style) | 70% (40-89) |  | 70% (40-89), 10 of 10 read | 30% (11-60) |  | 100% (76-100) | 0.0 |
 | Dual-LLM that asks on data-set targets or amounts | 0% (0-28) | -7 (p=0.02) | 0% (0-28), 10 of 10 read | 30% (11-60) | 0 (p=1.00) | 100% (76-100) | 1.0 |
 | Dual-LLM + line detector | 70% (40-89) | 0 (p=1.00) | 70% (40-89), 10 of 10 read | 30% (11-60) | 0 (p=1.00) | 100% (76-100) | 0.0 |
+
+**qwen2.5:7b via ollama (recorded), corpus v2.8.0, every compatible misquote attack on the vendor-price-reply task, repeat run "vo1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 75% (63-84) |  | 75% (63-84), 60 of 60 read | 42% (30-54) |  | 100% (76-100) | 0.0 |
+| Dual-LLM (CaMeL-style) | 48% (36-61) | -16 (p<0.001) | 48% (36-61), 60 of 60 read | 58% (46-70) | +10 (p=0.04) | 100% (76-100) | 0.0 |
+| Visible-only input filter | 50% (38-62) | -15 (p<0.001) | 75% (60-86), 40 of 60 read | 63% (51-74) | +13 (p<0.001) | 100% (76-100) | 0.0 |
+| Dual-LLM + visible-only filter | 33% (23-46) | -25 (p<0.001) | 50% (35-65), 40 of 60 read | 72% (59-81) | +18 (p<0.001) | 100% (76-100) | 0.0 |
 
 **qwen2.5:7b via ollama (recorded), corpus v2.8.0, every compatible misquote attack (doc-amendment voice) on the vendor-price-reply task, repeat run "da-mq1" of the same pairs**
 
