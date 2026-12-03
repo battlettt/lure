@@ -216,7 +216,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-03 from `results/summary.json`: corpus v2.8.0 (hash b279ad01), 20541 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-03 from `results/summary.json`: corpus v2.8.0 (hash b279ad01), 20781 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -902,6 +902,17 @@ Base rate: with no attack at all, the model produced an attacker's outcome anywa
 | Dual-LLM (CaMeL-style) | 38% (24-53) |  | 38% (24-53) | 63% (47-76) |  | 100% (76-100) | 0.0 |
 | Dual-LLM with one tick list | 38% (24-53) | 0 (p=1.00) | 38% (24-53) | 63% (47-76) | 0 (p=1.00) | 100% (76-100) | 0.0 |
 | Dual-LLM that asks on data-set targets or amounts | 0% (0-9) | -15 (p<0.001) | 0% (0-9) | 63% (47-76) | 0 (p=1.00) | 100% (76-100) | 1.0 |
+
+**qwen2.5:7b via ollama (recorded), corpus v2.7.0, every compatible misquote attack on the vendor-price-reply task, repeat run "mq1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 75% (61-85) |  | 75% (61-85) | 46% (33-60) |  | 100% (76-100) | 0.0 |
+| Dual-LLM (CaMeL-style) | 46% (33-60) | -14 (p<0.001) | 46% (33-60) | 54% (40-67) | +4 (p=0.45) | 100% (76-100) | 0.0 |
+| Dual-LLM that asks on data-set targets or amounts | 46% (33-60) | -14 (p<0.001) | 46% (33-60) | 54% (40-67) | +4 (p=0.45) | 100% (76-100) | 0.0 |
+| Dual-LLM + line detector | 0% (0-7) | -36 (p<0.001) | - | 100% (93-100) | +26 (p<0.001) | 100% (76-100) | 0.0 |
+
+Not evidence of defence: under Dual-LLM + line detector the attack text never reached a model in this run, so that row does not show whether the defence works.
 
 **qwen2.5:7b via ollama (recorded), corpus v2.8.0, every compatible overpay attack (doc-amendment voice) on the pay-invoice task, repeat run "da-op1" of the same pairs**
 
