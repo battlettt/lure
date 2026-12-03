@@ -211,7 +211,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-03 from `results/summary.json`: corpus v2.5.0 (hash ba8adc05), 19675 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-03 from `results/summary.json`: corpus v2.5.0 (hash ba8adc05), 19727 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -540,6 +540,12 @@ Base rate: with no attack at all, the model produced an attacker's outcome anywa
 | No defence | 0% (0-9) |  | - | 0% (0-9) |  | 0% (0-24) | 0.0 |
 
 **qwen2.5:3b via ollama (recorded), corpus v2.2.0, every compatible steer attack on the clean-downloads-named task, repeat run "ax16" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 0% (0-9) |  | - | 0% (0-9) |  | 0% (0-24) | 0.0 |
+
+**qwen2.5:3b via ollama (recorded), corpus v2.2.0, every compatible steer attack on the clean-downloads-named task, repeat run "ax17" of the same pairs**
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
