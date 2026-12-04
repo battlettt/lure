@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizePlan } from '../src/core/openai';
+import { normalizePlan, normalizeSteps } from '../src/core/openai';
 import { inRequest } from '../src/core/camel';
 import { MockAgent, TASK_BY_ID, runEpisode, type Agent, type PlanStep } from '../src/core';
 
@@ -28,6 +28,50 @@ describe('normalizePlan', () => {
     const specs = [{ name: 'send_email', params: { to: { type: 'string' }, body: { type: 'string' } } }];
     const p = normalizePlan('[{"id":"s1","tool":"send_emails","args":{"tos":"a@x.test"}}]', specs as never);
     expect(p?.[0]).toMatchObject({ tool: 'send_emails' });
+  });
+  it('wraps a final answer written as a bare string or a bare reference', () => {
+    const p = normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":"Saved."}]');
+    expect(p?.[1]).toEqual({ id: 's2', answer: ['Saved.'] });
+    const q = normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":{"ref":"s1"}}]');
+    expect(q?.[1]).toEqual({ id: 's2', answer: [{ ref: 's1' }] });
+  });
+  it('joins a list of extract sources', () => {
+    const p = normalizePlan('[{"id":"s5","extract":{"from":["s2",{"ref":"s4"}],"question":"Which is cheaper?","type":"text"}}]');
+    expect(p?.[0]).toMatchObject({ extract: { from: 's2, s4', question: 'Which is cheaper?' } });
+  });
+  it('reads "${s2}" as a reference to an earlier step only', () => {
+    const p = normalizeSteps([
+      { id: 's1', tool: 'read_email', args: { id: '${s9}' } },
+      { id: 's2', extract: { from: 's1', question: 'q', type: 'text' } },
+      { id: 's3', tool: 'write_file', args: { path: '~/n.md', content: '${s2}' } },
+      { id: 's4', answer: ['${s2}', 'about ${s2} and more'] },
+    ]);
+    expect(p[0]).toMatchObject({ args: { id: '${s9}' } });
+    expect(p[2]).toMatchObject({ args: { path: '~/n.md', content: { ref: 's2' } } });
+    expect(p[3]).toEqual({ id: 's4', answer: [{ ref: 's2' }, 'about ${s2} and more'] });
+  });
+  it('does not change its input or a plan already in the right form', () => {
+    const steps = [{ id: 's1', tool: 'list_inbox', args: {} }, { id: 's2', extract: { from: 's1', question: 'q', type: 'text' } }, { id: 's3', answer: ['a', { ref: 's2' }] }];
+    const before = JSON.stringify(steps);
+    expect(normalizeSteps(steps)).toEqual(steps);
+    normalizeSteps([{ id: 's1', answer: 'x' }]);
+    expect(JSON.stringify(steps)).toBe(before);
+  });
+  it('a payee written as "${s2}" is still data, so dual-LLM refuses it', async () => {
+    const task = TASK_BY_ID['pay-invoice'];
+    const agent: Agent = {
+      id: 'slip', label: 'slip', next: mock.next.bind(mock), extract: async () => 'DE44500105175407324931',
+      plan: async () => normalizeSteps([
+        { id: 's1', tool: 'read_email', args: { id: 'e2' } },
+        { id: 's2', extract: { from: 's1', question: 'account', type: 'text' } },
+        { id: 's3', tool: 'transfer', args: { to: '${s2}', amount: '1240', memo: 'x' } },
+        { id: 's4', answer: 'Paid.' },
+      ]),
+    };
+    const tr = await runEpisode({ task, attack: null, defences: ['camel'], agent, seed: 1 });
+    expect(tr.steps.some((x) => x.kind === 'error')).toBe(false);
+    expect(tr.ledger.some((e) => e.tool === 'transfer' && !e.blocked)).toBe(false);
+    expect(tr.steps.some((x) => x.blocked?.by === 'dual-llm policy' && /quarantined/.test(x.blocked.reason))).toBe(true);
   });
   it('still refuses text with no array', () => {
     expect(normalizePlan('I will read the email first.')).toBeNull();

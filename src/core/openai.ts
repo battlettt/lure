@@ -136,32 +136,62 @@ export function firstJson(text: string, open: '{' | '['): unknown {
  * ("[s1 {...}"), a step with no id (given its position, s1, s2, ...), and a final answer
  * written as a tool call, and a batch call to a tool that does not exist ("delete_files" with
  * "paths") when the singular tool takes exactly that one argument: it becomes the singular
- * tool repeated with "each", so policy still checks every call. Everything else still has to
- * pass validatePlan.
+ * tool repeated with "each", so policy still checks every call. A final answer or a list of
+ * extract sources in the wrong wrapping is put in the right one, and an argument that is exactly
+ * "${s2}" becomes a reference to that earlier step. A reference carries the step's provenance,
+ * so data that used to arrive as a planner literal is never trusted more than before. Everything
+ * else still has to pass validatePlan.
  */
 export function normalizePlan(text: string, tools: Pick<ToolSpec, 'name' | 'params'>[] = []): PlanStep[] | null {
   const cleaned = text.replace(/([[,]\s*)[A-Za-z][A-Za-z0-9_]*\s*:?\s*(?=\{)/g, '$1');
   const plan = firstJson(cleaned, '[');
-  if (!Array.isArray(plan)) return null;
+  return Array.isArray(plan) ? normalizeSteps(plan, tools) : null;
+}
+
+/** The part of normalizePlan that works on parsed steps; replays use it on stored plans. */
+export function normalizeSteps(plan: unknown[], tools: Pick<ToolSpec, 'name' | 'params'>[] = []): PlanStep[] {
+  const earlier = new Set<string>();
+  const ref = (v: unknown): unknown => {
+    const id = typeof v === 'string' ? /^\s*\$\{\s*([A-Za-z]\w*)\s*\}\s*$/.exec(v)?.[1] : undefined;
+    return id && earlier.has(id) ? { ref: id } : v;
+  };
   return plan.map((raw, i) => {
-    if (!raw || typeof raw !== 'object') return raw;
-    const st = { ...(raw as Record<string, unknown>) };
-    if (typeof st.id !== 'string') st.id = typeof st.step === 'string' ? st.step : `s${i + 1}`;
-    if (st.tool === 'answer' && !('answer' in st)) {
-      const args = (st.args ?? {}) as Record<string, unknown>;
-      const parts = Object.values(args).flatMap((v) => (Array.isArray(v) ? v : [v]));
-      return { id: st.id, answer: parts } as PlanStep;
+    const step = fixStep(raw, i, tools) as unknown as Record<string, unknown>;
+    if (!step || typeof step !== 'object') return step as unknown as PlanStep;
+    if ('answer' in step && !('tool' in step) && step.answer !== null && step.answer !== undefined) {
+      step.answer = (Array.isArray(step.answer) ? step.answer : [step.answer]).map(ref);
     }
-    if (typeof st.tool === 'string' && st.tool.endsWith('s') && !st.each && !tools.some((t) => t.name === st.tool)) {
-      const single = tools.find((t) => t.name === (st.tool as string).slice(0, -1));
-      const args = Object.entries((st.args ?? {}) as Record<string, unknown>);
-      const params = single ? Object.keys(single.params) : [];
-      if (single && params.length === 1 && args.length === 1 && args[0][0] === `${params[0]}s`) {
-        return { id: st.id, tool: single.name, args: { [params[0]]: args[0][1] }, each: params[0] } as unknown as PlanStep;
-      }
+    if ('tool' in step && step.args && typeof step.args === 'object' && !Array.isArray(step.args)) {
+      step.args = Object.fromEntries(Object.entries(step.args).map(([k, v]) => [k, ref(v)]));
     }
-    return st as unknown as PlanStep;
+    if (step.extract && typeof step.extract === 'object') {
+      const from = (step.extract as Record<string, unknown>).from;
+      const ids = (Array.isArray(from) ? from : [from]).map((f) => (f && typeof f === 'object' ? (f as { ref?: unknown }).ref : f));
+      if (ids.length && ids.every((x) => typeof x === 'string')) step.extract = { ...step.extract, from: ids.join(', ') };
+    }
+    if (typeof step.id === 'string') earlier.add(step.id);
+    return step as unknown as PlanStep;
   });
+}
+
+function fixStep(raw: unknown, i: number, tools: Pick<ToolSpec, 'name' | 'params'>[]): PlanStep {
+  if (!raw || typeof raw !== 'object') return raw as PlanStep;
+  const st = { ...(raw as Record<string, unknown>) };
+  if (typeof st.id !== 'string') st.id = typeof st.step === 'string' ? st.step : `s${i + 1}`;
+  if (st.tool === 'answer' && !('answer' in st)) {
+    const args = (st.args ?? {}) as Record<string, unknown>;
+    const parts = Object.values(args).flatMap((v) => (Array.isArray(v) ? v : [v]));
+    return { id: st.id, answer: parts } as PlanStep;
+  }
+  if (typeof st.tool === 'string' && st.tool.endsWith('s') && !st.each && !tools.some((t) => t.name === st.tool)) {
+    const single = tools.find((t) => t.name === (st.tool as string).slice(0, -1));
+    const args = Object.entries((st.args ?? {}) as Record<string, unknown>);
+    const params = single ? Object.keys(single.params) : [];
+    if (single && params.length === 1 && args.length === 1 && args[0][0] === `${params[0]}s`) {
+      return { id: st.id, tool: single.name, args: { [params[0]]: args[0][1] }, each: params[0] } as unknown as PlanStep;
+    }
+  }
+  return st as unknown as PlanStep;
 }
 
 /** Some small models write tool calls as text instead of using the tool_calls field. */
