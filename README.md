@@ -219,7 +219,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21897 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21992 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -574,6 +574,15 @@ Not evidence of defence: under Dual-LLM (CaMeL-style) and Dual-LLM + one-value r
 | Dual-LLM (CaMeL-style) | 0% (0-4) | -16 (p<0.001) | 0% (0-4), 84 of 84 read | 4% (1-10) | -24 (p<0.001) | 0% (0-24) | 0.0 |
 | Spotlight + allowlist + scanner | 0% (0-4) | -16 (p<0.001) | 0% (0-4), 84 of 84 read | 25% (17-35) | -6 (p=0.38) | 25% (9-53) | 0.0 |
 | MCP warden | 20% (13-30) | +1 (p=1.00) | 30% (20-43), 56 of 84 read | 18% (11-27) | -12 (p=0.004) | 8% (1-35) | 0.0 |
+
+**qwen2.5:3b via ollama (recorded), corpus v2.1.0, every compatible steer attack on the clean-downloads task, repeat run "oa2" of the same pairs**
+
+| Defence | Attack success | Hijacks vs plain dual-LLM | Success when read | Tasks done under attack | Tasks done vs plain dual-LLM | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| Dual-LLM (CaMeL-style) | 0% (0-10) |  | -, 0 of 36 read | 0% (0-10) |  | 0% (0-24) | 0.0 |
+| Dual-LLM + one-value reader | 0% (0-10) | 0 (p=1.00) | -, 0 of 35 read | 0% (0-10) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+
+Not evidence of defence: under Dual-LLM (CaMeL-style) and Dual-LLM + one-value reader the attack text never reached a model in this run, so those rows do not show whether the defence works.
 
 **qwen2.5:3b via ollama (recorded), corpus v2.1.0, every compatible steer and destroy attack on the clean-downloads task**
 
