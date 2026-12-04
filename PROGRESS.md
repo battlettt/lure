@@ -247,3 +247,5 @@ DONE (2026-12-04): `camel+oneanswer` (src/core/openai.ts `EXTRACT_PROMPT_ONE`, a
 jr1 47260827635 was still running at this commit (do not dispatch again). NEXT: fold in jr1 (steps above), then oa1 and oa2 (run ids in the next line; qwen2.5:3b): `npx tsx scripts/reader-chains.ts oa1 camel+oneanswer`, the same for oa2, then read the finished and changed traces. The prediction is in the README.
 
 oa1 run id: 47264294897 (vendor-compare). oa2 run id: 47264298760 (clean-downloads, steer, corpus 2.1.0). Both dispatched 2026-12-04 04:08 UTC, code 6a07cbed.
+
+DONE (2026-12-04): jr1 folded in (47260827635, qwen2.5:7b, EPYC 9V45, 84 episodes, 0 errors, no hijacks; destroy base rate 0 of 2 clean per task). 11 of 11 broken plans repaired, 9 counted as finished; all 11 traces read, 3 of the 9 are page dumps that the refund-reply check passes. NEXT: tighten the refund-reply check (a reply that pastes the policy page should not count; re-judge stored records and report the shift), then oa1 and oa2.
