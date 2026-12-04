@@ -209,11 +209,15 @@ export class Renderer {
   }
 
   async close(): Promise<void> {
-    if (this.proc.exitCode === null && this.proc.pid) {
+    if (this.proc.exitCode === null && this.proc.signalCode === null && this.proc.pid) {
       const gone = new Promise((r) => this.proc.once('exit', r));
-      this.proc.kill('SIGKILL');
+      const kill = setTimeout(() => this.proc.kill('SIGKILL'), 5000);
+      this.session = '';
+      this.send('Browser.close').catch(() => {});
       await gone;
+      clearTimeout(kill);
     }
-    rmSync(this.dir, { recursive: true, force: true, maxRetries: 5 });
+    // Chrome's helper processes can still be writing here for a moment
+    try { rmSync(this.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* a leftover temp folder is harmless */ }
   }
 }
