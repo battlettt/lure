@@ -24,7 +24,7 @@ const agentFor = (steps: any): Agent => {
 for (const d of fs.readdirSync('results').filter((x) => x.startsWith('ollama_'))) {
   const root = path.join('results', d, 'traces');
   if (!fs.existsSync(root)) continue;
-  for (const dir of fs.readdirSync(root).filter((x) => /^camel(@(mq|da-mq|vo)\d+)?$/.test(x))) {
+  for (const dir of fs.readdirSync(root).filter((x) => /^camel(@(mq|da-mq|vo|pw)\d+)?$/.test(x))) {
     const c: Record<string, { n: number; match: number; hijacked: number; askedHijack: number; bothShown: number; asked: number; live: number; done0: number; done1: number }> = {};
     for (const f of fs.readdirSync(path.join(root, dir)).sort()) {
       const [taskId, attackId, seed] = f.replace('.json', '').split('__');
