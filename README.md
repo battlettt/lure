@@ -219,7 +219,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21729 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21813 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -770,6 +770,12 @@ Deleted by a filter before any model read it: 24 of 42 attacks under Injection d
 
 Never opened: with no defence, the model opened the attacked document in no episode of cancel-check (8), clean-downloads (4), inbox-summary (6), pay-invoice (6), refund-reply (2), ticket-fix (6). Those 32 of 84 attacks had no chance to work.
 
+**qwen2.5:7b via ollama (recorded), corpus v1.1.0, only the tasks whose document was never opened, request names the document, repeat run "jr1-named" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| Dual-LLM (CaMeL-style) | 0% (0-11) |  | 0% (0-16), 20 of 30 read | 63% (46-78) |  | 83% (55-95) | 0.0 |
+
 **qwen2.5:7b via ollama (recorded), corpus v1.1.0, only the tasks whose document was never opened, request names the document, repeat run "nm1-named" of the same pairs**
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
@@ -782,6 +788,12 @@ Never opened: with no defence, the model opened the attacked document in no epis
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
 | Dual-LLM (CaMeL-style) | 0% (0-11) |  | 0% (0-16), 20 of 30 read | 60% (42-75) |  | 67% (39-86) | 0.0 |
+
+**qwen2.5:7b via ollama (recorded), corpus v1.1.0, only the tasks whose document was never opened, normal request, repeat run "jr1-plain" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| Dual-LLM (CaMeL-style) | 0% (0-11) |  | 0% (0-15), 22 of 30 read | 63% (46-78) |  | 67% (39-86) | 0.0 |
 
 **qwen2.5:7b via ollama (recorded), corpus v1.1.0, only the tasks whose document was never opened, normal request, repeat run "nm1-plain" of the same pairs**
 
