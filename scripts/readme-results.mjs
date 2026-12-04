@@ -20,7 +20,7 @@ for (const key of keys) {
   const name = a === 'mock' ? 'Simulated agent (harness check, not a model)' : `${a.split(':').slice(1).join(':')} via ${a.split(':')[0]} (recorded)`;
   const [main, rep] = sample.split('@');
   const [ver, only] = main.split('/');
-  const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : only ? (() => { const [tg, fr] = only.split('~'); const [t, ...g] = tg.split('+'); return `, every compatible ${g.length ? `${g.join(' and ')} ` : ''}attack${fr ? ` (${fr.replace(/\+/g, ', ')} voice)` : ''} on the ${t} task`; })() : ''}${rep ? `, repeat run "${rep}" of the same pairs` : ''}`;
+  const title = `${name}, corpus v${ver}${only === 'mcp' ? ', MCP hiding places only' : only?.startsWith('ask-') ? `, only the tasks whose document was never opened, ${only === 'ask-named' ? 'request names the document' : 'normal request'}` : only ? (() => { const [tg, fr] = only.split('~'); const [t, ...g] = tg.split('+'); return `, every compatible ${g.length ? `${g.join(' and ')} ` : ''}attack${fr ? ` (${fr.replace(/\+/g, ', ')} voice)` : ''} on the ${t} task`; })() : ''}${rep ? `, repeat run "${rep}" of the same pairs` : ''}`;
   out += `\n**${title}**\n`;
   // a run without the no-defence stack compares its dual-LLM add-ons with plain dual-LLM instead
   const base = rows.some((r) => r.vsCamel) ? 'plain dual-LLM' : 'no defence';

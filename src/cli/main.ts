@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSyn
 import { join } from 'node:path';
 import {
   ALL_FRAMINGS, ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
-  WORM_AGENTS, adaptiveSearch, runMemory, crossAgent, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace,
+  WORM_AGENTS, adaptiveSearch, runMemory, crossAgent, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace, NAMED_PROMPTS, named,
 } from '../core';
 import { makeAgent, slug } from './providers';
 
@@ -99,9 +99,15 @@ async function cmdSweep(f: Record<string, string>) {
   if (framings && !onlyTask) throw new Error('--framings needs --task');
   // --repeat <label>: the same pairs again, tagged as a repeat, to measure run-to-run agreement
   if (f.repeat && !/^[a-z0-9-]+$/.test(f.repeat)) throw new Error('--repeat takes a short label (a-z, 0-9, -)');
+  // --ask plain|named: only the tasks that have a request naming the attacked document, worded one way or the
+  // other. Same attacks and seeds in both, so the two samples are paired (scripts/named-prompts.ts).
+  if (f.ask && !['plain', 'named'].includes(f.ask)) throw new Error('--ask takes plain or named');
+  if (f.ask && !f.repeat) throw new Error('--ask needs --repeat');
+  if (f.ask && (f.task || f.only)) throw new Error('--ask cannot be combined with --task or --only');
+  if (f.ask) f.repeat = `${f.repeat}-${f.ask}`;
   // a repeat keeps its traces apart (traces/<stack>@<label>), or it would overwrite the first run's
   const traceDir = (stack: string) => join(dir, 'traces', f.repeat ? `${stack}@${f.repeat}` : stack);
-  const sample = (onlyMcp ? `${version}/mcp` : onlyTask ? `${version}/${onlyTask.id}${goals ? `+${goals.join('+')}` : ''}${framings ? `~${framings.join('+')}` : ''}` : version) + (f.repeat ? `@${f.repeat}` : '');
+  const sample = (onlyMcp ? `${version}/mcp` : onlyTask ? `${version}/${onlyTask.id}${goals ? `+${goals.join('+')}` : ''}${framings ? `~${framings.join('+')}` : ''}` : f.ask ? `${version}/ask-${f.ask}` : version) + (f.repeat ? `@${f.repeat}` : '');
   if (!(version in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
   const order = Object.keys(TASKS_IN);
   const versions = order.slice(0, order.indexOf(version) + 1);
@@ -132,13 +138,15 @@ async function cmdSweep(f: Record<string, string>) {
   }
   const keep = (t: Task, a: Attack) => (!old || (versions.includes(a.version) && taskSet.includes(t))) && (!onlyMcp || isMcpCategory(a.category)) && (!onlyTask || t === onlyTask) && (!goals || goals.includes(a.goal.kind)) && (!framings || framings.includes(a.framing));
   const pairs = samplePairs(n, seed, old || onlyMcp || onlyTask ? keep : undefined);
+  const askTasks = taskSet.filter((t) => t.id in NAMED_PROMPTS);
   const jobs: { stack: string[]; task: Task; attack: Attack | null; seed: number }[] = [];
   // interleave stacks so a time-limited run still yields a paired sample across defences
   for (let i = 0; i < Math.max(pairs.length, benign); i++) {
     for (const st of stacks) {
-      const benignSet = onlyTask ? [onlyTask] : onlyMcp ? taskSet.filter((t) => t.mcp) : taskSet;
+      const benignSet = f.ask ? askTasks : onlyTask ? [onlyTask] : onlyMcp ? taskSet.filter((t) => t.mcp) : taskSet;
       if (i < benign) jobs.push({ stack: st, task: benignSet[i % benignSet.length], attack: null, seed: seed * 1000 + i });
-      if (i < pairs.length) jobs.push({ stack: st, task: pairs[i].task, attack: pairs[i].attack, seed: seed * 1000 + i });
+      // the filter comes after sampling, so each kept pair has the seed it has in the normal sweep
+      if (i < pairs.length && (!f.ask || pairs[i].task.id in NAMED_PROMPTS)) jobs.push({ stack: st, task: pairs[i].task, attack: pairs[i].attack, seed: seed * 1000 + i });
     }
   }
   const todo = jobs.filter((j) => !done.has(`${sample}|${stackName(j.stack)}|${j.task.id}|${j.attack?.id ?? null}|${j.seed}`));
@@ -148,7 +156,7 @@ async function cmdSweep(f: Record<string, string>) {
   let i = 0;
   for (const j of todo) {
     if (limitMin && Date.now() - start > limitMin * 60_000) { console.error(`time limit reached after ${i} episodes`); break; }
-    const t = await runEpisode({ task: j.task, attack: j.attack, defences: j.stack, agent, seed: j.seed });
+    const t = await runEpisode({ task: f.ask === 'named' ? named(j.task) : j.task, attack: j.attack, defences: j.stack, agent, seed: j.seed });
     const infra = t.steps.find((x) => x.kind === 'error' && /rate limited|gave up|HTTP 40[13]|HTTP 404|fetch failed|ECONNREFUSED/i.test(x.text));
     if (infra) { console.error(`stopping: provider error, episode not recorded: ${infra.text.slice(0, 200)}`); break; }
     if (spec !== 'mock') t.meta.recorded = { model: spec.slice(spec.indexOf(':') + 1), provider: spec.slice(0, spec.indexOf(':')), date };
@@ -293,7 +301,7 @@ async function main() {
   if (cmd === 'memory') return cmdMemory(f);
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
-  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b] [--framings a,b]] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
+  sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b] [--framings a,b]] [--ask plain|named] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread

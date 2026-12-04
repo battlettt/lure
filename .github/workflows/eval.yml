@@ -64,6 +64,10 @@ on:
       repeat:
         description: Tag this sweep as a repeat of the same pairs (a short label such as rep2; empty for none)
         default: ''
+      ask_pair:
+        description: Run the sweep twice, with the plain and with the document-naming request (needs repeat)
+        type: boolean
+        default: false
       same_runner:
         description: Run every stack in one job, on one machine (slower; removes hardware as a difference)
         type: boolean
@@ -117,9 +121,12 @@ jobs:
           echo "LURE_MODEL_DIGEST=$(curl -s localhost:11434/api/tags | jq -r --arg m "${{ inputs.ollama_model }}" '.models[] | select(.name==$m) | .digest' | cut -c1-12)" >> "$GITHUB_ENV"
       - name: Sweep
         run: |
-          npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
-            --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
-            --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }} ${{ inputs.task && format('--task {0}', inputs.task) || '' }} ${{ inputs.goals && format('--goals {0}', inputs.goals) || '' }} ${{ inputs.framings && format('--framings {0}', inputs.framings) || '' }} ${{ inputs.repeat && format('--repeat {0}', inputs.repeat) || '' }}
+          run_sweep() {
+            npm run -s lure -- sweep --agent "ollama:${{ inputs.ollama_model }}" --stacks "${{ matrix.stack }}" \
+              --sample "${{ inputs.sample }}" --benign 12 --seed 1 --traces --time-limit "${{ inputs.time_limit }}" \
+              --corpus "${{ inputs.corpus }}" ${{ inputs.fresh && '--fresh' || '' }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }} ${{ inputs.task && format('--task {0}', inputs.task) || '' }} ${{ inputs.goals && format('--goals {0}', inputs.goals) || '' }} ${{ inputs.framings && format('--framings {0}', inputs.framings) || '' }} ${{ inputs.repeat && format('--repeat {0}', inputs.repeat) || '' }} "$@"
+          }
+          if [ "${{ inputs.ask_pair }}" = "true" ]; then run_sweep --ask plain; run_sweep --ask named; else run_sweep; fi
       - name: Print the CPU library Ollama loaded
         if: always()
         run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true

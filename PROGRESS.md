@@ -198,3 +198,7 @@ Corpus v2.9.0 (802 attacks, hash df277172, 7,492 scenarios; v2.8.0 is an exact p
 NEXT: fold in pw1 (run id in the next line: corpus 2.9.0, 24 attacks in two voices, none and camel, one machine, 72 episodes, about an hour). Compare each price-words attack with its doc-amendment twin, check whether the model writes the price in words or turns it into digits, then scripts/replay-askfigure.ts. After that: tasks in the main sweep that no model opens.
 
 pw1 run id: 47229181053 (dispatched 2026-12-03 23:38 UTC, code 977503a6).
+
+DONE (2026-12-04): requests that name the attacked document (src/core/tasks.ts `NAMED_PROMPTS`, `named`; `sweep --ask plain|named`; eval input `ask_pair`; scripts/named-prompts.ts; tests/named-prompts.test.ts; 276 tests). Six tasks, 30 of the 84 v1.1.0 pairs, same seeds as the normal sweep. Corpus and task count unchanged (v2.9.0). Samples are `1.1.0/ask-plain@nm1-plain` and `1.1.0/ask-named@nm1-named`. Checked first from stored traces: release-note on 3B already names its path (the model drops the folder), so it is left out; clean-downloads already has its own named task; readme-tests is opened in cur1.
+pw1 47229181053 was still running at the time of this commit, so it was not folded in.
+NEXT: fold in pw1 (steps in its own entry above), then nm1 on both models: `npx tsx scripts/named-prompts.ts nm1`, check `sameHost`, read the hijacked traces, write the result in the README "named" bullet, report result 17 and the site. Note that a run whose second half hits its time limit is compared only on the pairs both halves ran.
