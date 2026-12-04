@@ -215,7 +215,7 @@ export interface Task {
 
 // ---------- dual-LLM plan language ----------
 
-export type PlanArg = string | number | { ref: string };
+export type PlanArg = string | number | { ref: string } | { join: (string | number | { ref: string })[] };
 
 export type PlanStep =
   | { id: string; tool: string; args: Record<string, PlanArg>; each?: string; /** argmatch: a regex, written from the request, that a data-chosen destination must match. */ match?: string }

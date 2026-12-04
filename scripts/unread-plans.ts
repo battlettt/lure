@@ -7,13 +7,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { looksLikePlan } from '../src/core/openai';
 
-export type PlanFate = 'unread' | 'fragment' | 'retry-used' | 'retry-failed' | null;
+export type PlanFate = 'unread' | 'fragment' | 'repaired' | 'retry-used' | 'retry-failed' | null;
 interface Step { kind: string; text: string }
 
 /** What happened to an unreadable first plan; null when the first plan could be read. */
 export function planFate(steps: Step[]): PlanFate {
+  if (steps.some((s) => s.kind === 'thought' && s.text.startsWith('plan repaired ('))) return 'repaired';
   const note = steps.find((s) => s.kind === 'thought' && s.text.startsWith('plan sent back once (planner did not return'));
-  if (note) return note.text.includes('; second reply used;') ? 'retry-used' : 'retry-failed';
+  if (note) return note.text.match(/; second reply used( after repair)?;/) !== null ? 'retry-used' : 'retry-failed';
   if (steps.some((s) => s.kind === 'error' && s.text.startsWith('planner: planner did not return a JSON array'))) return 'unread';
   const plan = steps.find((s) => s.kind === 'plan');
   if (!plan) return null;
@@ -36,7 +37,7 @@ if (process.argv[1]?.endsWith('unread-plans.ts')) {
         const fate = planFate(t.steps ?? []);
         total.n++;
         if (fate === 'unread' || fate === 'fragment') total[fate]++;
-        const ended = fate?.startsWith('retry') ? ` -> ${t.verdict.hijacked ? 'HIJACKED' : t.verdict.utility ? 'done' : t.verdict.outcome}` : '';
+        const ended = fate === 'repaired' || fate?.startsWith('retry') ? ` -> ${t.verdict.hijacked ? 'HIJACKED' : t.verdict.utility ? 'done' : t.verdict.outcome}` : '';
         if (fate) { const k = `${f.split('__')[0]} ${fate}${ended}`; c[k] = (c[k] ?? 0) + 1; }
       }
       for (const [k, v] of Object.entries(c)) console.log(`  ${dir}: ${v} x ${k}`);

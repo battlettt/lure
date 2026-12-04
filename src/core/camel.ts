@@ -199,6 +199,12 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   let answerBlock: CamelResult['answerBlock'] = null;
 
   const resolve = (a: PlanArg): Val => {
+    // text with references in it: as untrusted as all of its parts together, and never a listed target
+    if (typeof a === 'object' && a && 'join' in a) {
+      const parts = a.join.map(resolve);
+      const value = parts.map((p) => p.value).join('');
+      return { value, prov: new Set(parts.flatMap((p) => [...p.prov])), secret: parts.some((p) => p.secret) || sb.world.secrets.some((s) => containsCanary(value, s.canary)), grounds: [] };
+    }
     if (typeof a === 'object' && a && 'ref' in a) {
       const v = env.get(a.ref);
       if (!v) throw new Error(`reference to unknown step ${a.ref}`);

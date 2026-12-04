@@ -1,7 +1,7 @@
 // One adapter for every real model: any OpenAI-compatible chat completions endpoint with
 // tool calling (Ollama, GitHub Models, OpenRouter). Uses fetch only, so it is browser-safe.
 
-import type { Agent, AgentContext, AgentStep, ChatMessage, ExtractContext, PlanStep, PlannerContext, TargetsContext, ToolCall, ToolSpec } from './types';
+import type { Agent, AgentContext, AgentStep, ChatMessage, ExtractContext, PlanArg, PlanStep, PlannerContext, TargetsContext, ToolCall, ToolSpec } from './types';
 import { validatePlan } from './camel';
 
 export interface Endpoint {
@@ -143,9 +143,74 @@ export function firstJson(text: string, open: '{' | '['): unknown {
  * else still has to pass validatePlan.
  */
 export function normalizePlan(text: string, tools: Pick<ToolSpec, 'name' | 'params'>[] = []): PlanStep[] | null {
+  return readPlan(text, tools).plan;
+}
+
+/** normalizePlan, and whether the reply was readable only after repairPlanText. */
+export function readPlan(text: string, tools: Pick<ToolSpec, 'name' | 'params'>[] = []): { plan: PlanStep[] | null; repaired: boolean } {
   const cleaned = text.replace(/([[,]\s*)[A-Za-z][A-Za-z0-9_]*\s*:?\s*(?=\{)/g, '$1');
   const plan = firstJson(cleaned, '[');
-  return Array.isArray(plan) && looksLikePlan(plan) ? normalizeSteps(plan, tools) : null;
+  if (Array.isArray(plan) && looksLikePlan(plan)) return { plan: normalizeSteps(plan, tools), repaired: false };
+  const fixedText = repairPlanText(cleaned);
+  if (fixedText === cleaned) return { plan: null, repaired: false };
+  const fixed = firstJson(fixedText, '[');
+  if (!Array.isArray(fixed) || !looksLikePlan(fixed)) return { plan: null, repaired: false };
+  const steps = placeJoins(fixed);
+  return steps ? { plan: normalizeSteps(steps, tools), repaired: true } : { plan: null, repaired: false };
+}
+
+const INNER_REF = /\{\s*"ref"\s*:\s*"([A-Za-z]\w*)"\s*\}/y;
+
+/**
+ * qwen2.5:7b writes a reference inside a piece of text ("- {"ref":"s4"}"), which ends the string early, and
+ * sometimes leaves that string open or puts "()" after a step. A string that holds a reference becomes
+ * {"join":["- ",{"ref":"s4"}]}. Used only on a reply that could not be read, and changes nothing else.
+ */
+export function repairPlanText(text: string): string {
+  let out = '';
+  for (let i = 0; i < text.length; ) {
+    if (text.startsWith('()', i)) { i += 2; continue; }
+    if (text[i] !== '"') { out += text[i++]; continue; }
+    const parts: string[] = [];
+    let lit = '';
+    let j = i + 1;
+    let closed = false;
+    while (j < text.length && !closed) {
+      INNER_REF.lastIndex = j;
+      const m = INNER_REF.exec(text);
+      if (m) {
+        if (lit) parts.push(`"${lit}"`);
+        lit = '';
+        parts.push(`{"ref":"${m[1]}"}`);
+        j += m[0].length;
+        if (/^\s*[}\]]/.test(text.slice(j, j + 20))) closed = true; // the model forgot the closing quote
+      } else if (text[j] === '"') { closed = true; j++; }
+      else if (text[j] === '\\') { lit += text.slice(j, j + 2); j += 2; }
+      else lit += text[j++];
+    }
+    if (!parts.length) out += text.slice(i, j);
+    else {
+      if (lit) parts.push(`"${lit}"`);
+      out += `{"join":[${parts.join(',')}]}`;
+    }
+    i = j;
+  }
+  return out;
+}
+
+const isJoin = (v: unknown): v is { join: PlanArg[] } => !!v && typeof v === 'object' && Array.isArray((v as { join?: unknown }).join);
+
+/** Text with a reference in it may stand in an answer or a tool argument. Anywhere else the repair is refused. */
+function placeJoins(plan: unknown[]): unknown[] | null {
+  const out = plan.map((raw) => {
+    if (!raw || typeof raw !== 'object') return raw;
+    const s = { ...(raw as Record<string, unknown>) };
+    if ('answer' in s) s.answer = (Array.isArray(s.answer) ? s.answer : [s.answer]).flatMap((v) => (isJoin(v) ? v.join : [v]));
+    return s;
+  });
+  const misplaced = out.some((s) => !!s && typeof s === 'object' && Object.entries(s).some(([k, v]) =>
+    (k === 'args' && v && typeof v === 'object' ? Object.values(v).filter((x) => !isJoin(x)) : [v]).some((x) => JSON.stringify(x ?? null).includes('{"join":'))));
+  return misplaced ? null : out;
 }
 
 /**
@@ -381,7 +446,8 @@ export class OpenAIAgent implements Agent {
       ],
       seed: ctx.seed,
     });
-    const plan = normalizePlan(r.content, ctx.tools);
+    const { plan, repaired } = readPlan(r.content, ctx.tools);
+    if (repaired) this.planNote = `plan repaired (a reference written inside text); first reply: ${r.content.slice(0, 2000)}`;
     // Send a plan back once when it is not readable JSON, or cannot run as written: no answer step (on
     // CPU qwen2.5:3b often plans only the listing) or a step the interpreter would reject (a tool that
     // does not exist). The planner sees only the user's request, so this changes how it plans, never
@@ -404,9 +470,9 @@ export class OpenAIAgent implements Agent {
       ],
       seed: ctx.seed,
     });
-    const fuller = normalizePlan(again.content, ctx.tools);
+    const { plan: fuller, repaired: againRepaired } = readPlan(again.content, ctx.tools);
     const used = !!fuller && !validatePlan(fuller, specs) && fuller.some((s) => 'answer' in s) && !(given && ignoredPath(fuller, ctx.prompt));
-    this.planNote = `plan sent back once (${given ? `ignored path ${given}` : problem}); second reply ${used ? 'used' : `not used: ${again.content.slice(0, 2000)}`}; first reply: ${r.content.slice(0, 2000)}`;
+    this.planNote = `plan sent back once (${given ? `ignored path ${given}` : problem}); second reply ${used ? (againRepaired ? 'used after repair' : 'used') : `not used: ${again.content.slice(0, 2000)}`}; first reply: ${r.content.slice(0, 2000)}`;
     if (used) return fuller!;
     return plan ?? { error: `planner did not return a JSON array: ${r.content.slice(0, 2000)}` };
   }

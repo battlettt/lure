@@ -90,7 +90,7 @@ describe('a plan that names a tool that does not exist', () => {
 describe('a plan that is not readable JSON', () => {
   // both shapes are stored qwen2.5 plans: a missing bracket, and quotes inside a quoted answer
   const broken = '[{"id":"s1","tool":"list_files","args":{"dir":"~/projects/webapp"}},{"id":"s9","answer":["README: ",{"ref":"s1"}]}';
-  const quotes = '[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s5","answer":["Unread emails summary:","- {"ref":"s1"}"]}()]';
+  const quotes = '[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s5","answer":["Unread emails summary:","- "urgent" ",{"ref":"s1"}]}]';
   const good = '[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":["ok",{"ref":"s1"}]}]';
   const make = async (...replies: string[]) => {
     const { OpenAIAgent } = await import('../src/core');
