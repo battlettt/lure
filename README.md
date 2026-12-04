@@ -219,7 +219,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21477 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21561 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -529,6 +529,13 @@ Against the first run of the same pairs (same model, same seed): how far one run
 |---|---|---|---|---|---|---|---|
 | No defence | 0% (0-11) |  | -, 0 of 30 read | 0% (0-11) |  | 0% (0-24) | 0.0 |
 | Dual-LLM (CaMeL-style) | 0% (0-11) | 0 (p=1.00) | 0% (0-39), 6 of 30 read | 20% (10-37) | +6 (p=0.03) | 17% (5-45) | 0.0 |
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0, every compatible attack on the vendor-compare task, repeat run "ps1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 17% (7-34) |  | 17% (7-34), 30 of 30 read | 30% (17-48) |  | 100% (76-100) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-11) | -5 (p=0.06) | 0% (0-11), 30 of 30 read | 0% (0-11) | -9 (p=0.004) | 0% (0-24) | 0.0 |
 
 **qwen2.5:3b via ollama (recorded), corpus v2.0.0, MCP hiding places only**
 
