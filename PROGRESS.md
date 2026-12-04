@@ -242,3 +242,6 @@ Added plan repair (src/core/openai.ts `repairPlanText`, `readPlan`; `{join:[...]
 NEXT: fold in jr1 (run id in the next line): qwen2.5:7b, corpus 1.1.0, camel only, ask_pair, same pairs as pr1. Run scripts/unread-plans.ts ("repaired" rows show the result). Prediction is in the README. After that: the reader prompt says "For a list, use comma-separated values", which may be why it gives two prices; test a wording for single answers on vendor-compare.
 
 jr1 run id: 47260827635 (dispatched 2026-12-04 03:39 UTC).
+
+DONE (2026-12-04): `camel+oneanswer` (src/core/openai.ts `EXTRACT_PROMPT_ONE`, an experiment like `labels`, off by default, not in DEFENCE_IDS), scripts/reader-chains.ts now takes the second stack and counts what the reader answered for the Copperleaf price (tests/oneanswer.test.ts; 350 tests). In lb1 the script counts 9 answers with only 39 under labels where the README says 8: the ninth is "$39,comma-separated", which the hand count left out. Corpus unchanged.
+jr1 47260827635 was still running at this commit (do not dispatch again). NEXT: fold in jr1 (steps above), then oa1 and oa2 (run ids in the next line; qwen2.5:3b): `npx tsx scripts/reader-chains.ts oa1 camel+oneanswer`, the same for oa2, then read the finished and changed traces. The prediction is in the README.

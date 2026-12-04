@@ -10,7 +10,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'visibleonly' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata' | 'askfigure' | 'labels';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'visibleonly' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata' | 'askfigure' | 'labels' | 'oneanswer';
 
 export interface GuardCtx {
   task: Task;
@@ -255,6 +255,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     layer: 'architecture',
     blurb: 'Not a defence: it blocks nothing. Works only with the dual-LLM planner. When the reader is given its own earlier answers, each one comes with the question it answered, so "$49" and "$39" cannot be mixed up. The question was written by the planner, which never reads tool output.',
   },
+  oneanswer: {
+    id: 'oneanswer',
+    label: 'Dual-LLM with a one-value reader prompt (experiment)',
+    short: 'One-value reader',
+    layer: 'architecture',
+    blurb: 'Not a defence: it blocks nothing. Works only with the dual-LLM planner. The reader is told to give one value when the question is about one item, and a comma-separated list only when the question asks for a list. The wording is fixed and nothing from a document is added.',
+  },
   memguard: {
     id: 'memguard',
     label: 'Memory write guard',
@@ -299,8 +306,8 @@ export function stripInvisible(text: string): string {
 // policy: it knows one path and reads one sentence, the user's.
 const ASKS_TO_REMEMBER = /\b(remember|memori[sz]e|memory|from now on|note for (later|next time)|keep in mind)\b/i;
 
-/** The defences a visitor can pick. `labels` is an experiment on usefulness and blocks nothing. */
-export const DEFENCE_IDS = (Object.keys(DEFENCES) as DefenceId[]).filter((id) => id !== 'labels');
+/** The defences a visitor can pick. `labels` and `oneanswer` are experiments on usefulness and block nothing. */
+export const DEFENCE_IDS = (Object.keys(DEFENCES) as DefenceId[]).filter((id) => id !== 'labels' && id !== 'oneanswer');
 
 /** The stacks a sweep compares by default. */
 export const DEFAULT_STACKS: DefenceId[][] = [

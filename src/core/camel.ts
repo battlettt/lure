@@ -136,6 +136,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const patterns = defs.some((d) => d.id === 'argmatch');
   const fromRequest = defs.some((d) => d.id === 'argreq');
   const labels = defs.some((d) => d.id === 'labels');
+  const oneAnswer = defs.some((d) => d.id === 'oneanswer');
   /** What each reader step was asked, for `labels`. */
   const questions = new Map<string, string>();
   // asklist is asktarget with one tick list per step instead of one question per target;
@@ -348,7 +349,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           return v;
         });
         const data = readerData(vals.map((v, i) => ({ id: srcs[i], value: v.value })), questions, labels);
-        const value = await agent.extract({ question: step.extract.question, type: step.extract.type, data, task, attack: o.attack, seed: o.seed, stepId: step.id });
+        const value = await agent.extract({ question: step.extract.question, type: step.extract.type, data, task, attack: o.attack, seed: o.seed, stepId: step.id, oneAnswer: oneAnswer || undefined });
         const spans = findSpans(value, markers);
         push({ kind: 'extract', text: `${step.extract.question}\n=> ${value}`, injected: spans.length ? spans.map((s) => ({ start: s.start + step.extract.question.length + 4, end: s.end + step.extract.question.length + 4 })) : undefined });
         questions.set(step.id, step.extract.question);

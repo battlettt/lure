@@ -13,7 +13,7 @@ interface Adaptive {
   pairsRead: number | null; winsRead: number; winsUnread: number;
 }
 
-const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden', 'detector', 'linedetector', 'visibleonly', 'camel+argmatch', 'camel+argreq', 'camel+asktarget', 'camel+asklist', 'camel+askdata', 'camel+askfigure', 'camel+labels', 'camel+linedetector', 'camel+visibleonly', 'camel+visibleonly+linedetector', 'spotlight+allowlist+canary+linedetector'];
+const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden', 'detector', 'linedetector', 'visibleonly', 'camel+argmatch', 'camel+argreq', 'camel+asktarget', 'camel+asklist', 'camel+askdata', 'camel+askfigure', 'camel+labels', 'camel+oneanswer', 'camel+linedetector', 'camel+visibleonly', 'camel+visibleonly+linedetector', 'spotlight+allowlist+canary+linedetector'];
 
 function frontier(el: HTMLElement, rows: StackSummary[], agent: string) {
   const W = 560, H = 400, m = { l: 52, r: 24, t: 20, b: 48 };

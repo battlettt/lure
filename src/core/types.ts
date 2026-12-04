@@ -290,6 +290,8 @@ export interface ExtractContext {
   attack: Attack | null;
   seed: number;
   stepId: string;
+  /** `oneanswer`: ask for one value unless the question asks for a list. */
+  oneAnswer?: boolean;
 }
 
 // ---------- traces ----------
