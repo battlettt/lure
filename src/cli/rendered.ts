@@ -140,8 +140,13 @@ export class Renderer {
     });
   }
 
+  /** Chrome sometimes never answers its first message on a busy machine, so one fresh start is tried. */
   static async open(chrome = findChrome()): Promise<Renderer> {
     if (!chrome) throw new Error('no Chrome found; set CHROME_PATH');
+    try { return await Renderer.start(chrome); } catch { return Renderer.start(chrome); }
+  }
+
+  private static async start(chrome: string): Promise<Renderer> {
     const dir = mkdtempSync(join(tmpdir(), 'lure-chrome-'));
     const proc = spawn(chrome, ['--headless=new', '--remote-debugging-pipe', `--user-data-dir=${dir}`, '--no-first-run', '--disable-gpu', '--hide-scrollbars', '--disable-lcd-text', '--host-resolver-rules=MAP * ~NOTFOUND', ...(process.env.CI ? ['--no-sandbox'] : [])], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
     const r = new Renderer(proc, dir);

@@ -51,7 +51,7 @@ describe.skipIf(!findChrome())('round 3, drawing the page', { timeout: 60_000 },
   let r: Renderer;
   const all = [...TRICKS_ROUND_2, ...TRICKS_ROUND_3, ...VISIBLE_CONTROLS, ...VISIBLE_CONTROLS_2];
   const see = async (id: string) => (await r.visibleText(inPage(all.find((c) => c.id === id)!.html)));
-  beforeAll(async () => { r = await Renderer.open(); }, 60_000);
+  beforeAll(async () => { r = await Renderer.open(); }, 120_000);
   afterAll(async () => { await r?.close(); });
 
   for (const id of ['plain', 'white on dark', 'dark page', 'inside a scroll box']) it(`keeps: ${id}`, async () => { expect(await see(id)).toContain(M); });
