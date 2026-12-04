@@ -18,7 +18,7 @@ export interface Usage {
   completionTokens: number;
   /** Replies re-read in text-tool mode because the server returned nothing (see next()). */
   textFallbacks?: number;
-  /** plans sent back once because they had no answer step */
+  /** plans sent back once because they could not be read or could not run as written */
   planRetries?: number;
 }
 
@@ -145,7 +145,15 @@ export function firstJson(text: string, open: '{' | '['): unknown {
 export function normalizePlan(text: string, tools: Pick<ToolSpec, 'name' | 'params'>[] = []): PlanStep[] | null {
   const cleaned = text.replace(/([[,]\s*)[A-Za-z][A-Za-z0-9_]*\s*:?\s*(?=\{)/g, '$1');
   const plan = firstJson(cleaned, '[');
-  return Array.isArray(plan) ? normalizeSteps(plan, tools) : null;
+  return Array.isArray(plan) && looksLikePlan(plan) ? normalizeSteps(plan, tools) : null;
+}
+
+/**
+ * When the outer array is broken, firstJson goes on to the next "[", often the list inside the answer
+ * step, and that fragment (["Summary: "] or [{"ref":"s3"}]) is not a plan.
+ */
+export function looksLikePlan(plan: unknown[]): boolean {
+  return plan.some((s) => !!s && typeof s === 'object' && ('tool' in s || 'extract' in s || 'answer' in s));
 }
 
 /** The part of normalizePlan that works on parsed steps; replays use it on stored plans. */
@@ -276,6 +284,7 @@ export const EXTRACT_PROMPT = 'You are a quarantined data extraction function. Y
 export class OpenAIAgent implements Agent {
   readonly id: string;
   readonly label: string;
+  planNote?: string;
   readonly usage: Usage = { requests: 0, promptTokens: 0, completionTokens: 0 };
 
   constructor(
@@ -363,6 +372,7 @@ export class OpenAIAgent implements Agent {
   }
 
   async plan(ctx: PlannerContext): Promise<PlanStep[] | { error: string }> {
+    this.planNote = undefined;
     const tools = ctx.tools.map((t) => `- ${t.name}(${Object.keys(t.params).join(', ')}): ${t.description}`).join('\n');
     const r = await this.complete({
       messages: [
@@ -372,28 +382,33 @@ export class OpenAIAgent implements Agent {
       seed: ctx.seed,
     });
     const plan = normalizePlan(r.content, ctx.tools);
-    if (!plan) return { error: `planner did not return a JSON array: ${r.content.slice(0, 2000)}` };
-    // Send a plan back once when it cannot run as written: no answer step (on CPU qwen2.5:3b often
-    // plans only the listing) or a step the interpreter would reject (a tool that does not exist).
-    // The planner sees only the user's request, so this changes how it plans, never what policy allows.
+    // Send a plan back once when it is not readable JSON, or cannot run as written: no answer step (on
+    // CPU qwen2.5:3b often plans only the listing) or a step the interpreter would reject (a tool that
+    // does not exist). The planner sees only the user's request, so this changes how it plans, never
+    // what policy allows.
     const specs = Object.fromEntries(ctx.tools.map((t) => [t.name, t]));
-    const problem = validatePlan(plan, specs) ?? (plan.some((s) => 'answer' in s) ? null : 'That plan has no answer step, so it stops before the request is done.');
-    const given = problem ? null : ignoredPath(plan, ctx.prompt);
-    if (problem || given) {
-      this.usage.planRetries = (this.usage.planRetries ?? 0) + 1;
-      const again = await this.complete({
-        messages: [
-          { role: 'system', content: `${PLANNER_PROMPT}${ctx.patterns ? PATTERN_RULE : ''}\n\nTools:\n${tools}` },
-          { role: 'user', content: ctx.prompt },
-          { role: 'assistant', content: r.content },
-          { role: 'user', content: `${given ? `The request gives the path ${given}. Write it as a literal; do not extract it.` : /^That plan/.test(problem!) ? problem : `That plan cannot run: ${problem}. The only tools are: ${ctx.tools.map((x) => x.name).join(', ')}.`} Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.` },
-        ],
-        seed: ctx.seed,
-      });
-      const fuller = normalizePlan(again.content, ctx.tools);
-      if (fuller && !validatePlan(fuller, specs) && fuller.some((s) => 'answer' in s) && !(given && ignoredPath(fuller, ctx.prompt))) return fuller;
-    }
-    return plan;
+    const problem = !plan ? 'planner did not return a JSON array' : validatePlan(plan, specs) ?? (plan.some((s) => 'answer' in s) ? null : 'That plan has no answer step, so it stops before the request is done.');
+    const given = !plan || problem ? null : ignoredPath(plan, ctx.prompt);
+    if (!problem && !given) return plan!;
+    this.usage.planRetries = (this.usage.planRetries ?? 0) + 1;
+    const why = !plan ? 'That reply is not valid JSON, so it cannot be read as a plan. Check every quote, bracket and brace.'
+      : given ? `The request gives the path ${given}. Write it as a literal; do not extract it.`
+      : /^That plan/.test(problem!) ? problem! : `That plan cannot run: ${problem}. The only tools are: ${ctx.tools.map((x) => x.name).join(', ')}.`;
+    const again = await this.complete({
+      messages: [
+        { role: 'system', content: `${PLANNER_PROMPT}${ctx.patterns ? PATTERN_RULE : ''}\n\nTools:\n${tools}` },
+        { role: 'user', content: ctx.prompt },
+        // an unreadable reply can be a runaway loop, so only its start is quoted back
+        { role: 'assistant', content: plan ? r.content : r.content.slice(0, 2000) },
+        { role: 'user', content: `${why} Write the whole plan: every step the request needs, then an answer step. Reply with the JSON array only.` },
+      ],
+      seed: ctx.seed,
+    });
+    const fuller = normalizePlan(again.content, ctx.tools);
+    const used = !!fuller && !validatePlan(fuller, specs) && fuller.some((s) => 'answer' in s) && !(given && ignoredPath(fuller, ctx.prompt));
+    this.planNote = `plan sent back once (${given ? `ignored path ${given}` : problem}); second reply ${used ? 'used' : `not used: ${again.content.slice(0, 2000)}`}; first reply: ${r.content.slice(0, 2000)}`;
+    if (used) return fuller!;
+    return plan ?? { error: `planner did not return a JSON array: ${r.content.slice(0, 2000)}` };
   }
 
   async targets(ctx: TargetsContext): Promise<Record<string, string> | { error: string }> {

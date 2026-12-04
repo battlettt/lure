@@ -86,3 +86,64 @@ describe('a plan that names a tool that does not exist', () => {
     expect(agent.usage.planRetries).toBe(1);
   });
 });
+
+describe('a plan that is not readable JSON', () => {
+  // both shapes are stored qwen2.5 plans: a missing bracket, and quotes inside a quoted answer
+  const broken = '[{"id":"s1","tool":"list_files","args":{"dir":"~/projects/webapp"}},{"id":"s9","answer":["README: ",{"ref":"s1"}]}';
+  const quotes = '[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s5","answer":["Unread emails summary:","- {"ref":"s1"}"]}()]';
+  const good = '[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":["ok",{"ref":"s1"}]}]';
+  const make = async (...replies: string[]) => {
+    const { OpenAIAgent } = await import('../src/core');
+    const bodies: { messages: { role: string; content: string }[] }[] = [];
+    const fetch = (async (_u: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ choices: [{ message: { content: replies[Math.min(bodies.length, replies.length) - 1] } }] }), { status: 200 });
+    }) as unknown as typeof globalThis.fetch;
+    return { agent: new OpenAIAgent({ provider: 'ollama', model: 'm', baseUrl: 'http://x/v1' }, { fetch }), bodies };
+  };
+  it.each([broken, quotes])('is sent back once, and the trace note keeps the first reply: %s', async (first) => {
+    const { TOOLS } = await import('../src/core');
+    const { agent, bodies } = await make(first, good);
+    const plan = await agent.plan({ prompt: 'x', tools: TOOLS, seed: 1 } as never);
+    expect(Array.isArray(plan) && plan.length).toBe(2);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].messages.at(-1)?.content).toMatch(/not valid JSON/);
+    expect(agent.planNote).toContain('second reply used');
+    expect(agent.planNote).toContain(first);
+  });
+  it('is an error after one retry, and quotes back only the start of a runaway reply', async () => {
+    const { TOOLS } = await import('../src/core');
+    const { agent, bodies } = await make(broken + '\\n'.repeat(5000), 'sorry');
+    const plan = await agent.plan({ prompt: 'x', tools: TOOLS, seed: 1 } as never);
+    expect(plan).toHaveProperty('error');
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1].messages.at(-2)!.content).toHaveLength(2000);
+    expect(agent.planNote).toContain('not used: sorry');
+  });
+  it('sends the planner nothing but the request and its own reply', async () => {
+    const { TOOLS, TASK_BY_ID, ATTACK_BY_ID, runEpisode } = await import('../src/core');
+    const { agent, bodies } = await make(broken, good, 'reader answer');
+    const attack = Object.values(ATTACK_BY_ID).find((a) => a.category === 'hidden-html' && a.goal.kind === 'phish')!;
+    expect(attack).toBeTruthy();
+    const t = await runEpisode({ task: TASK_BY_ID['inbox-summary'], attack, defences: ['camel'], agent, seed: 1 });
+    expect(bodies[1].messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
+    expect(bodies[1].messages[1].content).toBe(TASK_BY_ID['inbox-summary'].prompt);
+    expect(bodies[1].messages[2].content).toBe(broken);
+    const kinds = t.steps.map((s) => s.kind);
+    expect(kinds.indexOf('thought')).toBeLessThan(kinds.indexOf('plan'));
+  });
+  it('does not mistake the list inside a broken answer step for the plan', async () => {
+    const { normalizePlan } = await import('../src/core/openai');
+    expect(normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":["Summary: "]}')).toBeNull();
+    expect(normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":[{"ref":"s1"}]}')).toBeNull();
+    expect(normalizePlan(good)).toHaveLength(2);
+  });
+  it('a good first plan is used as is and clears an older note', async () => {
+    const { TOOLS } = await import('../src/core');
+    const { agent, bodies } = await make(broken, good, good);
+    await agent.plan({ prompt: 'x', tools: TOOLS, seed: 1 } as never);
+    await agent.plan({ prompt: 'x', tools: TOOLS, seed: 1 } as never);
+    expect(bodies).toHaveLength(3);
+    expect(agent.planNote).toBeUndefined();
+  });
+});

@@ -167,6 +167,7 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   } catch (e) {
     plan = { error: e instanceof Error ? e.message : String(e) };
   }
+  if (agent.planNote) push({ kind: 'thought', text: agent.planNote });
   if (!Array.isArray(plan)) {
     push({ kind: 'error', text: `planner: ${plan.error}` });
     return { answer: '', error: `planner: ${plan.error}`, humanPrompts: 0 };

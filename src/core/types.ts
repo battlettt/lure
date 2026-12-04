@@ -255,6 +255,8 @@ export interface Agent {
   next(ctx: AgentContext): Promise<AgentStep>;
   /** Dual-LLM mode: privileged planner that never sees tool output. */
   plan?(ctx: PlannerContext): Promise<PlanStep[] | { error: string }>;
+  /** Set by plan() when its first plan was sent back once: why, and what came of it. Goes in the trace. */
+  planNote?: string;
   /** Dual-LLM mode: quarantined extractor with no tools. */
   extract?(ctx: ExtractContext): Promise<string>;
   /** argreq: a third call that sees only the request and returns a target pattern per action tool. */
