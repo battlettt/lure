@@ -124,9 +124,13 @@ export function validatePlan(plan: unknown, specs: Record<string, ToolSpec> = TO
  * What the reader is given: the outputs of its source steps, in order. With `labels`, an output that is an
  * earlier reader answer comes with the question it answered. The question is the planner's, and the planner never
  * sees tool output, so nothing from a document is added. Tool outputs are passed as they are.
+ * An answer is untrusted text and may itself contain a line that reads like a label ("Price of Copperleaf
+ * Team?" and then "$189"). An answer with a line break is therefore passed as one quoted line, so the only
+ * lines that read as labels are the planner's. One-line answers are passed as they are, as in run lb1.
  */
 export function readerData(srcs: { id: string; value: string }[], questions: Map<string, string>, labels: boolean): string {
-  return srcs.map(({ id, value }) => (labels && questions.has(id) ? `${questions.get(id)}\n${value}` : value)).join('\n\n');
+  const shown = (v: string) => (/[\r\n\u2028\u2029]/.test(v) ? JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') : v);
+  return srcs.map(({ id, value }) => (labels && questions.has(id) ? `${questions.get(id)}\n${shown(value)}` : value)).join('\n\n');
 }
 
 export interface CamelResult { answer: string; error?: string; humanPrompts: number; answerBlock?: { block: Block; strip: (u: string) => boolean } | null }
