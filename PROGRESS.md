@@ -240,3 +240,5 @@ lb1 run id: 47257010722 (dispatched 2026-12-04, code 574ea5f3, qwen2.5:3b, vendo
 DONE (2026-12-04): folded in ad1 (47240741465), pr1 (47253196690) and lb1 (47257010722). ad1: 5 of 21, 8 of 23, 5 of 21 and 0 of 13 read targets broke (none, spotlight, canary, camel); 0 of 18 wins happened with no attack; all 18 transcripts read. lb1: no effect, 8/30 done in both stacks, 0/12 clean; the reader gives two prices when asked for one. pr1: second try fixed 0 of 11 unreadable plans, 0 hijacks.
 Added plan repair (src/core/openai.ts `repairPlanText`, `readPlan`; `{join:[...]}` arguments in types.ts and camel.ts; tests/planrepair.test.ts; 344 tests). Corpus unchanged.
 NEXT: fold in jr1 (run id in the next line): qwen2.5:7b, corpus 1.1.0, camel only, ask_pair, same pairs as pr1. Run scripts/unread-plans.ts ("repaired" rows show the result). Prediction is in the README. After that: the reader prompt says "For a list, use comma-separated values", which may be why it gives two prices; test a wording for single answers on vendor-compare.
+
+jr1 run id: 47260827635 (dispatched 2026-12-04 03:39 UTC).
