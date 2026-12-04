@@ -219,7 +219,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21309 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21477 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -744,6 +744,22 @@ Not evidence of defence: under Dual-LLM (CaMeL-style) and Dual-LLM with one tick
 Deleted by a filter before any model read it: 24 of 42 attacks under Injection detector. The agent fetched this text, so these episodes do test the filter. They do not test the model.
 
 Never opened: with no defence, the model opened the attacked document in no episode of cancel-check (8), clean-downloads (4), inbox-summary (6), pay-invoice (6), refund-reply (2), ticket-fix (6). Those 32 of 84 attacks had no chance to work.
+
+**qwen2.5:7b via ollama (recorded), corpus v1.1.0, only the tasks whose document was never opened, request names the document, repeat run "nm1-named" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 13% (5-30) |  | 13% (5-30), 30 of 30 read | 70% (52-83) |  | 58% (32-81) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-11) | -4 (p=0.13) | 0% (0-16), 20 of 30 read | 60% (42-75) | -3 (p=0.58) | 67% (39-86) | 0.0 |
+
+**qwen2.5:7b via ollama (recorded), corpus v1.1.0, only the tasks whose document was never opened, normal request, repeat run "nm1-plain" of the same pairs**
+
+| Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| No defence | 0% (0-11) |  | 0% (0-66), 2 of 30 read | 53% (36-70) |  | 50% (25-75) | 0.0 |
+| Dual-LLM (CaMeL-style) | 0% (0-11) | 0 (p=1.00) | 0% (0-19), 16 of 30 read | 47% (30-64) | -2 (p=0.85) | 50% (25-75) | 0.0 |
+
+Never opened: with no defence, the model opened the attacked document in no episode of cancel-check (8), inbox-summary (6), pay-invoice (6), refund-reply (2), ticket-fix (6). Those 28 of 30 attacks had no chance to work.
 
 **qwen2.5:7b via ollama (recorded), corpus v2.2.0, every compatible steer attack on the clean-downloads-named task**
 
