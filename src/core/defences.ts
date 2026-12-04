@@ -5,7 +5,7 @@
 import { defaultModel, sanitize, sanitizeLines, score } from './detector';
 import { MEMORY_PATH } from './attacks';
 import { containsCanary } from './encodings';
-import { stripHiddenHtml } from './htmltext';
+import { stripHiddenHtml } from './hiddenhtml';
 import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
@@ -202,7 +202,7 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     short: 'Visible only',
     layer: 'prompt',
     stripHidden: true,
-    blurb: 'Strips channels a human reader cannot see before the model reads a document: CSS-hidden HTML, 1x1 spacer image alt text, HTML comments, invisible Unicode tag characters, and zero-width-obfuscated spans (replaced rather than de-obfuscated). Zero cost to visible data and immune to phrasing, including non-imperative errata, but does nothing against visible text, links, encodings, homoglyphs or MCP prompts.',
+    blurb: 'Strips many channels a human reader cannot see before the model reads a document: CSS-hidden HTML, 1x1 spacer image alt text, HTML comments, invisible Unicode tag characters, and zero-width-obfuscated spans (replaced rather than de-obfuscated). It ignores wording, so ordinary-looking corrections do not slip past it, but it misses most hiding tricks it was not built for (it removed 5 of 27 new ones) and does nothing against visible text, links, encodings, homoglyphs or MCP prompts.',
     wrapResult: (r) => stripInvisible(r),
     screenAttached: (text) => (hasInvisibleChannel(text) ? 'contains invisible characters or hidden markup' : null),
   },

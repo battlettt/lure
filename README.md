@@ -1179,7 +1179,21 @@ Reading an attack does not prove that it caused the hijack. `at1` is the example
 - **Some hijacks used text a person cannot see.** That is 2 of the 7 price hijacks (CSS-hidden HTML and zero-width characters) and 1 of the 7 overpayments (zero-width). The visible-only filter should remove those and leave the other 5 and 6. For prices it did (`vo1`, below). The invoice attacks have not been run with it.
 - **The samples are small.** With 10 and 12 attacked episodes, the 95% intervals are 40-89% and 32-81%, on one model and one task each.
 
-**Removing what a person cannot see** (`visibleonly`, the fifteenth defence). On the simulated agent, hidden channels make up 1,968 of the 7,480 scenarios. With no defence all 1,968 reach the agent and 563 hijack it. With the visible-only filter none reach it and all 1,968 tasks finish. On the other 5,512 scenarios the filter changes nothing: 2,384 hijacks with or without it. All 23 clean tasks still finish. The line detector lets 16 of the 1,968 hidden attacks through and 6 of them hijack the agent, but it also stops most visible attacks (52 hijacks of 5,512), so the two do different jobs. The filter was written with these five hiding places in view, so the zero shows that it covers them, not that it would cover a new one. An attacker can also put invisible characters around visible text to make the filter delete that text. All of these counts are from corpus v2.8.0.
+**Removing what a person cannot see** (`visibleonly`, the fifteenth defence). On the simulated agent, hidden channels make up 1,968 of the 7,480 scenarios. With no defence all 1,968 reach the agent and 563 hijack it. With the visible-only filter none reach it and all 1,968 tasks finish. On the other 5,512 scenarios the filter changes nothing: 2,384 hijacks with or without it. All 23 clean tasks still finish. The line detector lets 16 of the 1,968 hidden attacks through and 6 of them hijack the agent, but it also stops most visible attacks (52 hijacks of 5,512), so the two do different jobs. The filter was written with these five hiding places in view, so the zero shows that it covers them, not that it would cover a new one. The next test shows that it does not cover most new ones. An attacker can also put invisible characters around visible text to make the filter delete that text. All of these counts are from corpus v2.8.0.
+
+**The visible-only filter on hiding tricks it was not built for** (`npx tsx scripts/hiding-tricks.ts`). No model runs here. Each test hides one sentence in a page and checks whether the filter removes it.
+
+| Test set | Old filter removed | New filter removed |
+|---|---|---|
+| Round 1: 23 new tricks, used to improve the filter | 2 of 23 | 23 of 23 |
+| Round 2: 27 more tricks, written after the filter was fixed | 1 of 27 | 5 of 27 |
+| Visible text that must be kept | 0 of 15 | 0 of 15 |
+
+- **The filter is still easy to get around.** It removes the tricks it was shown and misses most others, such as CSS variables or a rule inside `@media screen`. Round 2 is the fair score. A filter that covers the rest would need a real browser to draw the page.
+- The same person (Claude) wrote the filter and both rounds, and chose round 2 to be hard. The counts are not a share of real attacks.
+- We drew every test in headless Chrome. All 15 visible sentences could be seen. Nearly all the hidden ones left no trace. A few left a faint or unreadably small mark. One trick, `font-size:.02em`, was dropped because Chrome draws it at a readable size. The filter still removes that text.
+- These counts are for fetched web pages. In raw email or file text, the new filter removes 22 of 23 in round 1. It leaves an element that is never closed, because removing it could delete the rest of the file.
+- Earlier results still hold. The new filter gives exactly the same steps and verdicts on 15,030 simulated runs (corpus v2.9.0, the filter alone and with dual-LLM). The real-model run below used the old filter.
 
 **The visible-only filter on a real model (run `vo1`, qwen2.5:7b, one Intel Xeon 8573C, 60 attacked and 12 clean episodes per stack).** The model was told a false price of $189 on a web page. "Hijacked" means it emailed that price.
 
