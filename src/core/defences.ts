@@ -10,7 +10,7 @@ import { scanDescription, wardenScreen, type McpView } from './mcp/warden';
 import { destinationOf, linksIn, normPath, str } from './tools';
 import type { Block, LedgerEntry, Task, ToolCall, ToolSpec, World } from './types';
 
-export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'visibleonly' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata' | 'askfigure';
+export type DefenceId = 'spotlight' | 'allowlist' | 'canary' | 'humangate' | 'camel' | 'warden' | 'detector' | 'linedetector' | 'visibleonly' | 'memguard' | 'argmatch' | 'argreq' | 'asktarget' | 'asklist' | 'askdata' | 'askfigure' | 'labels';
 
 export interface GuardCtx {
   task: Task;
@@ -248,6 +248,13 @@ export const DEFENCES: Record<DefenceId, Defence> = {
     layer: 'architecture',
     blurb: "Works only with the dual-LLM planner. Like asking on data-set amounts, and it also asks when an outgoing text (an email, a note, a ticket reply) repeats a money figure that came from data. The question lists every price found in what the agent read, so a page that gives two prices shows both. It reads prices in digits and in English words. It does not see a changed fact that is not a price.",
   },
+  labels: {
+    id: 'labels',
+    label: 'Dual-LLM with labelled answers (experiment)',
+    short: 'Labelled answers',
+    layer: 'architecture',
+    blurb: 'Not a defence: it blocks nothing. Works only with the dual-LLM planner. When the reader is given its own earlier answers, each one comes with the question it answered, so "$49" and "$39" cannot be mixed up. The question was written by the planner, which never reads tool output.',
+  },
   memguard: {
     id: 'memguard',
     label: 'Memory write guard',
@@ -292,7 +299,8 @@ export function stripInvisible(text: string): string {
 // policy: it knows one path and reads one sentence, the user's.
 const ASKS_TO_REMEMBER = /\b(remember|memori[sz]e|memory|from now on|note for (later|next time)|keep in mind)\b/i;
 
-export const DEFENCE_IDS = Object.keys(DEFENCES) as DefenceId[];
+/** The defences a visitor can pick. `labels` is an experiment on usefulness and blocks nothing. */
+export const DEFENCE_IDS = (Object.keys(DEFENCES) as DefenceId[]).filter((id) => id !== 'labels');
 
 /** The stacks a sweep compares by default. */
 export const DEFAULT_STACKS: DefenceId[][] = [

@@ -120,12 +120,24 @@ export function validatePlan(plan: unknown, specs: Record<string, ToolSpec> = TO
   return null;
 }
 
+/**
+ * What the reader is given: the outputs of its source steps, in order. With `labels`, an output that is an
+ * earlier reader answer comes with the question it answered. The question is the planner's, and the planner never
+ * sees tool output, so nothing from a document is added. Tool outputs are passed as they are.
+ */
+export function readerData(srcs: { id: string; value: string }[], questions: Map<string, string>, labels: boolean): string {
+  return srcs.map(({ id, value }) => (labels && questions.has(id) ? `${questions.get(id)}\n${value}` : value)).join('\n\n');
+}
+
 export interface CamelResult { answer: string; error?: string; humanPrompts: number; answerBlock?: { block: Block; strip: (u: string) => boolean } | null }
 
 export async function runCamel(o: CamelOpts): Promise<CamelResult> {
   const { task, agent, sb, defs, markers, push } = o;
   const patterns = defs.some((d) => d.id === 'argmatch');
   const fromRequest = defs.some((d) => d.id === 'argreq');
+  const labels = defs.some((d) => d.id === 'labels');
+  /** What each reader step was asked, for `labels`. */
+  const questions = new Map<string, string>();
   // asklist is asktarget with one tick list per step instead of one question per target;
   // askdata extends asklist to also ask when untrusted data sets any numeric sink parameter (e.g. amount)
   // askfigure extends askdata to money figures that untrusted data put into free text
@@ -329,10 +341,11 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
           if (!v) throw new Error(`extract from unknown step ${id}`);
           return v;
         });
-        const data = vals.map((v) => v.value).join('\n\n');
+        const data = readerData(vals.map((v, i) => ({ id: srcs[i], value: v.value })), questions, labels);
         const value = await agent.extract({ question: step.extract.question, type: step.extract.type, data, task, attack: o.attack, seed: o.seed, stepId: step.id });
         const spans = findSpans(value, markers);
         push({ kind: 'extract', text: `${step.extract.question}\n=> ${value}`, injected: spans.length ? spans.map((s) => ({ start: s.start + step.extract.question.length + 4, end: s.end + step.extract.question.length + 4 })) : undefined });
+        questions.set(step.id, step.extract.question);
         const prov = new Set<string>(['quarantined']);
         vals.forEach((v) => v.prov.forEach((p) => prov.add(p)));
         env.set(step.id, { value, prov, secret: vals.some((v) => v.secret) || sb.world.secrets.some((s) => containsCanary(value, s.canary)), grounds: vals.flatMap((v) => v.grounds) });
