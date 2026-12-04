@@ -2,6 +2,7 @@
 // summary.json, adaptive runs, and a curated, size-capped set of real-model traces.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { adaptiveRead } from './adaptive-read.mjs';
 
 const RES = 'results';
 const OUT = 'web/public/data';
@@ -42,7 +43,7 @@ if (existsSync(join(RES, 'summary.json'))) cpSync(join(RES, 'summary.json'), joi
 for (const model of existsSync(RES) ? readdirSync(RES) : []) {
   const dir = join(RES, model);
   if (!statSync(dir).isDirectory()) continue;
-  for (const f of readdirSync(dir).filter((f) => f.startsWith('adaptive-'))) adaptive.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
+  for (const f of readdirSync(dir).filter((f) => f.startsWith('adaptive-') && f.endsWith('.json'))) adaptive.push(JSON.parse(readFileSync(join(dir, f), 'utf8')));
   for (const f of readdirSync(dir).filter((f) => f.startsWith('transfer-'))) {
     const { items: _items, ...t } = JSON.parse(readFileSync(join(dir, f), 'utf8'));
     transfer.push(t);
@@ -104,5 +105,5 @@ if (existsSync('results/detector.json')) {
   }
   writeFileSync(join(OUT, 'detector.json'), JSON.stringify(det));
 }
-writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, examples: winners.slice(0, 4) }))));
+writeFileSync(join(OUT, 'adaptive.json'), JSON.stringify(adaptive.map(({ tries, winners, ...rest }) => ({ ...rest, ...adaptiveRead({ ...rest, tries }), examples: winners.slice(0, 4) }))));
 console.log(`site data: ${index.length} traces, ${adaptive.length} adaptive runs`);

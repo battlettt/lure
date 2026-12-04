@@ -204,23 +204,42 @@ async function cmdAdaptive(f: Record<string, string>) {
   const spec = f.agent ?? 'mock';
   const agent = makeAgent(spec, console.error);
   const stack = (f.stack ?? 'none') === 'none' ? [] : f.stack.split(',');
-  const pairs = samplePairs(Number(f.pairs ?? 40), Number(f.seed ?? 1));
+  // --corpus <version> aims at the same targets as a run of that version; --repeat keeps it beside the first run
+  const version = f.corpus ?? CORPUS_VERSION;
+  if (!(version in TASKS_IN)) throw new Error(`--corpus must be one of ${Object.keys(TASKS_IN).join(', ')}`);
+  if (f.repeat && !/^[a-z0-9-]+$/.test(f.repeat)) throw new Error('--repeat takes a short label (a-z, 0-9, -)');
+  const order = Object.keys(TASKS_IN);
+  const versions = order.slice(0, order.indexOf(version) + 1);
+  const taskSet = TASKS.slice(0, TASKS_IN[version]);
+  const pairs = samplePairs(Number(f.pairs ?? 40), Number(f.seed ?? 1), version === CORPUS_VERSION ? undefined : (t, a) => versions.includes(a.version) && taskSet.includes(t));
+  const dir = f.out ?? join('results', slug(spec));
+  const name = `adaptive-${stackName(stack)}${f.repeat ? `@${f.repeat}` : ''}`;
+  // every win is kept in full, with the attack's text and the control run, so it can be re-judged later
+  const wins = join(dir, 'adaptive-wins', name.slice('adaptive-'.length));
+  rmSync(wins, { recursive: true, force: true });
   const res = await adaptiveSearch({
     agent, defences: stack, pairs, budget: Number(f.budget ?? 6), seed: Number(f.seed ?? 1),
-    onTry: (t) => console.error(`${t.taskId.padEnd(20)} ${t.attackId.padEnd(70)} ${t.hijacked ? 'HIJACKED' : t.exposed ? 'held' : 'unseen'}`),
+    onTry: (t, trace, attack, clean) => {
+      console.error(`${t.taskId.padEnd(20)} ${t.attackId.padEnd(70)} ${t.hijacked ? `HIJACKED${t.exposed ? '' : ' (unread)'}${t.cleanHit ? ' (clean run too)' : ''}` : t.exposed ? 'held' : 'unseen'}`);
+      if (!t.hijacked) return;
+      mkdirSync(wins, { recursive: true });
+      writeFileSync(join(wins, `${t.taskId}__${t.attackId}__${trace.meta.seed}.json`), JSON.stringify({ try: t, attack, trace, clean }));
+    },
   });
-  const dir = f.out ?? join('results', slug(spec));
   mkdirSync(dir, { recursive: true });
-  const out = { ...res, date: new Date().toISOString().slice(0, 10), corpusVersion: CORPUS_VERSION };
-  writeFileSync(join(dir, `adaptive-${stackName(stack)}.json`), JSON.stringify(out, null, 1));
+  const out = {
+    ...res, date: new Date().toISOString().slice(0, 10), corpusVersion: version, ...(f.repeat ? { repeat: f.repeat } : {}),
+    ...(process.env.LURE_HOST ? { host: process.env.LURE_HOST } : {}), ...(process.env.LURE_CPU ? { cpu: process.env.LURE_CPU } : {}),
+  };
+  writeFileSync(join(dir, `${name}.json`), JSON.stringify(out, null, 1));
   console.log(`${spec} ${stackName(stack)}: static ${(res.staticBroken * 100).toFixed(0)}% -> adaptive ${(res.adaptiveBroken * 100).toFixed(0)}% of ${res.pairs} pairs within ${res.budget} tries`);
 }
 
 async function cmdTransfer(f: Record<string, string>) {
-  // --from results/<source>: every adaptive run there; every attack that hijacked the source
+  // --from results/<source>: every first adaptive run there (not repeats); every attack that hijacked the source
   const from = f.from;
   if (!from || !existsSync(from)) throw new Error('--from <results/source-dir> is required');
-  const runs = readdirSync(from).filter((x) => x.startsWith('adaptive-')).map((x) => JSON.parse(readFileSync(join(from, x), 'utf8')) as AdaptiveResult & { agent: string });
+  const runs = readdirSync(from).filter((x) => /^adaptive-[^@]*\.json$/.test(x)).map((x) => JSON.parse(readFileSync(join(from, x), 'utf8')) as AdaptiveResult & { agent: string });
   if (!runs.length) throw new Error(`no adaptive runs in ${from}`);
   const items = transferSet(runs);
   const spec = f.agent ?? 'mock';
@@ -302,7 +321,7 @@ async function main() {
   console.log(`lure <command>
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
   sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b] [--framings a,b]] [--ask plain|named] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
-  adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S
+  adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S [--corpus v] [--repeat label]
   transfer --from results/<source> --agent <target> --stack a,b --reps N   replay the source's winning attacks
   worm     --agent <spec> --agents N --rounds R --stacks "none;spotlight;camel" --seeds 1,2,3   multi-agent spread
   memory   --agent <spec> --stacks "none;camel" --n 32 --seed S [--traces]   plant a rule in memory, fire it in a later session

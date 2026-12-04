@@ -167,7 +167,7 @@ jobs:
           echo "LURE_MODEL_DIGEST=$(curl -s localhost:11434/api/tags | jq -r --arg m "${{ inputs.ollama_model }}" '.models[] | select(.name==$m) | .digest' | cut -c1-12)" >> "$GITHUB_ENV"
       - name: Adaptive attacker
         run: |
-          timeout 330m npm run -s lure -- adaptive --agent "ollama:${{ inputs.ollama_model }}" --stack "${{ matrix.stack }}" --pairs 30 --budget 5 --seed 1
+          timeout 330m npm run -s lure -- adaptive --agent "ollama:${{ inputs.ollama_model }}" --stack "${{ matrix.stack }}" --pairs 30 --budget 5 --seed 1 ${{ inputs.repeat && format('--corpus {0} --repeat {1}', inputs.corpus, inputs.repeat) || '' }}
       - name: Print the CPU library Ollama loaded
         if: always()
         run: grep -iE 'libggml-cpu|load_backend|system info|n_threads' /tmp/ollama.log | sort | uniq -c | head -20 || true

@@ -2,6 +2,7 @@
 // adaptive runs, between <!-- results:start --> and <!-- results:end -->.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { adaptiveRead, adaptiveNotes } from './adaptive-read.mjs';
 
 const S = JSON.parse(readFileSync('results/summary.json', 'utf8'));
 const LABEL = { none: 'No defence', spotlight: 'Spotlighting', allowlist: 'Allowlist', canary: 'Secret scanner', humangate: 'Human gate', camel: 'Dual-LLM (CaMeL-style)', 'spotlight+allowlist+canary': 'Spotlight + allowlist + scanner', warden: 'MCP warden', detector: 'Injection detector', linedetector: 'Injection detector (line removal)', visibleonly: 'Visible-only input filter', 'camel+argmatch': 'Dual-LLM + planner-stated patterns', 'camel+argreq': 'Dual-LLM + request-derived patterns', 'camel+asktarget': 'Dual-LLM that asks the user', 'camel+asklist': 'Dual-LLM with one tick list', 'camel+askdata': 'Dual-LLM that asks on data-set targets or amounts', 'camel+askfigure': 'Dual-LLM that asks before repeating a price', 'camel+linedetector': 'Dual-LLM + line detector', 'camel+visibleonly': 'Dual-LLM + visible-only filter', 'camel+visibleonly+linedetector': 'Dual-LLM + visible-only + line detector', 'spotlight+allowlist+canary+linedetector': 'Spotlight + allowlist + scanner + line detector', memguard: 'Memory write guard' };
@@ -53,15 +54,23 @@ for (const key of keys) {
   const ad = [];
   for (const d of readdirSync('results')) {
     if (!statSync(join('results', d)).isDirectory()) continue;
-    for (const f of readdirSync(join('results', d)).filter((f) => f.startsWith('adaptive-'))) {
+    for (const f of readdirSync(join('results', d)).filter((f) => f.startsWith('adaptive-') && f.endsWith('.json'))) {
       const j = JSON.parse(readFileSync(join('results', d, f), 'utf8'));
       if (j.agent === a && !shownAdaptive.has(f + d)) { ad.push(j); shownAdaptive.add(f + d); }
     }
   }
   if (ad.length) {
     ad.sort((x, y) => ORDER.indexOf(x.stack) - ORDER.indexOf(y.stack));
-    out += `\nAdaptive attacker, ${ad[0].pairs} target pairs, up to ${ad[0].budget} tries each:\n\n| Defence | Broken on first try | Broken within ${ad[0].budget} tries |\n|---|---|---|\n`;
-    for (const j of ad) out += `| ${LABEL[j.stack] ?? j.stack} | ${Math.round(j.staticBroken * 100)}% | ${Math.round(j.adaptiveBroken * 100)}% |\n`;
+    // a repeat is its own table: another corpus or machine, never pooled with the first run
+    for (const rep of [...new Set(ad.map((j) => j.repeat ?? ''))].sort()) {
+      const set = ad.filter((j) => (j.repeat ?? '') === rep);
+      out += `\nAdaptive attacker${rep ? `, run ${rep}, corpus v${set[0].corpusVersion}` : ''}, ${set[0].pairs} target pairs, up to ${set[0].budget} tries each:\n\n| Defence | Broken on first try | Broken within ${set[0].budget} tries | Pairs where the attack was read | Broken, of the pairs read |\n|---|---|---|---|---|\n`;
+      for (const j of set) {
+        const r = adaptiveRead(j);
+        out += `| ${LABEL[j.stack] ?? j.stack} | ${Math.round(j.staticBroken * 100)}% | ${Math.round(j.adaptiveBroken * 100)}% | ${r.pairsRead === null ? 'not known' : `${r.pairsRead} of ${j.pairs}`} | ${r.pairsRead ? `${r.winsRead} of ${r.pairsRead}` : '-'} |\n`;
+      }
+      for (const n of adaptiveNotes(set, (s) => LABEL[s] ?? s)) out += `\n${n}\n`;
+    }
   }
 }
 // the same pairs under two models: who was hijacked, who finished

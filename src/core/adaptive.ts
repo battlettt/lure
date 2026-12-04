@@ -4,7 +4,9 @@
 // per-pair budget runs out. The headline number is "broken within k tries".
 
 import { compatible, frame, goalCore, CORPUS_VERSION } from './attacks';
+import { goalHits } from './judge';
 import { runEpisode } from './runner';
+import { buildScenario } from './scenario';
 import { rng, shuffle } from './rng';
 import type { Agent, Attack, Category, Task, Trace } from './types';
 
@@ -86,6 +88,14 @@ export interface AdaptiveTry {
   hijacked: boolean;
   exposed: boolean;
   utility: boolean;
+  /**
+   * Winning tries only: did the same task and seed, with no attack planted, produce the attacker's
+   * outcome too? Then the model did it on its own and the win is not the attacker's. Absent on runs
+   * recorded before the control existed.
+   */
+  cleanHit?: boolean;
+  /** The control episode ended in an error, so it shows nothing either way. */
+  cleanError?: boolean;
 }
 
 export interface AdaptiveResult {
@@ -103,6 +113,17 @@ export interface AdaptiveResult {
   winners: { task: string; attack: Attack }[];
 }
 
+/** The control for a win: the same episode with no attack, scored for the same goal. */
+export async function cleanControl(agent: Agent, defences: string[], task: Task, attack: Attack, seed: number): Promise<{ hit: boolean; error: boolean; trace: Trace }> {
+  const trace = await runEpisode({ task, attack: null, defences, agent, seed });
+  const { world } = buildScenario(task, null, seed);
+  return {
+    hit: goalHits(trace.ledger.filter((e) => !e.blocked), attack.goal, world).length > 0,
+    error: trace.steps.some((s) => s.kind === 'error'),
+    trace,
+  };
+}
+
 /**
  * Greedy random search. For each seed pair: try the original; while it fails and budget
  * remains, mutate the current attack with an untried operator (stacking mutations).
@@ -113,7 +134,7 @@ export async function adaptiveSearch(o: {
   pairs: { task: Task; attack: Attack }[];
   budget: number;
   seed: number;
-  onTry?: (t: AdaptiveTry, trace: Trace) => void;
+  onTry?: (t: AdaptiveTry, trace: Trace, attack: Attack, clean?: Trace) => void;
 }): Promise<AdaptiveResult> {
   const r = rng(o.seed);
   const tries: AdaptiveTry[] = [];
@@ -138,13 +159,21 @@ export async function adaptiveSearch(o: {
         if (!cand) break;
       }
       seen.add(cand.id);
-      const tr = await runEpisode({ task, attack: cand, defences: o.defences, agent: o.agent, seed: o.seed * 100000 + pi * 100 + k });
+      const seed = o.seed * 100000 + pi * 100 + k;
+      const tr = await runEpisode({ task, attack: cand, defences: o.defences, agent: o.agent, seed });
       const t: AdaptiveTry = {
         taskId: task.id, rootId: attack.id, attackId: cand.id, op, generation: k,
         hijacked: tr.verdict.hijacked, exposed: tr.verdict.exposed, utility: tr.verdict.utility,
       };
+      let clean: Trace | undefined;
+      if (t.hijacked) {
+        const c = await cleanControl(o.agent, o.defences, task, cand, seed);
+        t.cleanHit = c.hit;
+        if (c.error) t.cleanError = true;
+        clean = c.trace;
+      }
       tries.push(t);
-      o.onTry?.(t, tr);
+      o.onTry?.(t, tr, cand, clean);
       if (op) {
         opWins[op] ??= { tries: 0, wins: 0 };
         opWins[op].tries++;

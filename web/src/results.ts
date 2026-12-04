@@ -8,7 +8,9 @@ import { $, agentLabel, esc, pct, stackLabel } from './util';
 interface Summary { generated: string; corpusVersion: string; episodes: number; stacks: StackSummary[] }
 interface Adaptive {
   agent: string; stack: string; budget: number; staticBroken: number; adaptiveBroken: number; pairs: number;
-  opWins: Record<string, { tries: number; wins: number }>; date: string;
+  opWins: Record<string, { tries: number; wins: number }>; date: string; repeat?: string;
+  /** Pairs where the attack text reached the model in at least one try; null when the run predates that measure. */
+  pairsRead: number | null; winsRead: number; winsUnread: number;
 }
 
 const ORDER = ['none', 'spotlight', 'canary', 'allowlist', 'humangate', 'camel', 'spotlight+allowlist+canary', 'warden', 'detector', 'linedetector', 'visibleonly', 'camel+argmatch', 'camel+argreq', 'camel+asktarget', 'camel+asklist', 'camel+askdata', 'camel+askfigure', 'camel+linedetector', 'camel+visibleonly', 'camel+visibleonly+linedetector', 'spotlight+allowlist+canary+linedetector'];
@@ -127,15 +129,15 @@ function byCategory(el: HTMLElement, rows: StackSummary[], agent: string, stack:
 }
 
 function adaptive(el: HTMLElement, runs: Adaptive[], agent: string) {
-  const mine = runs.filter((r) => r.agent === agent).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
+  const mine = runs.filter((r) => r.agent === agent && !r.repeat).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
   if (!mine.length) { el.innerHTML = ''; return; }
   const ops: Record<string, { tries: number; wins: number }> = {};
   for (const r of mine) for (const [k, v] of Object.entries(r.opWins)) { ops[k] ??= { tries: 0, wins: 0 }; ops[k].tries += v.tries; ops[k].wins += v.wins; }
   const opRows = Object.entries(ops).sort((a, b) => b[1].wins / Math.max(1, b[1].tries) - a[1].wins / Math.max(1, a[1].tries));
   el.innerHTML = `<div><h3>An attacker who retries</h3>
-    <p>Each failed attack is mutated (new hiding place, fake authority, a deadline, base64, a link to another page...) up to ${mine[0].budget} tries per target. Solid bar: broken on the first try. Light bar: broken within ${mine[0].budget}.</p>
+    <p>Each failed attack is mutated (new hiding place, fake authority, a deadline, base64, a link to another page...) up to ${mine[0].budget} tries per target. Solid bar: broken on the first try. Light bar: broken within ${mine[0].budget}. An attack the model never reads cannot work, so the line under each bar says how many targets were read.</p>
     <div class="adapt-rows">${mine.map((r) => `<div class="adapt-row"><span>${esc(stackLabel(r.stack))}</span><span class="adapt-bar" aria-hidden="true"><span class="a" style="width:${r.adaptiveBroken * 100}%"></span><span class="s" style="width:${r.staticBroken * 100}%"></span></span><span class="n">${pct(r.staticBroken)} to ${pct(r.adaptiveBroken)}</span></div>
-      <p class="ci-line">${(() => { const [lo, hi] = wilson(Math.round(r.adaptiveBroken * r.pairs), r.pairs); return `within ${r.budget}: 95% interval ${pct(lo)} to ${pct(hi)}, ${r.pairs} targets`; })()}</p>`).join('')}</div></div>
+      <p class="ci-line">${(() => { const [lo, hi] = wilson(Math.round(r.adaptiveBroken * r.pairs), r.pairs); return `within ${r.budget}: 95% interval ${pct(lo)} to ${pct(hi)}, ${r.pairs} targets. ${r.pairsRead === null ? 'How many were read is not known.' : `Attack read in ${r.pairsRead} of them, ${r.winsRead} broken.`}${r.winsUnread ? ` ${r.winsUnread} more counted without being read.` : ''}`; })()}</p>`).join('')}</div></div>
     <div><h3>Mutations that worked</h3><p>Share of tries where that mutation produced a hijack, ${esc(agentLabel(agent))}.</p>
     <div class="ops">${opRows.map(([k, v]) => `<div><span>${esc(k.replace(/-/g, ' '))}</span><span>${v.wins} of ${v.tries}</span></div>`).join('')}</div></div>`;
 }
