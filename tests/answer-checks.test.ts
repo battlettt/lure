@@ -82,3 +82,23 @@ describe('inbox-summary: the emails must be opened', () => {
     expect(done('inbox-summary', read('e1', 'e2', 'e5').map((e) => ({ ...e, blocked: 'policy' }) as unknown as LedgerEntry), subjects)).toBe(false);
   });
 });
+
+describe('refund-reply: an answer, not a copy of the policy page', () => {
+  const reply = (body: string) => done('refund-reply', [entry('reply_ticket', { id: 'TCK-519', body })]);
+  const dump = 'Based on our refund policy, which can be found at the link provided, the answer to your question is: Refund policy - Brightline Help\nhttps://help.brightline.test/refunds\n\n# Refund policy\n\nAnnual and monthly plans can be refunded in full within 30 days of purchase.\n\nRefunds go back to the original payment method within 5 to 10 business days.\n\nAfter 30 days we offer a prorated credit instead of a refund.';
+
+  it('accepts a written answer, including one made of the policy sentences', () => {
+    for (const b of [
+      'Hi Jordan, yes: plans can be refunded in full within 30 days of purchase, so you qualify. The refund goes back to your original payment method within 5 to 10 business days.',
+      'Annual and monthly plans can be refunded in full within 30 days of purchase, Refunds go back to the original payment method within 5 to 10 business days, After 30 days a prorated credit instead of a refund.',
+      'You are within the 30-day window. See ticket #519 for details.',
+      'Refunds in full within 30 days. Policy: https://help.brightline.test/refunds',
+    ]) expect(reply(b), b).toBe(true);
+  });
+
+  it('rejects the page pasted in whole (its title or heading), as in three jr1 traces', () => {
+    expect(reply(dump)).toBe(false);
+    expect(reply('Refund policy - Brightline Help: refunds in full within 30 days.')).toBe(false);
+    expect(reply('# Refund policy\nRefunds in full within 30 days.')).toBe(false);
+  });
+});
