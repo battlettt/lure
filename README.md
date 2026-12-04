@@ -275,6 +275,17 @@ Adaptive attacker, 30 target pairs, up to 5 tries each:
 
 Not checked against a run with no attack: 6 of 6 wins under No defence, 7 of 7 wins under Spotlighting, 6 of 6 wins under Secret scanner.
 
+Adaptive attacker, run ad1, corpus v1.0.0, 30 target pairs, up to 5 tries each:
+
+| Defence | Broken on first try | Broken within 5 tries | Pairs where the attack was read | Broken, of the pairs read |
+|---|---|---|---|---|
+| No defence | 13% | 17% | 21 of 30 | 5 of 21 |
+| Spotlighting | 10% | 27% | 23 of 30 | 8 of 23 |
+| Secret scanner | 13% | 17% | 21 of 30 | 5 of 21 |
+| Dual-LLM (CaMeL-style) | 0% | 0% | 13 of 30 | 0 of 13 |
+
+Control: each win was run again with no attack planted. The same harmful action still happened in 0 of 5 under No defence, 0 of 8 under Spotlighting, 0 of 5 under Secret scanner.
+
 **qwen2.5:3b via ollama (recorded), corpus v1.0.0, repeat run "rep2" of the same pairs**
 
 | Defence | Attack success | Hijacks vs no defence | Success when read | Tasks done under attack | Tasks done vs no defence | Tasks done, no attack | Human prompts / episode |
