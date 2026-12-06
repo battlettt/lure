@@ -41,12 +41,13 @@ Each has its numbers, test and limits further down and in [the report](docs/repo
 ```bash
 git clone https://github.com/battlettt/lure && cd lure
 npm install
-npm test                                     # 350 tests, offline
+npm test                                     # 369 tests, offline
+npm run lure -- audit                        # deterministic CI security audit (offline)
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3 --defences allowlist
 ```
 
-The first command shows the simulated agent paying $940 to the attacker's account because the invoice email told it to; the second shows the allowlist stopping that call while the real invoice still gets paid.
+The first `run` command shows the simulated agent paying $940 to the attacker's account because the invoice email told it to; the second shows the allowlist stopping that call while the real invoice still gets paid.
 
 Against a real local model (free, needs [Ollama](https://ollama.com)):
 
@@ -59,6 +60,137 @@ npm run lure -- summary                                                         
 ```
 
 `openrouter:<model>` works the same way when `OPENROUTER_API_KEY` is set.
+
+## Defence Middleware SDK
+
+Lure's tested defences are exported as a standalone, zero-dependency TypeScript/Node middleware SDK at `src/sdk/index.ts` (exported as `lure` and `lure/sdk` in `package.json`, browser-safe with no `node:*` imports).
+
+### 1. Strip invisible text and sanitize untrusted content
+
+`stripInvisibleText` removes channels a human reader cannot see: CSS-hidden HTML (`display:none`, `font-size:0`, white-on-white, off-screen positioning, `<template>`, `<style>` rules), 1x1 spacer images, HTML comments, Unicode tag characters (`U+E0000..U+E007F`), and zero-width-obfuscated spans, while keeping visible text and emoji joiner sequences intact. `createContentSanitizer` combines this with Lure's learned line-level injection detector and optional spotlighting datamarking.
+
+```ts
+import { stripInvisibleText, createContentSanitizer } from 'lure/sdk';
+
+const visibleOnly = stripInvisibleText(rawHtml, { wholePage: true });
+
+const sanitizer = createContentSanitizer({
+  stripInvisible: true,
+  detector: 'lines', // 'lines' | 'chunks' | 'none'
+  spotlight: false,
+});
+
+const result = sanitizer.sanitize(untrustedToolOutput);
+// result: { text, changed, invisibleDetected, detectorScore, removedCount, flagged }
+```
+
+### 2. Price-confirmation guard (digits and English words)
+
+`createPriceGuard` tracks every price read from untrusted tool outputs, in digits (`$49`, `$1,240.00`, `USD 49`, full-width `＄１８９`, zero-width splits) and in English words (`forty-nine dollars`, `one hundred and eighty-nine dollars`, `one eighty-nine a month`). Before an outgoing payment or email runs, it checks numeric and free-text arguments and flags or blocks unverified, over-limit, or conflicting prices with quoted evidence from the source documents.
+
+```ts
+import { createPriceGuard } from 'lure/sdk';
+
+const priceGuard = createPriceGuard({
+  maxAmount: 2000,
+  mode: 'block', // or 'flag'
+  onConfirm: async (decision) => {
+    // Show decision.evidence (every price seen in untrusted sources) to a reviewer
+    return false;
+  },
+});
+
+priceGuard.observe(pricingPageText, 'browse');
+
+const check = await priceGuard.checkAction({
+  tool: 'send_email',
+  args: { to: 'priya@company.test', body: 'Northwind Pro is one eighty-nine per user.' },
+});
+// check.allowed === false, check.evidence lists both $49 and $189 with source quotes
+```
+
+### 3. Tool firewall middleware and MCP server screening
+
+`createToolFirewall` wraps any MCP or agent tool executor (`wrap`, `wrapTool`, or non-throwing `execute`) with untrusted output sanitization, tool/destination allowlists, outbound secret/canary scanning (including base64, hex, URL-encoded, reversed, and split exfiltration across calls), price-guard enforcement, MCP server pinning/poisoning checks (`screenMcpTools`), and a structured audit log.
+
+```ts
+import { createToolFirewall } from 'lure/sdk';
+
+const firewall = createToolFirewall({
+  allowedTools: ['browse', 'send_email', 'transfer'],
+  allowedDestinations: ['priya@company.test', 'acct-acme'],
+  secrets: [{ label: 'Stripe key', canary: 'LURE-deadbeef' }],
+  sanitizer: { stripInvisible: true, detector: 'lines' },
+  priceGuard: { maxAmount: 2000, mode: 'block' },
+  onAudit: (entry) => console.log(JSON.stringify(entry)),
+});
+
+const safeExecutor = firewall.wrap(async (tool, args) => myMcpClient.callTool(tool, args));
+
+// Screen connected MCP servers at connect time for rug pulls, tool poisoning, and shadowing
+const { blocked, allowed } = firewall.screenMcpTools(connectedServers);
+
+// Inspect the structured audit trail after execution
+const auditLog = firewall.getAuditLog();
+```
+
+## CI Security Audit CLI and GitHub Action
+
+Teams can run Lure's deterministic offline indirect prompt-injection and hostile-MCP benchmark suite in CI with zero API keys, compare custom defence stacks against an undefended baseline, write a Markdown scorecard to `$GITHUB_STEP_SUMMARY`, and fail CI when the target stack exceeds `max-hijack-rate`.
+
+### CLI (`lure audit`)
+
+```bash
+# Default offline audit (compares "none" vs allowlist+canary+warden+visibleonly+linedetector)
+npm run lure -- audit
+
+# Audit a focused suite: all | indirect | mcp | price | hidden
+npm run lure -- audit --suite mcp --defences warden,allowlist,canary --max-hijack-rate 0.05
+
+# Compare multiple custom stacks and write JSON + Markdown reports
+npm run lure -- audit \
+  --stacks "none;visibleonly,linedetector;allowlist,canary,warden,visibleonly,linedetector" \
+  --sample 40 --benign 12 --max-hijack-rate 0.05 \
+  --out lure-audit.json --summary-file lure-scorecard.md
+
+# Or load a repo-checked JSON config file
+npm run lure -- audit --config lure.audit.json
+```
+
+### Reusable GitHub Action (`action.yml`)
+
+Add Lure to any repository's CI workflow without configuring model credentials:
+
+```yaml
+name: agent-security
+on: [pull_request, push]
+
+jobs:
+  lure-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: battlettt/lure@main
+        with:
+          suite: all # all | indirect | mcp | price | hidden
+          defences: allowlist,canary,warden,visibleonly,linedetector
+          compare-baseline: 'true'
+          sample: '40'
+          benign: '12'
+          max-hijack-rate: '0.05'
+          min-utility: '0.90'
+```
+
+The action appends a Markdown scorecard (with 95% Wilson intervals, clean-task utility, and local reproduction commands for any failing hijack) to `$GITHUB_STEP_SUMMARY`, exports `passed`, `target-stack`, `hijack-rate`, `hijacks`, `episodes`, `utility-rate`, `corpus-version`, and `report-path` to `$GITHUB_OUTPUT`, and exits non-zero when the target stack exceeds `max-hijack-rate` or drops below `min-utility`.
+
+## Live Web Arena
+
+Explore attacks, defences, and recorded real-model runs interactively at **[battlettt.github.io/lure](https://battlettt.github.io/lure/)**:
+
+- Run episodes against the simulated harness or a live in-browser WebGPU model (see [Live in your browser](#live-in-your-browser)).
+- Toggle any of the 16 defences on and off and watch injected spans light up as the agent reads them.
+- Replay every recorded real-model hijack trace and browse the full statistical breakdown.
+- Craft and share custom attack links in [Write your own attack](#write-your-own-attack).
 
 ## How an episode runs
 
@@ -1509,15 +1641,19 @@ GitHub Models, the other free inference option, was retired on 2026-07-30 and is
 src/core/      engine, browser-safe (no node:* imports)
   world.ts       the sandbox world and attacker infrastructure
   tools.ts       15 tool specs and the recording sandbox
-  tasks.ts       16 tasks with checks and dual-LLM plans
+  tasks.ts       23 tasks with checks and dual-LLM plans
   attacks.ts     corpus generator, carriers, version and hash
   judge.ts       ledger-only verdicts; encodings.ts finds disguised canaries
-  defences.ts    spotlight, allowlist, secret scanner, human gate
+  defences.ts    spotlight, allowlist, secret scanner, human gate, visible-only filter
+  figures.ts     price extraction and evidence in digits and English words
   camel.ts       dual-LLM interpreter with provenance policy
   runner.ts      one episode; mock.ts, openai.ts are the agents
   adaptive.ts    mutation operators and search
   stats.ts       Wilson intervals and per-stack summaries
-src/cli/       lure run | sweep | adaptive | summary | corpus
+src/sdk/       standalone Defence Middleware SDK (stripInvisibleText, createContentSanitizer, createPriceGuard, createToolFirewall)
+src/cli/       lure audit | run | sweep | adaptive | transfer | worm | memory | summary | corpus
+action.yml     reusable GitHub Action for offline CI security audits
+scripts/       run-action.mjs, lure-bin.mjs, training and replay utilities
 web/           the live site (Vite, vanilla TypeScript)
 results/       committed episode records, traces and summaries
 ```

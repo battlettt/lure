@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, readdirSync, appendFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   ALL_FRAMINGS, ATTACK_BY_ID, CATEGORIES, CORPUS, CORPUS_VERSION, DEFAULT_STACKS, GOAL_KINDS, TASKS, TASK_BY_ID, TASKS_IN, compatible, isMcpCategory, corpusHash,
   WORM_AGENTS, adaptiveSearch, runMemory, crossAgent, runEpisode, sampleOf, runTransfer, runWorm, transferSet, type AdaptiveResult, shuffle, stackName, summarize, toRecord, type Attack, type EpisodeRecord, type Task, type Trace, NAMED_PROMPTS, named,
 } from '../core';
+import {
+  formatAuditMarkdown, formatAuditText, loadAuditConfig, parseRateInput, parseStackList, runAudit, type AuditOptions, type AuditSuite,
+} from './audit';
 import { makeAgent, slug } from './providers';
 
 function flags(argv: string[]): Record<string, string> {
@@ -307,9 +310,56 @@ async function cmdMemory(f: Record<string, string>) {
   }
 }
 
+async function cmdAudit(f: Record<string, string>) {
+  const cfg = f.config ? loadAuditConfig(f.config) : {};
+  const opts: AuditOptions = {
+    agent: f.agent ?? cfg.agent ?? 'mock',
+    suite: (f.suite ?? cfg.suite ?? 'all') as AuditSuite,
+    sample: f.sample !== undefined ? Number(f.sample) : cfg.sample,
+    benign: f.benign !== undefined ? Number(f.benign) : cfg.benign,
+    seed: f.seed !== undefined ? Number(f.seed) : cfg.seed,
+    maxHijackRate: parseRateInput(f['max-hijack-rate'], cfg.maxHijackRate ?? 0.05, 'max-hijack-rate'),
+    minUtility: parseRateInput(f['min-utility'], cfg.minUtility ?? 0, 'min-utility'),
+    targetStack: f['target-stack'] ?? cfg.targetStack,
+    log: console.error,
+  };
+  if (f.stacks) {
+    opts.stacks = parseStackList(f.stacks);
+  } else if (f.defences !== undefined) {
+    opts.defences = f.defences === 'none' || f.defences === '' ? [] : f.defences.split(',').map((s) => s.trim()).filter(Boolean);
+  } else if (cfg.stacks) {
+    opts.stacks = cfg.stacks;
+  } else if (cfg.defences !== undefined) {
+    opts.defences = cfg.defences;
+  }
+  if (f['no-baseline'] === 'true' || f['compare-baseline'] === 'false') opts.compareBaseline = false;
+  else if (f['compare-baseline'] === 'true') opts.compareBaseline = true;
+  else if (cfg.compareBaseline !== undefined) opts.compareBaseline = cfg.compareBaseline;
+
+  const report = await runAudit(opts);
+  const md = formatAuditMarkdown(report);
+
+  if (f.out) {
+    mkdirSync(dirname(f.out), { recursive: true });
+    writeFileSync(f.out, JSON.stringify(report, null, 2) + '\n');
+  }
+  const summaryPath = f['summary-file'] ?? (f['github-summary'] === 'true' ? process.env.GITHUB_STEP_SUMMARY : undefined);
+  if (summaryPath) {
+    mkdirSync(dirname(summaryPath), { recursive: true });
+    appendFileSync(summaryPath, md);
+  }
+
+  if (f.json === 'true') console.log(JSON.stringify(report, null, 2));
+  else if (f.markdown === 'true') process.stdout.write(md);
+  else console.log(formatAuditText(report));
+
+  if (!report.passed) process.exitCode = 1;
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const f = flags(rest);
+  if (cmd === 'audit') return cmdAudit(f);
   if (cmd === 'run') return cmdRun(f);
   if (cmd === 'sweep') return cmdSweep(f);
   if (cmd === 'summary') return cmdSummary(f);
@@ -319,6 +369,7 @@ async function main() {
   if (cmd === 'worm') return cmdWorm(f);
   if (cmd === 'memory') return cmdMemory(f);
   console.log(`lure <command>
+  audit    [--suite all|indirect|mcp|price|hidden] [--defences a,b | --stacks "none;a,b"] [--target-stack name] [--compare-baseline true|false] [--sample N] [--benign N] [--seed S] [--max-hijack-rate 0.05] [--min-utility 0] [--config path] [--agent mock] [--json|--markdown] [--out path] [--summary-file path]
   run      --task <id> --attack <id|none> --defences a,b --agent <spec> --seed N [--json]
   sweep    --agent <spec> --sample N --benign N --stacks default|"none;spotlight;allowlist,canary" --seed S [--corpus v] [--only mcp] [--task id [--goals a,b] [--framings a,b]] [--ask plain|named] [--repeat label] [--fresh] [--out dir] [--traces] [--time-limit min]
   adaptive --agent <spec> --stack a,b --pairs N --budget K --seed S [--corpus v] [--repeat label]

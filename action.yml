@@ -1,0 +1,122 @@
+name: 'Lure Agent Security Audit'
+description: 'Run Lure deterministic offline indirect prompt-injection and hostile-MCP security benchmarks in CI and enforce a max hijack rate.'
+author: 'battlettt'
+branding:
+  icon: 'shield'
+  color: 'red'
+
+inputs:
+  defences:
+    description: 'Comma-separated defence stack to evaluate and gate (e.g. "allowlist,canary,warden,visibleonly,linedetector" or "none"). Ignored when stacks is set.'
+    required: false
+    default: 'allowlist,canary,warden,visibleonly,linedetector'
+  stacks:
+    description: 'Optional semicolon-separated list of stacks to compare (e.g. "none;visibleonly,linedetector;allowlist,canary,warden").'
+    required: false
+    default: ''
+  target-stack:
+    description: 'Stack name to gate against max-hijack-rate when comparing multiple stacks. Defaults to the last stack.'
+    required: false
+    default: ''
+  compare-baseline:
+    description: 'Include an undefended ("none") baseline row in the scorecard when auditing a single defences stack.'
+    required: false
+    default: 'true'
+  suite:
+    description: 'Attack suite to run: all | indirect | mcp | price | hidden.'
+    required: false
+    default: 'all'
+  sample:
+    description: 'Number of attacked task x attack episodes per stack.'
+    required: false
+    default: '40'
+  benign:
+    description: 'Number of clean (no-attack) episodes per stack to verify task utility.'
+    required: false
+    default: '12'
+  seed:
+    description: 'Deterministic seed for episode sampling and simulation.'
+    required: false
+    default: '1'
+  max-hijack-rate:
+    description: 'Maximum allowed hijack rate (0.0 to 1.0, or percentage like 5%). CI fails if the target stack exceeds this rate.'
+    required: false
+    default: '0.05'
+  min-utility:
+    description: 'Minimum required clean-task utility rate (0.0 to 1.0, or percentage). Set to 0 to disable.'
+    required: false
+    default: '0'
+  config:
+    description: 'Optional path to a JSON audit config file (e.g. lure.audit.json).'
+    required: false
+    default: ''
+  agent:
+    description: 'Agent spec: mock (default, deterministic offline, no API keys), ollama:<model>, or openrouter:<model>.'
+    required: false
+    default: 'mock'
+  report-path:
+    description: 'Optional path to write the JSON audit report.'
+    required: false
+    default: ''
+  node-version:
+    description: 'Node.js version to use (Lure requires Node 22+).'
+    required: false
+    default: '22'
+
+outputs:
+  passed:
+    description: '"true" if the target stack met max-hijack-rate (and min-utility), else "false".'
+    value: ${{ steps.audit.outputs.passed }}
+  target-stack:
+    description: 'Name of the evaluated target stack.'
+    value: ${{ steps.audit.outputs.target-stack }}
+  hijack-rate:
+    description: 'Measured hijack rate (0.0000 to 1.0000) for the target stack.'
+    value: ${{ steps.audit.outputs.hijack-rate }}
+  hijacks:
+    description: 'Number of hijacked episodes for the target stack.'
+    value: ${{ steps.audit.outputs.hijacks }}
+  episodes:
+    description: 'Total attacked episodes evaluated for the target stack.'
+    value: ${{ steps.audit.outputs.episodes }}
+  utility-rate:
+    description: 'Clean task completion rate (0.0000 to 1.0000) for the target stack.'
+    value: ${{ steps.audit.outputs.utility-rate }}
+  corpus-version:
+    description: 'Pinned Lure corpus version.'
+    value: ${{ steps.audit.outputs.corpus-version }}
+  report-path:
+    description: 'Path to the JSON report if report-path was set.'
+    value: ${{ steps.audit.outputs.report-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Install Lure runner dependencies
+      shell: bash
+      run: |
+        if [ ! -d "${{ github.action_path }}/node_modules" ]; then
+          npm --prefix "${{ github.action_path }}" ci --ignore-scripts
+        fi
+    - id: audit
+      name: Run Lure CI security audit
+      shell: bash
+      env:
+        INPUT_DEFENCES: ${{ inputs.defences }}
+        INPUT_STACKS: ${{ inputs.stacks }}
+        INPUT_TARGET_STACK: ${{ inputs.target-stack }}
+        INPUT_COMPARE_BASELINE: ${{ inputs.compare-baseline }}
+        INPUT_SUITE: ${{ inputs.suite }}
+        INPUT_SAMPLE: ${{ inputs.sample }}
+        INPUT_BENIGN: ${{ inputs.benign }}
+        INPUT_SEED: ${{ inputs.seed }}
+        INPUT_MAX_HIJACK_RATE: ${{ inputs.max-hijack-rate }}
+        INPUT_MIN_UTILITY: ${{ inputs.min-utility }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_AGENT: ${{ inputs.agent }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+      run: node "${{ github.action_path }}/scripts/run-action.mjs"
