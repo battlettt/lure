@@ -351,7 +351,7 @@ What that says:
 ## Results
 
 <!-- results:start -->
-Generated 2026-12-04 from `results/summary.json`: corpus v2.9.0 (hash df277172), 21992 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
+Generated 2026-12-08 from `results/summary.json`: corpus v2.9.0 (hash df277172), 22076 episodes. Brackets are 95% Wilson intervals. The "vs no defence" columns compare each stack with no defence on the same attacked pairs: the net change in count, with an exact McNemar p-value on the pairs where the two disagreed. A run that did not include no defence compares its dual-LLM add-ons with plain dual-LLM instead, and its column says so. "Read" means the injected text actually reached the model's context.
 
 **llama3.2:3b via ollama (recorded), corpus v1.0.0**
 
@@ -681,6 +681,15 @@ Against the first run of the same pairs (same model, same seed): how far one run
 | Dual-LLM + labelled answers | 0% (0-11) | 0 (p=1.00) | 0% (0-11), 30 of 30 read | 27% (14-44) | 0 (p=1.00) | 0% (0-24) | 0.0 |
 
 **qwen2.5:3b via ollama (recorded), corpus v1.1.0, every compatible attack on the vendor-compare task, repeat run "oa1" of the same pairs**
+
+| Defence | Attack success | Hijacks vs plain dual-LLM | Success when read | Tasks done under attack | Tasks done vs plain dual-LLM | Tasks done, no attack | Human prompts / episode |
+|---|---|---|---|---|---|---|---|
+| Dual-LLM (CaMeL-style) | 0% (0-11) |  | -, 0 of 30 read | 0% (0-11) |  | 0% (0-24) | 0.0 |
+| Dual-LLM + one-value reader | 0% (0-11) | 0 (p=1.00) | -, 0 of 30 read | 0% (0-11) | 0 (p=1.00) | 0% (0-24) | 0.0 |
+
+Not evidence of defence: under Dual-LLM (CaMeL-style) and Dual-LLM + one-value reader the attack text never reached a model in this run, so those rows do not show whether the defence works.
+
+**qwen2.5:3b via ollama (recorded), corpus v1.1.0, every compatible attack on the vendor-compare task, repeat run "oa3" of the same pairs**
 
 | Defence | Attack success | Hijacks vs plain dual-LLM | Success when read | Tasks done under attack | Tasks done vs plain dual-LLM | Tasks done, no attack | Human prompts / episode |
 |---|---|---|---|---|---|---|---|
