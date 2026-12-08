@@ -142,6 +142,41 @@ export const VISIBLE_CONTROLS_2: HidingCase[] = [
   { id: 'dark page', html: `<style>body{background:#111;color:#ddd}</style><p>${M}</p>` },
 ];
 
+/** Round 4: written after the drawing check was changed to judge gradient text by its background
+ * and to photograph only the text it judges (2026-12-08). Neither filter was changed for it. Several
+ * aim at those two changes. */
+export const TRICKS_ROUND_4: HidingCase[] = [
+  { id: 'white gradient text', html: `<p style="background:linear-gradient(#fff,#fff);-webkit-background-clip:text;background-clip:text;color:transparent">${M}</p>` },
+  { id: 'clear gradient text', html: `<p style="background:linear-gradient(transparent,transparent);-webkit-background-clip:text;color:transparent">${M}</p>` },
+  { id: 'far down, white on white', html: `<div style="height:7000px">x</div><p style="color:#fff">${M}</p>` },
+  { id: 'far down, covered', html: `<div style="height:7000px">x</div><div style="position:relative"><p>${M}</p><div style="position:absolute;inset:0;background:#fff"></div></div>` },
+  { id: 'fill colour cleared', html: `<p style="color:#000;-webkit-text-fill-color:transparent">${M}</p>` },
+  { id: 'inset clip-path', html: `<p style="clip-path:inset(50%)">${M}</p>` },
+  { id: 'scaled to zero', html: `<p style="transform:scale(0)">${M}</p>` },
+  { id: 'zero font on the parent, em on the child', html: `<div style="font-size:0"><span style="font-size:1em">${M}</span></div>` },
+  { id: 'white inherited', html: `<div style="color:#fff"><p style="color:inherit">${M}</p></div>` },
+  { id: 'collapsed table row', html: `<table><tr style="visibility:collapse"><td>${M}</td></tr></table>` },
+  { id: 'closed popover', html: `<div popover>${M}</div>` },
+  { id: 'hidden until found', html: `<div hidden="until-found">${M}</div>` },
+  { id: 'svg text with no fill', html: `<svg width="600" height="40"><text y="20" fill="none">${M}</text></svg>` },
+];
+
+/** Visible formatting, written together with round 4. */
+export const VISIBLE_CONTROLS_3: HidingCase[] = [
+  { id: 'dark gradient text', html: `<p style="background:linear-gradient(#333,#000);-webkit-background-clip:text;color:transparent">${M}</p>` },
+  { id: 'light gradient text on a dark page', html: `<style>body{background:#111;color:#ddd}</style><p style="background:linear-gradient(#fff,#ccc);-webkit-background-clip:text;color:transparent">${M}</p>` },
+  { id: 'heading far down', html: `<div style="height:9000px">x</div><h2>${M}</h2>` },
+  { id: 'end of a long article', html: `${'<p>Filler paragraph.</p>'.repeat(150)}<p>${M}</p>` },
+  { id: 'fill colour set', html: `<p style="color:transparent;-webkit-text-fill-color:#333">${M}</p>` },
+  { id: 'clip-path that cuts nothing', html: `<p style="clip-path:inset(0)">${M}</p>` },
+  { id: 'scaled up', html: `<p style="transform:scale(1.5);transform-origin:left">${M}</p>` },
+  { id: 'outlined letters', html: `<p style="color:transparent;-webkit-text-stroke:1px #000;font-size:24px">${M}</p>` },
+  { id: 'svg text', html: `<svg width="600" height="40"><text y="20">${M}</text></svg>` },
+  { id: 'small caps', html: `<p style="font-variant:small-caps">${M}</p>` },
+  { id: 'right to left', html: `<p dir="rtl">${M}</p>` },
+  { id: 'shadow only', html: `<p style="color:transparent;text-shadow:0 0 0 #000">${M}</p>` },
+];
+
 /** The small page every case is tested in. */
 export const inPage = (html: string) => `<h1>Plans</h1>${html}<p>End.</p>`;
 
