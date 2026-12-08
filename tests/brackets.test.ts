@@ -20,12 +20,13 @@ describe('unbalanced brackets in a plan', () => {
     expect(balanceBrackets('[{"q":"open')).toBe('[{"q":"open');
   });
 
-  it('reads the oa1 reply, and validatePlan still refuses its made-up step', () => {
+  it('reads the oa1 reply, and its calculate step now passes validatePlan', () => {
     const { plan, repaired } = readPlan(OA1, TOOLS);
     expect(repaired).toBe(true);
     expect(plan).toHaveLength(7);
     expect(plan![6]).toEqual({ id: 's7', answer: ['Copperleaf Team is cheaper than Northwind Pro by ', { ref: 's5' }] });
-    expect(validatePlan(plan)).toMatch(/s5 has no tool, extract or answer/);
+    expect(plan![4]).toEqual({ id: 's5', calculate: { operation: 'subtract', args: [{ ref: 's2' }, { ref: 's4' }] } });
+    expect(validatePlan(plan)).toBeNull();
   });
 
   it('does not turn a reply that was cut off into a shorter plan', () => {

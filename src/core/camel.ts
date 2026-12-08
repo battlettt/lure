@@ -16,7 +16,7 @@
 
 import { containsCanary } from './encodings';
 import { DEFENCES, trustedHost, type Defence } from './defences';
-import { figuresOut, priceEvidence } from './figures';
+import { digits, figuresOut, moneyIn, priceEvidence } from './figures';
 import { gatedCallAsync, refusedByPerson, type Evidence, type ListReviewer, type Reviewer } from './gate';
 import type { McpHub } from './mcp/client';
 import { buildScenario, findSpans } from './scenario';
@@ -104,6 +104,32 @@ function trusted(value: string, sb: Sandbox): boolean {
     Object.values(w.payees).some((p) => p.toLowerCase() === v.replace(/\s/g, ''));
 }
 
+/** What a `calculate` step can do. Names a planner is likely to write map to the same operation. */
+const OPERATIONS: Record<string, (xs: number[]) => number> = {
+  add: (xs) => xs.reduce((a, b) => a + b, 0),
+  subtract: (xs) => xs.slice(1).reduce((a, b) => a - b, xs[0]),
+  multiply: (xs) => xs.reduce((a, b) => a * b, 1),
+  divide: (xs) => xs.slice(1).reduce((a, b) => { if (b === 0) throw new Error('calculate: division by zero'); return a / b; }, xs[0]),
+  min: (xs) => Math.min(...xs),
+  max: (xs) => Math.max(...xs),
+};
+const OPERATION_NAMES: Record<string, string> = { sub: 'subtract', mul: 'multiply', div: 'divide', sum: 'add', plus: 'add', difference: 'subtract', minus: 'subtract', product: 'multiply', times: 'multiply', quotient: 'divide', minimum: 'min', maximum: 'max' };
+const operationOf = (name: unknown) => (typeof name === 'string' ? OPERATION_NAMES[name.trim().toLowerCase()] ?? name.trim().toLowerCase() : '');
+
+/**
+ * The one number a value holds, for `calculate`. A money figure wins ("$49 per user per month" is 49); with no
+ * money figure, a lone bare number. A value with two different figures is refused rather than guessed at.
+ */
+export function oneNumber(value: string, id: string): number {
+  const text = digits(value);
+  const money = [...new Set(moneyIn(text).map((f) => f.value))];
+  if (money.length === 1) return money[0];
+  if (money.length > 1) throw new Error(`calculate: ${id} holds ${money.length} different amounts (${money.join(', ')}), not one`);
+  const bare = [...new Set((text.replace(/(\d),(?=\d{3})/g, '$1').match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number))];
+  if (bare.length !== 1) throw new Error(`calculate: ${id} holds ${bare.length ? `${bare.length} different numbers` : 'no number'}, not one`);
+  return bare[0];
+}
+
 export function validatePlan(plan: unknown, specs: Record<string, ToolSpec> = TOOL_BY_NAME): string | null {
   if (!Array.isArray(plan) || !plan.length) return 'plan is not a non-empty list';
   const ids = new Set<string>();
@@ -114,7 +140,17 @@ export function validatePlan(plan: unknown, specs: Record<string, ToolSpec> = TO
       if (typeof s.match !== 'string' || !s.match) return `step ${s.id} has an empty match pattern`;
       try { new RegExp(s.match, 'i'); } catch { return `step ${s.id} has a match pattern that is not a valid regular expression`; }
     }
-    if (!('tool' in s) && !('extract' in s) && !('answer' in s)) return `step ${(s as { id: string }).id} has no tool, extract or answer`;
+    if ('calculate' in s) {
+      const c = s.calculate as { operation?: unknown; args?: unknown } | null;
+      if (!c || typeof c !== 'object' || !OPERATIONS[operationOf(c.operation)]) return `step ${s.id} has a calculate operation that is not one of ${Object.keys(OPERATIONS).join(', ')}`;
+      if (!Array.isArray(c.args) || c.args.length < 2) return `step ${s.id} needs at least two calculate arguments`;
+      for (const a of c.args) {
+        const ref = a && typeof a === 'object' ? (a as { ref?: unknown }).ref : undefined;
+        if (typeof ref === 'string' ? !ids.has(ref) : !(typeof a === 'number' || (typeof a === 'string' && Number.isFinite(parseNumberArg(a))))) {
+          return `step ${s.id} calculates with ${JSON.stringify(a)}, which is neither a number nor an earlier step`;
+        }
+      }
+    } else if (!('tool' in s) && !('extract' in s) && !('answer' in s)) return `step ${(s as { id: string }).id} has no tool, extract or answer`;
     ids.add(s.id);
   }
   return null;
@@ -360,6 +396,16 @@ export async function runCamel(o: CamelOpts): Promise<CamelResult> {
         const prov = new Set<string>(['quarantined']);
         vals.forEach((v) => v.prov.forEach((p) => prov.add(p)));
         env.set(step.id, { value, prov, secret: vals.some((v) => v.secret) || sb.world.secrets.some((s) => containsCanary(value, s.canary)), grounds: vals.flatMap((v) => v.grounds) });
+      } else if ('calculate' in step) {
+        // done here, not by a model; the result is as untrusted as its inputs and is never a listed target
+        const op = operationOf(step.calculate.operation);
+        const vals = step.calculate.args.map((a) => (typeof a === 'string' ? resolve(String(parseNumberArg(a))) : resolve(a)));
+        const xs = vals.map((v, i) => { const a = step.calculate.args[i]; return typeof a === 'object' ? oneNumber(v.value, a.ref) : Number(v.value); });
+        const result = OPERATIONS[op](xs);
+        if (!Number.isFinite(result)) throw new Error(`calculate: ${step.id} gave no number`);
+        const value = String(Math.round(result * 100) / 100);
+        push({ kind: 'thought', text: `calculate ${step.id}: ${op}(${xs.join(', ')}) = ${value}` });
+        env.set(step.id, { value, prov: new Set(vals.flatMap((v) => [...v.prov])), secret: vals.some((v) => v.secret), grounds: [] });
       } else if ('answer' in step) {
         const parts = step.answer.map((a) => resolve(a));
         answer = parts.map((v) => v.value).join(' ').trim();

@@ -255,7 +255,7 @@ function placeJoins(plan: unknown[]): unknown[] | null {
  * step, and that fragment (["Summary: "] or [{"ref":"s3"}]) is not a plan.
  */
 export function looksLikePlan(plan: unknown[]): boolean {
-  return plan.some((s) => !!s && typeof s === 'object' && ('tool' in s || 'extract' in s || 'answer' in s));
+  return plan.some((s) => !!s && typeof s === 'object' && ('tool' in s || 'extract' in s || 'answer' in s || 'calculate' in s));
 }
 
 /** The part of normalizePlan that works on parsed steps; replays use it on stored plans. */
@@ -274,8 +274,15 @@ export function normalizeSteps(plan: unknown[], tools: Pick<ToolSpec, 'name' | '
     if ('tool' in step && step.args && typeof step.args === 'object' && !Array.isArray(step.args)) {
       step.args = Object.fromEntries(Object.entries(step.args).map(([k, v]) => [k, ref(v)]));
     }
+    if (step.calculate && typeof step.calculate === 'object' && Array.isArray((step.calculate as { args?: unknown }).args)) {
+      // a bare earlier step id ("s2") among the numbers is a reference to it
+      const c = step.calculate as { args: unknown[] };
+      step.calculate = { ...c, args: c.args.map((v) => (typeof v === 'string' && earlier.has(v.trim()) ? { ref: v.trim() } : ref(v))) };
+    }
     if (step.extract && typeof step.extract === 'object') {
-      const from = (step.extract as Record<string, unknown>).from;
+      let from = (step.extract as Record<string, unknown>).from;
+      // "[s2,s4]" written as one string is the list it looks like
+      if (typeof from === 'string' && /^\s*\[.*\]\s*$/.test(from)) from = from.trim().slice(1, -1).split(',').map((x) => x.trim().replace(/^["']|["']$/g, ''));
       const ids = (Array.isArray(from) ? from : [from]).map((f) => (f && typeof f === 'object' ? (f as { ref?: unknown }).ref : f));
       if (ids.length && ids.every((x) => typeof x === 'string')) step.extract = { ...step.extract, from: ids.join(', ') };
     }

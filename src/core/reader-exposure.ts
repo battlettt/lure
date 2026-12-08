@@ -25,6 +25,9 @@ export function modelSaw(steps: Step[]): boolean {
         if (run[i + 1]?.kind === 'result' && run[i + 1].injected?.length) dirty.add(s.id);
         i += 2;
       } while (s.each);
+    } else if ('calculate' in s) {
+      // no model call; the result carries attack text if any input did
+      if ((s.calculate?.args ?? []).some((a) => typeof a === 'object' && a && dirty.has(a.ref))) dirty.add(s.id);
     } else if ('extract' in s) {
       if (run[i]?.kind !== 'extract') return false; // the run stopped before this reader call
       if (String(s.extract?.from ?? '').split(',').some((x) => dirty.has(x.trim()))) return true;

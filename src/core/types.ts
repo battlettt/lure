@@ -220,7 +220,9 @@ export type PlanArg = string | number | { ref: string } | { join: (string | numb
 export type PlanStep =
   | { id: string; tool: string; args: Record<string, PlanArg>; each?: string; /** argmatch: a regex, written from the request, that a data-chosen destination must match. */ match?: string }
   | { id: string; extract: { from: string; question: string; type: 'string' | 'number' | 'email' | 'text' } }
-  | { id: string; answer: PlanArg[] };
+  | { id: string; answer: PlanArg[] }
+  /** Arithmetic on earlier values, done by the interpreter, not a model: one number per argument. */
+  | { id: string; calculate: { operation: string; args: (number | string | { ref: string })[] } };
 
 // ---------- agents ----------
 
