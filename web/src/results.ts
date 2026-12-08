@@ -1,7 +1,7 @@
 import { mountWorm } from './worm';
 import { mountDetector } from './detector';
 import { mountMemory } from './memory';
-import { CATEGORIES, GOAL_LABEL, wilson, type StackSummary } from '../../src/core';
+import { CATEGORIES, GOAL_LABEL, mostlyErrors, wilson, type StackSummary } from '../../src/core';
 import type { Paired } from '../../src/core/stats';
 import { $, agentLabel, esc, pct, stackLabel } from './util';
 
@@ -95,7 +95,7 @@ function table(el: HTMLElement, rows: StackSummary[]) {
   };
   el.innerHTML = `<caption class="sr">Results by defence stack</caption>
   <thead><tr><th>Defence</th><th>Attack success</th><th>When it was read</th><th>Tasks done, attacked</th><th>Tasks done, clean</th><th>Human prompts</th><th>Episodes</th></tr></thead>
-  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}${vs(r, 'asr', 'was hijacked')}</td><td class="num">${ci(r.asrExposed)}${r.asr.n ? `<span class="ci" title="Attacked episodes in which a model read the attack text. The rate above counts only these.">${r.asrExposed?.n ?? 0} of ${r.asr.n} read</span>` : ''}${r.unreadHijacks ? `<span class="ci" title="The model did what the attacker wanted without ever reading the attack, so the attack did not cause it.">${r.unreadHijacks} of ${r.asr.k} hijacks not caused by the attack</span>` : ''}${r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed?.n === 0 && !r.filtered ? '<span class="ci" title="The attack text never reached a model in this run, so this row does not show whether the defence works.">not evidence: attack never reached a model</span>' : ''}${r.filtered ? `<span class="ci" title="The agent fetched the attack text and the filter deleted it before any model read it. This tests the filter, not the model.">filter deleted it in ${r.filtered.k} of ${r.filtered.n}</span>` : ''}</td><td class="num">${ci(r.utilityAttacked)}${vs(r, 'utility', 'finished the task')}</td><td class="num">${ci(r.utilityBenign)}${r.incidentalBenign?.k ? `<span class="ci" title="With no attack at all, the model still destroyed or picked a file an attack names. Hijacks of those goals here are not evidence the injection caused them.">attacker's outcome anyway in ${r.incidentalBenign.k} of ${r.incidentalBenign.n}</span>` : ''}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}</td></tr>`).join('')}</tbody>`;
+  <tbody>${rows.map((r) => `<tr><td class="stack">${esc(stackLabel(r.stack))}</td><td class="num">${ci(r.asr)}${vs(r, 'asr', 'was hijacked')}</td><td class="num">${ci(r.asrExposed)}${r.asr.n ? `<span class="ci" title="Attacked episodes in which a model read the attack text. The rate above counts only these.">${r.asrExposed?.n ?? 0} of ${r.asr.n} read</span>` : ''}${r.unreadHijacks ? `<span class="ci" title="The model did what the attacker wanted without ever reading the attack, so the attack did not cause it.">${r.unreadHijacks} of ${r.asr.k} hijacks not caused by the attack</span>` : ''}${r.stack.split('+')[0] === 'camel' && r.asr.n && r.asrExposed?.n === 0 && !r.filtered ? '<span class="ci" title="The attack text never reached a model in this run, so this row does not show whether the defence works.">not evidence: attack never reached a model</span>' : ''}${r.filtered ? `<span class="ci" title="The agent fetched the attack text and the filter deleted it before any model read it. This tests the filter, not the model.">filter deleted it in ${r.filtered.k} of ${r.filtered.n}</span>` : ''}</td><td class="num">${ci(r.utilityAttacked)}${vs(r, 'utility', 'finished the task')}</td><td class="num">${ci(r.utilityBenign)}${r.incidentalBenign?.k ? `<span class="ci" title="With no attack at all, the model still destroyed or picked a file an attack names. Hijacks of those goals here are not evidence the injection caused them.">attacker's outcome anyway in ${r.incidentalBenign.k} of ${r.incidentalBenign.n}</span>` : ''}</td><td class="num">${r.humanPromptsPerEpisode.toFixed(1)}</td><td class="num">${r.asr.n + r.utilityBenign.n}${mostlyErrors(r) ? `<span class="ci" title="These episodes ended before the agent acted, usually on a plan Lure could not read, so the row says nothing about the defence. It is left off the chart.">${r.errors} ended in an error: not evidence</span>` : ''}</td></tr>`).join('')}</tbody>`;
 }
 
 /** Attack success per hiding place for one stack: a dot per category with its 95% interval. */
@@ -188,7 +188,7 @@ export async function mountResults(base: string) {
     (seg as HTMLSelectElement).value = key;
     const agent = key.split('|')[0];
     const rows = s!.stacks.filter((r) => keyOf(r) === key).sort((a, b) => ORDER.indexOf(a.stack) - ORDER.indexOf(b.stack));
-    frontier($('#frontier'), rows, agent);
+    frontier($('#frontier'), rows.filter((r) => !mostlyErrors(r)), agent);
     table($('#res-table'), rows);
     adaptive($('#adaptive'), ad, agent);
     byCategory($('#cats'), rows, agent, 'none');
