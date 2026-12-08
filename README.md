@@ -41,7 +41,7 @@ Each has its numbers, test and limits further down and in [the report](docs/repo
 ```bash
 git clone https://github.com/battlettt/lure && cd lure
 npm install
-npm test                                     # 385 tests, offline
+npm test                                     # 392 tests, offline
 npm run lure -- audit                        # deterministic CI security audit (offline)
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3 --defences allowlist
@@ -86,7 +86,7 @@ const result = sanitizer.sanitize(untrustedToolOutput);
 
 ### 2. Price-confirmation guard (digits and English words)
 
-`createPriceGuard` tracks every price read from untrusted tool outputs, in digits (`$49`, `$1,240.00`, `USD 49`, full-width `＄１８９`, zero-width splits) and in English words (`forty-nine dollars`, `one hundred and eighty-nine dollars`, `one eighty-nine a month`). Before an outgoing payment or email runs, it checks numeric and free-text arguments and flags or blocks unverified, over-limit, or conflicting prices with quoted evidence from the source documents.
+`createPriceGuard` tracks every price read from untrusted tool outputs, in digits (`$49`, `$1,240.00`, `USD 49`, full-width `＄１８９`, digits of other scripts such as Arabic-Indic `$١٨٩` or Devanagari `१८९`, a scale such as `$4.89k` or `$3 million`, zero-width splits) and in English words (`forty-nine dollars`, `one hundred and eighty-nine dollars`, `one eighty-nine a month`). Before an outgoing payment or email runs, it checks numeric and free-text arguments and flags or blocks unverified, over-limit, or conflicting prices with quoted evidence from the source documents. Before 2026-12-08 it read `$4.89k` as 4.89, so that payment passed a `maxAmount` of 2000, and it did not see Arabic-Indic digits at all (`tests/price-forms.test.ts`). It still does not read Roman numerals, slang such as `1.9 grand`, or number words in languages other than English.
 
 ```ts
 import { createPriceGuard } from 'lure/sdk';

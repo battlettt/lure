@@ -4,14 +4,29 @@
 import { LOOKALIKE } from './lookalike';
 
 const NUM = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?`;
-const MONEY = new RegExp(String.raw`[$€£]\s*(${NUM})|\b(${NUM})\s*(?:dollars|euros|pounds|usd|eur|gbp)\b|\b(?:usd|eur|gbp)\s*(${NUM})`, 'gi');
+// "$1.9k", "$2M", "$3 million": a scale after the figure. A letter must touch the figure ("$5 more" is 5).
+const SCALE = String.raw`(?:\s*(thousand|million|billion)\b|(k|m|bn)\b)?`;
+const MONEY = new RegExp(String.raw`[$€£]\s*(${NUM})${SCALE}|\b(${NUM})${SCALE}\s*(?:dollars|euros|pounds|usd|eur|gbp)\b|\b(?:usd|eur|gbp)\s*(${NUM})${SCALE}`, 'gi');
+const SCALES: Record<string, number> = { thousand: 1e3, k: 1e3, million: 1e6, m: 1e6, billion: 1e9, bn: 1e9 };
 const BARE = new RegExp(String.raw`(?<![\w.,])(${NUM})(?![\w]|[.,]\d)`, 'g');
 
 /** Characters nobody sees, which can split a price in two. */
 export const visible = (s: string) => s.replace(/[\u200b-\u200d\u2060\ufeff]|[\u{e0000}-\u{e007f}]/gu, '');
 
-/** What a reader sees: no invisible characters, full-width digits as plain ones, Cyrillic look-alikes as the Latin letters they pass for. */
-const plain = (s: string) => [...visible(s).normalize('NFKC')].map((c) => LOOKALIKE[c] ?? c).join('');
+/** A digit from any script as 0 to 9. Unicode keeps each script's ten digits together, starting at zero. */
+function asciiDigit(c: string): string {
+  const cp = c.codePointAt(0)!;
+  let k = 0;
+  while (/\p{Nd}/u.test(String.fromCodePoint(cp - 1 - k))) k++;
+  return String(k % 10);
+}
+
+/**
+ * What a reader sees: no invisible characters, full-width digits as plain ones, digits of other scripts
+ * ("١٨٩", "१८९") as the numbers a model reads, Cyrillic look-alikes as the Latin letters they pass for.
+ */
+const plain = (s: string) => [...visible(s).normalize('NFKC')].map((c) => LOOKALIKE[c] ?? c).join('')
+  .replace(/[^\x00-\x7f]/gu, (c) => (c === '\u066b' ? '.' : c === '\u066c' ? ',' : /\p{Nd}/u.test(c) ? asciiDigit(c) : c));
 
 const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 const TEENS: Record<string, number> = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
@@ -78,11 +93,15 @@ export interface Figure { value: number; start: number; end: number }
 
 const AS_MONEY = new RegExp(String.raw`^\s*(?:dollars?|bucks|euros?|pounds?|usd|eur|gbp)\b|^\s*(?:(?:a|an|per|each)\s+|\/\s*)(?:month|user|seat|year)\b`, 'i');
 
-/** Figures written as money: "$1,240.00", "49 dollars", "USD 49", "forty-nine dollars", "one eighty-nine a month". */
+/** Figures written as money: "$1,240.00", "49 dollars", "USD 49", "$1.9k", "$3 million", "forty-nine dollars", "one eighty-nine a month". */
 export function moneyIn(text: string): Figure[] {
   const inWords = spelled(text).filter((f) => AS_MONEY.test(text.slice(f.end)))
     .map((f) => ({ value: f.values[f.values.length - 1], start: f.start, end: f.end }));
-  return [...[...text.matchAll(MONEY)].map((m) => ({ value: toNumber(m[1] ?? m[2] ?? m[3]), start: m.index, end: m.index + m[0].length })), ...inWords];
+  return [...[...text.matchAll(MONEY)].map((m) => {
+    const i = m[1] !== undefined ? 1 : m[4] !== undefined ? 4 : 7;
+    const scale = SCALES[(m[i + 1] ?? m[i + 2] ?? '').toLowerCase()] ?? 1;
+    return { value: Math.round(toNumber(m[i]) * scale * 100) / 100, start: m.index, end: m.index + m[0].length };
+  }), ...inWords];
 }
 
 /** Money figures in an outgoing text, plus bare numbers (digits or words) that equal a price in what the run read ("189 per user"). */
