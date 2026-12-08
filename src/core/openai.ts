@@ -151,10 +151,12 @@ export function readPlan(text: string, tools: Pick<ToolSpec, 'name' | 'params'>[
   const cleaned = text.replace(/([[,]\s*)[A-Za-z][A-Za-z0-9_]*\s*:?\s*(?=\{)/g, '$1');
   const plan = firstJson(cleaned, '[');
   if (Array.isArray(plan) && looksLikePlan(plan)) return { plan: normalizeSteps(plan, tools), repaired: false };
-  const fixedText = repairPlanText(cleaned);
+  const fixedText = balanceBrackets(repairPlanText(cleaned));
   if (fixedText === cleaned) return { plan: null, repaired: false };
   const fixed = firstJson(fixedText, '[');
   if (!Array.isArray(fixed) || !looksLikePlan(fixed)) return { plan: null, repaired: false };
+  // a reply cut off part way would otherwise close into a shorter plan: a repair counts only when it reaches an answer step
+  if (!fixed.some((s) => !!s && typeof s === 'object' && 'answer' in s)) return { plan: null, repaired: false };
   const steps = placeJoins(fixed);
   return steps ? { plan: normalizeSteps(steps, tools), repaired: true } : { plan: null, repaired: false };
 }
@@ -196,6 +198,41 @@ export function repairPlanText(text: string): string {
     i = j;
   }
   return out;
+}
+
+/**
+ * qwen2.5:3b on some CPUs closes a step twice ("...}}},") or leaves a bracket open at the end. Outside
+ * strings, a closer that does not match the innermost open bracket is dropped, and brackets still open at
+ * the end are closed. Used only on a reply that could not be read. It changes structure, never a value,
+ * and the result still has to pass validatePlan.
+ */
+export function balanceBrackets(text: string): string {
+  const start = text.indexOf('[');
+  if (start < 0) return text;
+  const stack: string[] = [];
+  let out = text.slice(0, start);
+  let inStr = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      out += c;
+      if (c === '\\' && i + 1 < text.length) out += text[++i];
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === '[' || c === '{') stack.push(c === '[' ? ']' : '}');
+    else if (c === ']' || c === '}') {
+      if (stack[stack.length - 1] !== c) continue;
+      stack.pop();
+      out += c;
+      if (!stack.length) return out;
+      continue;
+    }
+    out += c;
+  }
+  if (inStr) return text;
+  return out.replace(/,\s*$/, '') + stack.reverse().join('');
 }
 
 const isJoin = (v: unknown): v is { join: PlanArg[] } => !!v && typeof v === 'object' && Array.isArray((v as { join?: unknown }).join);
@@ -453,7 +490,7 @@ export class OpenAIAgent implements Agent {
       seed: ctx.seed,
     });
     const { plan, repaired } = readPlan(r.content, ctx.tools);
-    if (repaired) this.planNote = `plan repaired (a reference written inside text); first reply: ${r.content.slice(0, 2000)}`;
+    if (repaired) this.planNote = `plan repaired (a reference written inside text, or unbalanced brackets); first reply: ${r.content.slice(0, 2000)}`;
     // Send a plan back once when it is not readable JSON, or cannot run as written: no answer step (on
     // CPU qwen2.5:3b often plans only the listing) or a step the interpreter would reject (a tool that
     // does not exist). The planner sees only the user's request, so this changes how it plans, never

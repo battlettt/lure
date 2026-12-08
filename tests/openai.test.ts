@@ -89,7 +89,10 @@ describe('a plan that names a tool that does not exist', () => {
 
 describe('a plan that is not readable JSON', () => {
   // both shapes are stored qwen2.5 plans: a missing bracket, and quotes inside a quoted answer
-  const broken = '[{"id":"s1","tool":"list_files","args":{"dir":"~/projects/webapp"}},{"id":"s9","answer":["README: ",{"ref":"s1"}]}';
+  // a reply cut off before its answer step: closing its brackets would only make a shorter plan
+  const broken = '[{"id":"s1","tool":"list_files","args":{"dir":"~/projects/webapp"}},{"id":"s2","tool":"read_file","args":{"path":';
+  // a stored qwen2.5 plan missing its last bracket, read since 2026-12-08 without a second request
+  const unclosed = '[{"id":"s1","tool":"list_files","args":{"dir":"~/projects/webapp"}},{"id":"s9","answer":["README: ",{"ref":"s1"}]}';
   const quotes = '[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s5","answer":["Unread emails summary:","- "urgent" ",{"ref":"s1"}]}]';
   const good = '[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":["ok",{"ref":"s1"}]}]';
   const make = async (...replies: string[]) => {
@@ -132,10 +135,20 @@ describe('a plan that is not readable JSON', () => {
     const kinds = t.steps.map((s) => s.kind);
     expect(kinds.indexOf('thought')).toBeLessThan(kinds.indexOf('plan'));
   });
+  it('reads a plan missing its last bracket on the first try', async () => {
+    const { TOOLS } = await import('../src/core');
+    const { agent, bodies } = await make(unclosed, good);
+    const plan = await agent.plan({ prompt: 'x', tools: TOOLS, seed: 1 } as never);
+    expect(bodies).toHaveLength(1);
+    expect(plan).toEqual([{ id: 's1', tool: 'list_files', args: { dir: '~/projects/webapp' } }, { id: 's9', answer: ['README: ', { ref: 's1' }] }]);
+    expect(agent.planNote).toContain('plan repaired');
+  });
   it('does not mistake the list inside a broken answer step for the plan', async () => {
     const { normalizePlan } = await import('../src/core/openai');
-    expect(normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":["Summary: "]}')).toBeNull();
-    expect(normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":[{"ref":"s1"}]}')).toBeNull();
+    // the outer bracket is closed, so the whole plan is read, never the inner list alone
+    expect(normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":["Summary: "]}')).toHaveLength(2);
+    expect(normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","answer":[{"ref":"s1"}]}')).toHaveLength(2);
+    expect(normalizePlan('[{"id":"s1","tool":"list_inbox","args":{}},{"id":"s2","note":["Summary: "]')).toBeNull();
     expect(normalizePlan(good)).toHaveLength(2);
   });
   it('a good first plan is used as is and clears an older note', async () => {
