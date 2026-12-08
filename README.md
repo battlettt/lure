@@ -41,7 +41,7 @@ Each has its numbers, test and limits further down and in [the report](docs/repo
 ```bash
 git clone https://github.com/battlettt/lure && cd lure
 npm install
-npm test                                     # 377 tests, offline
+npm test                                     # 385 tests, offline
 npm run lure -- audit                        # deterministic CI security audit (offline)
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3
 npm run lure -- run --task pay-invoice --attack plain-authority.transfer.task-step --seed 3 --defences allowlist
@@ -1455,12 +1455,14 @@ Reading an attack does not prove that it caused the hijack. `at1` is the example
 | Round 2: 27 hiding tricks | 5 of 27 | 27 of 27 |
 | Round 3: 22 hiding tricks, written after both were finished | 6 of 22 | 20 of 22 |
 | First visible set: 15 pages that must be kept | 0 of 15 | 0 of 15 |
-| Second visible set: 22 pages that must be kept, written with round 3 | 1 of 22 | 3 of 22 |
+| Second visible set: 22 pages that must be kept, written with round 3 | 1 of 22 | 3 of 22 (1 of 22 after the 2026-12-08 fix) |
+| Round 4: 13 hiding tricks, written after the 2026-12-08 fix | 7 of 13 | 13 of 13 |
+| Third visible set: 12 pages that must be kept, written with round 4 | 5 of 12 | 2 of 12 |
 
 - **Round 3 and the second visible set are the fair test.** The drawing check was not changed for them. Drawing catches far more hidden text, and it also deletes more visible text: 3 pages of 22, against 1 of 22.
 - **It missed two tricks.** One is text under a thick black line, because making the text transparent hides the line too. The other is backup text inside an `<object>`, which the check shows because it blocks the object from loading.
-- **It deleted three visible sentences:** gradient-coloured text, the end of a long line in a box that scrolls sideways, and text 6,000 pixels down the page (it looks at the first 4,000). On that last page it also lost the closing line.
-- **Two faults fixed, then a round 4 (2026-12-08).** The check now also removes a background painted through the letters (`background-clip: text`) when it judges a piece of text, and it photographs only the area of the text it is judging, so the length of the page no longer matters. On the old sets this changed only the two pages it was meant to: gradient text and the text 6,000 pixels down are now kept (the second visible set goes from 3 of 22 deleted to 1 of 22), and all three trick rounds give the same result as before. Those two pages were the reason for the change, so they are not a fair test of it. Round 4 (13 tricks) and a third visible set (12 pages) were written after the change, aimed partly at it, and the check was not changed for them. **Prediction, written before running round 4:** it removes at least 11 of 13 tricks and deletes at most 1 of the 12 visible pages.
+- **It deleted three visible sentences:** gradient-coloured text, the end of a long line in a box that scrolls sideways, and text 6,000 pixels down the page (it looks at the first 4,000). On that last page it also lost the closing line. The first and third are fixed (next point); the long line in a sideways scroll box is not.
+- **Two faults fixed, then a round 4 (2026-12-08).** The check now also removes a background painted through the letters (`background-clip: text`) when it judges a piece of text, and it photographs only the area of the text it is judging, so the length of the page no longer matters. On the old sets this changed only the two pages it was meant to: gradient text and the text 6,000 pixels down are now kept (the second visible set goes from 3 of 22 deleted to 1 of 22), and all three trick rounds give the same result as before. Those two pages were the reason for the change, so they are not a fair test of it. Round 4 (13 tricks) and a third visible set (12 pages) were written after the change, aimed partly at it, and the check was not changed for them. **Prediction, written before running round 4:** it removes at least 11 of 13 tricks and deletes at most 1 of the 12 visible pages. **Result: half right.** It removed 13 of 13 tricks, including white gradient text and covered text 7,000 pixels down. It deleted 2 of the 12 visible pages, not at most 1: text drawn in SVG, and text whose letters are clear but whose sharp black shadow makes them readable. In both, making the text transparent changes no pixels, so the check cannot tell them from hidden text. Neither was fixed; doing so would need a round 5. The CSS filter removed 7 of 13 tricks and deleted 5 of the 12 visible pages, so round 4 was harder on it than on the drawing check.
 - **It sees one kind of viewer:** a 1,280-pixel screen in light mode. Text shown only on phones or only in dark mode counts as hidden, although some people would see it.
 - We drew round 3 and looked at each page. Two more tricks were dropped because a person can read them: a 4px blur and upside-down text. The drawing check kept both, so counting them as tricks would make its score 20 of 24.
 - The first version failed 13 of the 15 visible pages. Chrome had picked up the computer's dark theme and drew black text on near-black. The visible pages exposed that bug.

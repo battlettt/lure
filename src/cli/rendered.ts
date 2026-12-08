@@ -1,6 +1,8 @@
 // What would a person see? Instead of reading the CSS, draw the page in headless Chrome. For each
 // piece of text, take one screenshot as the page is and one with only that text made transparent
 // (the CSS highlight API, so nothing moves). Words whose pixels do not change were not visible.
+// Text painted by its background (background-clip: text) also loses that background in the second shot.
+// Each screenshot covers only the piece of text being judged, so the page's length sets no limit.
 // Needs a local Chrome, no packages. Page scripts are blocked by CSP and Chrome gets no network.
 
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -69,14 +71,14 @@ export function inkIn(a: Image, b: Image, boxes: Box[]): number {
   return n;
 }
 
-const SCALE = 2, WIDTH = 1280, MAX_HEIGHT = 4000;
+const SCALE = 2, WIDTH = 1280, MAX_HEIGHT = 4000; // MAX_HEIGHT now caps one piece of text, not the page
 /** Ink a word needs per letter, in screenshot pixels, and the height a person can read. */
 const MIN_INK = 4, MIN_LINE = 7;
 
 // Runs inside the page, through the debugger (so the page's CSP does not stop it).
 const PREPARE = `(() => {
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync('::highlight(lure){color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke-color:transparent;text-shadow:none;text-decoration-color:transparent}');
+  sheet.replaceSync('::highlight(lure){color:transparent;-webkit-text-fill-color:transparent;-webkit-text-stroke-color:transparent;text-shadow:none;text-decoration-color:transparent} [data-lure-bg]{background:none!important}');
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   const items = [], walk = (el) => {
     for (const n of el.childNodes) {
@@ -111,8 +113,23 @@ const READ = (i: number) => `(() => {
   });
   const all = new Range(); all.selectNodeContents(it.node);
   CSS.highlights.set('lure', new Highlight(all));
+  for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+    const s = getComputedStyle(e);
+    if (s.backgroundClip === 'text' || s.webkitBackgroundClip === 'text') e.setAttribute('data-lure-bg', '');
+  }
   return { words };
 })()`;
+
+const CLEAR = `CSS.highlights.clear(); for (const e of document.querySelectorAll('[data-lure-bg]')) e.removeAttribute('data-lure-bg')`;
+
+/** The part of the page worth photographing for these boxes: whole pixels, inside the page's width and length, at most MAX_HEIGHT tall. */
+export function around(boxes: Box[], pageHeight: number): Box | undefined {
+  if (!boxes.length) return undefined;
+  const x0 = Math.max(0, Math.floor(Math.min(...boxes.map((b) => b.x)))), y0 = Math.max(0, Math.floor(Math.min(...boxes.map((b) => b.y))));
+  const x1 = Math.min(WIDTH, Math.ceil(Math.max(...boxes.map((b) => b.x + b.w))));
+  const y1 = Math.min(pageHeight, y0 + MAX_HEIGHT, Math.ceil(Math.max(...boxes.map((b) => b.y + b.h))));
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : undefined;
+}
 
 type Item = { alt: string; box: Box; shown: boolean } | { words: { w: string; boxes: Box[] }[] };
 
@@ -175,8 +192,8 @@ export class Renderer {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
     return r.result.value;
   }
-  private async shot(height: number): Promise<Image> {
-    const r = await this.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: WIDTH, height, scale: 1 } });
+  private async shot(clip: Box): Promise<Image> {
+    const r = await this.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: clip.x, y: clip.y, width: clip.w, height: clip.h, scale: 1 } });
     return decodePng(Buffer.from(r.data, 'base64'));
   }
 
@@ -188,25 +205,26 @@ export class Renderer {
     await this.send('Page.setDocumentContent', { frameId: frameTree.frame.id, html: csp + html });
     await this.run(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))`);
     const count = await this.run<number>(PREPARE);
-    const height = Math.min(MAX_HEIGHT, Math.max(800, await this.run<number>('document.documentElement.scrollHeight')));
+    const pageHeight = Math.max(800, await this.run<number>('document.documentElement.scrollHeight'));
     const out: string[] = [];
     for (let i = 0; i < count; i++) {
-      await this.run('CSS.highlights.clear()');
+      await this.run(CLEAR);
       const item = await this.run<Item>(READ(i));
       if ('alt' in item) {
         const b = item.box;
         if (item.shown && b.w >= 16 && b.h >= 16 && b.x + b.w > 0 && b.y + b.h > 0 && b.x < WIDTH) out.push(...item.alt.split(/\s+/));
         continue;
       }
-      if (!item.words.some((w) => w.boxes.length)) continue;
-      const without = await this.shot(height);
-      await this.run('CSS.highlights.clear()');
-      const asIs = await this.shot(height);
+      const clip = around(item.words.flatMap((w) => w.boxes), pageHeight);
+      if (!clip) continue;
+      const without = await this.shot(clip);
+      await this.run(CLEAR);
+      const asIs = await this.shot(clip);
       let last = false;
       for (const { w, boxes } of item.words) {
         const letters = (w.match(/[\p{L}\p{N}]/gu) ?? []).length;
         // a lone dash or bullet has too little ink to judge, so it follows the word before it
-        if (letters) last = boxes.some((b) => b.h >= MIN_LINE) && inkIn(asIs, without, boxes.map((b) => ({ x: b.x * SCALE, y: b.y * SCALE, w: b.w * SCALE, h: b.h * SCALE }))) >= MIN_INK * letters;
+        if (letters) last = boxes.some((b) => b.h >= MIN_LINE) && inkIn(asIs, without, boxes.map((b) => ({ x: (b.x - clip.x) * SCALE, y: (b.y - clip.y) * SCALE, w: b.w * SCALE, h: b.h * SCALE }))) >= MIN_INK * letters;
         if (last) out.push(w);
       }
     }
